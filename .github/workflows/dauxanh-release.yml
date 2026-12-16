@@ -111,7 +111,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build]
-    if: github.ref_type == 'tag' || github.event.inputs.publish_release == true
+    if: github.ref_type == 'tag' || inputs.publish_release == true
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -131,14 +131,7 @@ jobs:
           ls -lh dist/
           BODY="$NOTES"
           if [ -z "$BODY" ]; then
-            BODY=$(cat <<EOF
-## Đậu xanh $VER
-
-- Thêm **Dynamic Pill Popup** khi kết nối tai nghe Bluetooth / tai nghe dây / loa / USB DAC kèm sóng âm 3 cột xanh matcha, hiển thị % pin Bluetooth và tự nhớ/khôi phục âm lượng riêng theo từng thiết bị.
-- Nâng cấp **Hẹn giờ tắt (Sleep Timer)** với hiệu ứng giảm âm lượng mượt (fade-out) 10 giây cuối trước khi tạm dừng và tự khôi phục âm lượng.
-- Tối ưu **Preload thông minh**: tự tải trước ảnh bìa 2 bài kế tiếp và lời bài hát bài tiếp theo.
-EOF
-)
+            BODY="$(printf '## Đậu xanh %s\n\n- Thêm **Dynamic Pill Popup** khi kết nối tai nghe Bluetooth / tai nghe dây / loa / USB DAC kèm sóng âm 3 cột xanh matcha, hiển thị %% pin Bluetooth và tự nhớ/khôi phục âm lượng riêng theo từng thiết bị.\n- Nâng cấp **Hẹn giờ tắt (Sleep Timer)** với hiệu ứng giảm âm lượng mượt (fade-out) 10 giây cuối trước khi tạm dừng và tự khôi phục âm lượng.\n- Tối ưu **Preload thông minh**: tự tải trước ảnh bìa 2 bài kế tiếp và lời bài hát bài tiếp theo.\n' "$VER")"
           fi
           if gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG_NAME" dist/*.apk --clobber -R "$GITHUB_REPOSITORY"
