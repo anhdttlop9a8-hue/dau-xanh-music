@@ -497,6 +497,9 @@ object LyricsTranslationHelper {
         database: MusicDatabase? = null,
     ) {
         translationJob?.cancel()
+        val effectiveTarget = targetLanguage.ifBlank { "vi" }
+        val effectiveSource = sourceLanguage.ifBlank { "auto" }
+        val langTag = languageTag(effectiveSource, effectiveTarget)
         _status.value = TranslationStatus.Translating
         lyrics.forEach { it.translatedTextFlow.value = null }
 
@@ -509,13 +512,39 @@ object LyricsTranslationHelper {
                 return@launchTranslation
             }
 
+            val lyricsText = indexed.joinToString("\n") { it.second.text }
+            val cacheKey = getCacheKey(lyricsText, mode, langTag)
+            val cached = translationCache[cacheKey]
+            if (cached != null && cached.size >= indexed.size) {
+                indexed.forEachIndexed { idx, (originalIndex, entry) ->
+                    lyrics[originalIndex].translatedTextFlow.value = cached.getOrNull(idx)
+                        ?.takeUnless { it.trim().equals(entry.text.trim(), ignoreCase = true) }
+                }
+                _hasActiveTranslations.value = true
+                _status.value = TranslationStatus.Success
+                delay(2000)
+                if (_status.value is TranslationStatus.Success && isCompositionActive) {
+                    _status.value = TranslationStatus.Idle
+                }
+                return@launchTranslation
+            }
+
             val translated = GoogleTranslateEngine.translate(
                 lines = indexed.map { it.second.text },
-                targetLanguage = targetLanguage,
-                sourceLanguage = sourceLanguage.ifBlank { "auto" },
+                targetLanguage = effectiveTarget,
+                sourceLanguage = effectiveSource,
+                onPartialReady = { partialMap ->
+                    if (!isCompositionActive) return@translate
+                    partialMap.forEach { (idx, text) ->
+                        val (originalIndex, entry) = indexed.getOrNull(idx) ?: return@forEach
+                        lyrics[originalIndex].translatedTextFlow.value = text
+                            .takeUnless { it.trim().equals(entry.text.trim(), ignoreCase = true) }
+                    }
+                    _hasActiveTranslations.value = true
+                },
             )
             if (translated == null) {
-                _status.value = TranslationStatus.Error("Translation failed")
+                _status.value = TranslationStatus.Error("Dịch thất bại, thử lại sau")
                 return@launchTranslation
             }
 
@@ -527,8 +556,7 @@ object LyricsTranslationHelper {
             _hasActiveTranslations.value = true
             _status.value = TranslationStatus.Success
 
-            val lyricsText = indexed.joinToString("\n") { it.second.text }
-            translationCache[getCacheKey(lyricsText, mode, languageTag(sourceLanguage, targetLanguage))] = translated
+            translationCache[cacheKey] = translated
 
             if (songId.isNotBlank() && database != null) {
                 try {
@@ -538,7 +566,7 @@ object LyricsTranslationHelper {
                             upsert(
                                 current.copy(
                                     translatedLyrics = translated.joinToString("\n"),
-                                    translationLanguage = languageTag(sourceLanguage, targetLanguage),
+                                    translationLanguage = langTag,
                                     translationMode = mode,
                                 ),
                             )
@@ -548,6 +576,11 @@ object LyricsTranslationHelper {
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to persist Google translations")
                 }
+            }
+
+            delay(2500)
+            if (_status.value is TranslationStatus.Success && isCompositionActive) {
+                _status.value = TranslationStatus.Idle
             }
         }
     }

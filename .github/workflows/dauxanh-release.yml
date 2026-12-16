@@ -131,7 +131,7 @@ jobs:
           ls -lh dist/
           BODY="$NOTES"
           if [ -z "$BODY" ]; then
-            BODY="$(printf '## Đậu xanh %s\n\n- Thêm **Dynamic Pill Popup** khi kết nối tai nghe Bluetooth / tai nghe dây / loa / USB DAC kèm sóng âm 3 cột xanh matcha, hiển thị %% pin Bluetooth và tự nhớ/khôi phục âm lượng riêng theo từng thiết bị.\n- Nâng cấp **Hẹn giờ tắt (Sleep Timer)** với hiệu ứng giảm âm lượng mượt (fade-out) 10 giây cuối trước khi tạm dừng và tự khôi phục âm lượng.\n- Tối ưu **Preload thông minh**: tự tải trước ảnh bìa 2 bài kế tiếp và lời bài hát bài tiếp theo.\n' "$VER")"
+            BODY="$(printf '## Đậu xanh %s\n\n- **Tăng tốc & ổn định dịch lời bài hát:** dùng POST song song, khử trùng điệp khúc, xoay vòng 3 endpoint dự phòng, chia đôi cụm thông minh và hiện bản dịch tức thì theo từng cụm.\n- **Mặc định dịch mọi ngôn ngữ về Tiếng Việt (`vi`)** và bỏ bước dò phụ đề YouTube gây chậm mặc định.\n' "$VER")"
           fi
           if gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG_NAME" dist/*.apk --clobber -R "$GITHUB_REPOSITORY"

@@ -85,7 +85,7 @@ fun LyricsReadings(
     val (deeplKey) = rememberPreference(DeeplApiKey, defaultValue = "")
     val (deeplFormality) = rememberPreference(DeeplFormalityKey, defaultValue = "default")
     val (translateInstructions) = rememberPreference(com.mochyy.mochymusic.constants.TranslateInstructionsKey, defaultValue = "")
-    val (youtubeTranslations) = rememberPreference(YouTubeCaptionTranslationKey, defaultValue = true)
+    val (youtubeTranslations) = rememberPreference(YouTubeCaptionTranslationKey, defaultValue = false)
     val playerConnection = com.mochyy.mochymusic.LocalPlayerConnection.current
 
     LaunchedEffect(songId, translateSessionWide) {
