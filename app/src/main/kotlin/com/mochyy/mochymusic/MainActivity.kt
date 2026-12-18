@@ -1533,6 +1533,8 @@ class MainActivity : ComponentActivity() {
 
                     AdminAnnouncementPopupHost(communityManager = communityManager.get())
 
+                    VisualEffectChoiceDialogHost(communityManager = communityManager.get())
+
                     MandatoryAuthGateHost(communityManager = communityManager.get())
 
                     // monochrome's ask for support, once on a day it played fifteen songs, never over the open player
@@ -1950,6 +1952,20 @@ private fun ArtworkColorProvider(
 }
 
 @Composable
+private fun VisualEffectChoiceDialogHost(
+    communityManager: com.mochyy.mochymusic.community.CommunityManager,
+) {
+    val session by communityManager.session.collectAsState()
+    if (session == null) return
+    val (chosen) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectChosenKey, defaultValue = false)
+    if (chosen) return
+    com.mochyy.mochymusic.ui.component.VisualEffectPickerDialog(
+        firstTimeTitle = true,
+        onDismiss = {},
+    )
+}
+
+@Composable
 private fun MandatoryAuthGateHost(
     communityManager: com.mochyy.mochymusic.community.CommunityManager,
 ) {
@@ -2162,6 +2178,8 @@ private fun MandatoryAuthGateHost(
 private fun AdminAnnouncementPopupHost(
     communityManager: com.mochyy.mochymusic.community.CommunityManager,
 ) {
+    val (visualEffectChosen) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectChosenKey, defaultValue = false)
+    if (!visualEffectChosen) return
     val banner by communityManager.unreadBanner.collectAsState()
     val current = banner ?: return
     val emerald = Color(0xFF36DA7C)

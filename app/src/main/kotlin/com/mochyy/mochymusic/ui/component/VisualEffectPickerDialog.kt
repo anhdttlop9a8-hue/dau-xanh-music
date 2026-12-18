@@ -1,0 +1,351 @@
+package com.mochyy.mochymusic.ui.component
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.datastore.preferences.core.edit
+import com.mochyy.mochymusic.constants.LiquidGlassDispersionKey
+import com.mochyy.mochymusic.constants.LiquidGlassFresnelKey
+import com.mochyy.mochymusic.constants.LiquidGlassRefractKey
+import com.mochyy.mochymusic.constants.VisualEffectChosenKey
+import com.mochyy.mochymusic.constants.VisualEffectMode
+import com.mochyy.mochymusic.constants.VisualEffectModeKey
+import com.mochyy.mochymusic.utils.dataStore
+import com.mochyy.mochymusic.utils.rememberPreference
+import kotlinx.coroutines.launch
+
+@Composable
+fun VisualEffectPickerDialog(
+    firstTimeTitle: Boolean = false,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val emerald = Color(0xFF36DA7C)
+    val emeraldBright = Color(0xFF8CFFC0)
+
+    val (modeRaw, setModeRaw) = rememberPreference(VisualEffectModeKey, defaultValue = VisualEffectMode.ORIGINAL.name)
+    val (refract, setRefract) = rememberPreference(LiquidGlassRefractKey, defaultValue = 1.0f)
+    val (dispersion, setDispersion) = rememberPreference(LiquidGlassDispersionKey, defaultValue = 1.0f)
+    val (fresnel, setFresnel) = rememberPreference(LiquidGlassFresnelKey, defaultValue = 1.0f)
+
+    val isLiquid = modeRaw == VisualEffectMode.LIQUID_GLASS.name
+
+    fun pickAndSave(target: VisualEffectMode, closeAfter: Boolean) {
+        setModeRaw(target.name)
+        scope.launch {
+            context.dataStore.edit {
+                it[VisualEffectModeKey] = target.name
+                it[VisualEffectChosenKey] = true
+            }
+        }
+        if (closeAfter) onDismiss()
+    }
+
+    Dialog(
+        onDismissRequest = {
+            if (!firstTimeTitle) onDismiss()
+        },
+        properties = DialogProperties(
+            dismissOnBackPress = !firstTimeTitle,
+            dismissOnClickOutside = !firstTimeTitle,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = Color(0xF5101714),
+            shadowElevation = 24.dp,
+            border = BorderStroke(
+                width = 1.2.dp,
+                brush = Brush.linearGradient(
+                    listOf(Color.White.copy(alpha = 0.35f), emerald.copy(alpha = 0.4f), Color.White.copy(alpha = 0.10f)),
+                ),
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        ) {
+            Column(modifier = Modifier.padding(22.dp)) {
+                Text(
+                    text = if (firstTimeTitle) "CHỌN PHONG CÁCH HIỆU ỨNG" else "TINH CHỈNH HIỆU ỨNG GIAO DIỆN",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = emeraldBright,
+                    letterSpacing = 1.2.sp,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (firstTimeTitle) "Bạn muốn dùng hiệu ứng gốc hay Liquid Glass?" else "Hiệu ứng gốc / Liquid Glass (iOS)",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                    lineHeight = 25.sp,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Có thể đổi lại bất kỳ lúc nào trong Cài đặt.",
+                    fontSize = 12.sp,
+                    color = Color.White.copy(alpha = 0.65f),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Option 1: Original Frosted
+                EffectChoiceCard(
+                    title = "Hiệu ứng gốc",
+                    subtitle = "Kính mờ tối giản quen thuộc, nhẹ nhất và giữ đúng phong cách ban đầu.",
+                    selected = !isLiquid,
+                    isLiquidPreview = false,
+                    refract = refract,
+                    dispersion = dispersion,
+                    fresnel = fresnel,
+                    onClick = { pickAndSave(VisualEffectMode.ORIGINAL, closeAfter = false) },
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Option 2: iOS Liquid Glass (AGSL optical Snell refraction + RGB dispersion + Fresnel)
+                EffectChoiceCard(
+                    title = "Liquid Glass (iOS)",
+                    subtitle = "Mô phỏng quang học kính lỏng iOS: khúc xạ Snell (IOR 1.52), tán sắc RGB quang phổ & phản chiếu viền Schlick Fresnel.",
+                    selected = isLiquid,
+                    isLiquidPreview = true,
+                    refract = refract,
+                    dispersion = dispersion,
+                    fresnel = fresnel,
+                    onClick = { pickAndSave(VisualEffectMode.LIQUID_GLASS, closeAfter = false) },
+                )
+
+                // Fine-tuning optical sliders when Liquid Glass is active
+                if (isLiquid) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.05f))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        OpticalSliderRow(
+                            label = "Khúc xạ thấu kính (Snell IOR)",
+                            value = refract,
+                            range = 0.4f..1.8f,
+                            valueText = "%.2fx".format(refract),
+                            onChange = setRefract,
+                        )
+                        OpticalSliderRow(
+                            label = "Tán sắc quang phổ (RGB)",
+                            value = dispersion,
+                            range = 0f..2.0f,
+                            valueText = "%.2fx".format(dispersion),
+                            onChange = setDispersion,
+                        )
+                        OpticalSliderRow(
+                            label = "Phản chiếu viền (Fresnel)",
+                            value = fresnel,
+                            range = 0.3f..1.8f,
+                            valueText = "%.2fx".format(fresnel),
+                            onChange = setFresnel,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(emerald, emeraldBright),
+                            ),
+                        )
+                        .clickable {
+                            pickAndSave(
+                                if (isLiquid) VisualEffectMode.LIQUID_GLASS else VisualEffectMode.ORIGINAL,
+                                closeAfter = true,
+                            )
+                        }
+                        .padding(vertical = 13.dp),
+                ) {
+                    Text(
+                        text = if (firstTimeTitle) {
+                            if (isLiquid) "Áp dụng Liquid Glass (iOS)" else "Giữ Hiệu ứng gốc"
+                        } else {
+                            "Xong & Áp dụng"
+                        },
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF07160E),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EffectChoiceCard(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    isLiquidPreview: Boolean,
+    refract: Float,
+    dispersion: Float,
+    fresnel: Float,
+    onClick: () -> Unit,
+) {
+    val emerald = Color(0xFF36DA7C)
+    val bg by animateColorAsState(
+        targetValue = if (selected) Color(0xFF192820) else Color(0xFF151A18),
+        animationSpec = tween(220),
+        label = "effectCardBg",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(bg)
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) emerald else Color.White.copy(alpha = 0.12f),
+                shape = RoundedCornerShape(18.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+    ) {
+        // Live mini glass swatch preview
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(56.dp, 40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(
+                    if (isLiquidPreview) {
+                        Brush.linearGradient(listOf(Color(0xFF285842), Color(0xFF1C2C3C), Color(0xFF3E294A)))
+                    } else {
+                        Brush.linearGradient(listOf(Color(0xFF1F2221), Color(0xFF171918)))
+                    },
+                ),
+        ) {
+            if (isLiquidPreview) {
+                LiquidGlassFallbackOverlay(
+                    refractStrength = refract,
+                    dispersionStrength = dispersion,
+                    fresnelStrength = fresnel,
+                    cornerRadiusFraction = 0.5f,
+                    modifier = Modifier.matchParentSize(),
+                ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier.size(18.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f)))
+                    }
+                }
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(20.dp)),
+                ) {
+                    Box(modifier = Modifier.size(18.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
+                }
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (selected) Color.White else Color.White.copy(alpha = 0.9f),
+                )
+                if (selected) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "ĐANG CHỌN",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF07160E),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(emerald)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = subtitle,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                color = Color.White.copy(alpha = 0.68f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun OpticalSliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    valueText: String,
+    onChange: (Float) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = label, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.85f))
+            Text(text = valueText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8CFFC0))
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Color(0xFF36DA7C),
+                inactiveTrackColor = Color.White.copy(alpha = 0.18f),
+            ),
+            modifier = Modifier.height(28.dp),
+        )
+    }
+}

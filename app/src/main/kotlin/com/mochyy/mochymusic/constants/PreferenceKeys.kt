@@ -1520,3 +1520,11 @@ val FontCustomizerConfigKey = stringPreferencesKey("fontCustomizerConfig")
 
 // true = redesigned grid settings layout (default), false = classic list layout
 val SettingsGridViewKey = booleanPreferencesKey("settingsGridView")
+
+// Dau xanh Music visual effect engine: ORIGINAL (classic frosted) vs LIQUID_GLASS (iOS 26 optical Snell refraction + RGB dispersion + Schlick Fresnel)
+enum class VisualEffectMode { ORIGINAL, LIQUID_GLASS }
+val VisualEffectModeKey = stringPreferencesKey("visualEffectMode")
+val VisualEffectChosenKey = booleanPreferencesKey("visualEffectChosenV1")
+val LiquidGlassRefractKey = floatPreferencesKey("liquidGlassRefract")
+val LiquidGlassDispersionKey = floatPreferencesKey("liquidGlassDispersion")
+val LiquidGlassFresnelKey = floatPreferencesKey("liquidGlassFresnel")

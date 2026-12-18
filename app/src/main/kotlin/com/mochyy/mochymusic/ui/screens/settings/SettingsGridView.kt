@@ -261,6 +261,24 @@ internal fun LazyListScope.settingsGridItems(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = itemModifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
+            val showVisualEffectDialog = remember { androidx.compose.runtime.mutableStateOf(false) }
+            val (visualModeRaw) = com.mochyy.mochymusic.utils.rememberPreference(
+                com.mochyy.mochymusic.constants.VisualEffectModeKey,
+                defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name,
+            )
+            val isLiquid = visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name
+            CategoryBubble(
+                title = if (isLiquid) "Hiệu ứng: Liquid Glass (iOS) — Bấm tinh chỉnh" else "Hiệu ứng: Gốc — Đổi sang Liquid Glass (iOS)",
+                iconRes = R.drawable.sparks,
+                selected = isLiquid,
+                onClick = { showVisualEffectDialog.value = true },
+            )
+            if (showVisualEffectDialog.value) {
+                com.mochyy.mochymusic.ui.component.VisualEffectPickerDialog(
+                    firstTimeTitle = false,
+                    onDismiss = { showVisualEffectDialog.value = false },
+                )
+            }
             val batteryCtx = androidx.compose.ui.platform.LocalContext.current
             CategoryBubble(
                 title = "Chống giết app chạy nền (Không hạn chế pin)",

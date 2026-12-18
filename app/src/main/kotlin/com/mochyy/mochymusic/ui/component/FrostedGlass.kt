@@ -86,6 +86,45 @@ fun FrostedChromeGlass(
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
         return
     }
+    // Dau xanh built-in iOS Liquid Glass mode overrides chrome bars with native AGSL Snell refraction + dispersion + Fresnel
+    val (visualModeRaw) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectModeKey, defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name)
+    val (refractStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
+    val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
+    val (fresnelStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassFresnelKey, defaultValue = 1.0f)
+    val isLiquidGlass = visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name
+    if (isLiquidGlass) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val lowEnd = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
+        val liquidGlass = remember(lowEnd, refractStrength, dispersionStrength, fresnelStrength) {
+            LiquidGlassEngine.buildActiveGlass(lowEnd, refractStrength, dispersionStrength, fresnelStrength)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidGlass.shader != null && state.hasBackdropContent) {
+            ModuleChromeGlass(state, liquidGlass, pureBlack, accentWash, surface, modifier, pill, obscured)
+            return
+        }
+        // API 24-32 or backdrop not ready yet: live blur base + analytic Liquid Glass Fresnel & chromatic rim overlay
+        val baseColor = if (pureBlack) Color.Black else GlassChromeColor
+        LiquidGlassFallbackOverlay(
+            refractStrength = refractStrength,
+            dispersionStrength = dispersionStrength,
+            fresnelStrength = fresnelStrength,
+            modifier = modifier,
+        ) {
+            GlassPillBackground(
+                state = state,
+                blurRadius = { if (lowEnd) 26f else 42f },
+                tint = baseColor.copy(alpha = 0.42f),
+                foundationColor = baseColor.copy(alpha = 0.30f),
+                accentWash = accentWash,
+                tileMode = android.graphics.Shader.TileMode.CLAMP,
+                bleed = true,
+                fallbackBlur = fallbackBlur,
+                obscured = obscured,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        return
+    }
     val moduleGlass = rememberChromeModuleGlass()
     // if the captured backdrop was discarded, keep mochy's own frosted chrome until a fresh capture lands
     if (moduleGlass != null) {
