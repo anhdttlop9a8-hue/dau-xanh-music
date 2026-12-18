@@ -84,8 +84,8 @@ private val LyricsTapPadH = 8.dp
 private val LyricsTapPadV = 4.dp
 private val LyricsTapShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-// how far a line synced line sits below its place whlie waiting, it rises into place as it becomes active
-private val LyricsWaitingDrop = 3.dp
+// how far a line synced line sits below its place while waiting, it rises into place as it becomes active
+private val LyricsWaitingDrop = 6.dp
 
 private val LyricsFontSize = 32.sp
 private val LyricsLineHeight = 40.sp
@@ -110,9 +110,9 @@ internal fun blurEffectForRadius(radius: Float): androidx.compose.ui.graphics.Re
         .also { BlurEffectCache[step] = it }
 }
 
-private const val UpcomingAlpha = 0.5f
-private const val PastAlpha = 0.24f
-private const val DefaultAlpha = 0.38f
+private const val UpcomingAlpha = 0.45f
+private const val PastAlpha = 0.21f
+private const val DefaultAlpha = 0.32f
 
 /** How bright a line rests in [state]. The lyrics share starts its flying copy from here too. */
 internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
@@ -122,12 +122,12 @@ internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
     LyricsLineState.DEFAULT -> DefaultAlpha
 }
 
-/** How big a line rests in [state]: the line being sung is zoomed in a little. */
+/** How big a line rests in [state]: the line being sung bursts forward with punchy scale. */
 internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1.06f
-    LyricsLineState.UPCOMING -> 0.98f
-    LyricsLineState.PAST -> 0.93f
-    LyricsLineState.DEFAULT -> 0.95f
+    LyricsLineState.ACTIVE -> 1.10f
+    LyricsLineState.UPCOMING -> 0.96f
+    LyricsLineState.PAST -> 0.91f
+    LyricsLineState.DEFAULT -> 0.93f
 }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
@@ -230,10 +230,27 @@ fun LyricsGlowLine(
     val targetAlpha = restingAlphaOf(state)
     val targetScale = restingScaleOf(state)
 
-    // each ease starts only when its target changes and stays a state float so draw can follow without recomposing the whole row
-    val animSpec = tween<Float>(durationMillis = 600)
+    // snappy GPU-composited spring on active line scale + fade for explosive visual pop
+    val animSpec = tween<Float>(durationMillis = 420)
+    val scaleSpringSpec = androidx.compose.animation.core.spring<Float>(
+        dampingRatio = 0.60f,
+        stiffness = 380f,
+    )
     val alphaState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetAlpha, animSpec)
-    val scaleState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetScale, animSpec)
+    val scaleState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetScale, scaleSpringSpec)
+    // subtle breathing pulse only on the active line (GPU-only)
+    val activePulseTransition = if (state == LyricsLineState.ACTIVE && waveEnabled) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "lyricActivePulse")
+    } else null
+    val activePulseScale = activePulseTransition?.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.018f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "lyricPulseScale",
+    )
     // how sung the line is: the wave's strength, and the plain copy's share while it soft-lights
     val waveAmplitudeState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(
         target = if (state == LyricsLineState.ACTIVE) 1f else 0f,
@@ -322,9 +339,30 @@ fun LyricsGlowLine(
                 top = insets.top,
                 bottom = insets.top,
             )
+            .drawWithContent {
+                val glowStrength = waveAmplitudeState.value
+                if (glowStrength > 0.02f) {
+                    val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.16f * glowStrength),
+                            accentColor.copy(alpha = 0.12f * glowStrength),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * when {
+                            alignment == LyricsAlignment.CENTER -> 0.5f
+                            onLeft -> 0.25f
+                            else -> 0.75f
+                        }, size.height * 0.5f),
+                        radius = size.width.coerceAtLeast(size.height) * 0.65f,
+                    )
+                    drawRect(brush = glowBrush)
+                }
+                drawContent()
+            }
             .graphicsLayer {
                 if (blend == null) this.alpha = alphaState.value
-                val s = scaleState.value
+                val pulse = activePulseScale?.value ?: 1f
+                val s = scaleState.value * pulse
                 scaleX = s
                 scaleY = s
                 translationY = dropState.value * LyricsWaitingDrop.toPx()

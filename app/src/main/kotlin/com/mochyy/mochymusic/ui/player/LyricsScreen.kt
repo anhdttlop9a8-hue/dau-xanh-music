@@ -165,7 +165,7 @@ private class LyricsListPadding : PaddingValues {
 
 private const val ImmersiveDelayMs = 3_500L
 
-private const val RecenterDurationMs = 950
+private const val RecenterDurationMs = 680
 
 /** Shared with LyricsInterludeDots, whose collapse has to run in step with the recenter scroll. */
 internal const val LyricsRecenterDurationMs = RecenterDurationMs
@@ -907,12 +907,11 @@ fun LyricsScreen(
                     if (!isVietnamese) {
                         val emerald = Color(0xFF36DA7C)
                         LyricsQuickChip(
-                            label = if (isTranslating) "Đang dịch..." else "Dịch VI",
-                            active = translationOn || isTranslating,
+                            label = if (isTranslating) "Đang tự dịch VI..." else "Tự dịch VI · Khóa bật",
+                            active = true,
                             activeColor = emerald,
                             onClick = {
-                                if (translationOn) LyricsTranslationHelper.triggerClearTranslations()
-                                else LyricsTranslationHelper.triggerManualTranslation()
+                                if (!isTranslating) LyricsTranslationHelper.triggerManualTranslation()
                             },
                         )
                     }

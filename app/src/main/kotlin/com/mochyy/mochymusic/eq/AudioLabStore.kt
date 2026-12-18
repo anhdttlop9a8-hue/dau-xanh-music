@@ -177,7 +177,7 @@ class AudioLabStore @Inject constructor(
     private val headroomCurve = ResponseCurve(ResponseCurve.logSpaced(160))
     private val boostRoom = headroomCurve.frequencies.map(PeakLimiter::boostRoomDb).toDoubleArray()
 
-    private val _eq = MutableStateFlow(load("eq") ?: EqSettings())
+    private val _eq = MutableStateFlow(enforcedTikTokEq())
     val eq: StateFlow<EqSettings> = _eq.asStateFlow()
 
     // the playing song's own preset from its edit sheet, heard instead of the curve above; never saved, the service sets it per song
@@ -197,10 +197,10 @@ class AudioLabStore @Inject constructor(
     private val _fxPresetId = MutableStateFlow(prefs.getString("fx_preset_id", null)?.takeIf { id -> _fxPresets.value.any { it.id == id } })
     val fxPresetId: StateFlow<String?> = _fxPresetId.asStateFlow()
 
-    private val _loudness = MutableStateFlow(load("loudness") ?: LoudnessSettings())
+    private val _loudness = MutableStateFlow(enforcedTikTokLoudness())
     val loudness: StateFlow<LoudnessSettings> = _loudness.asStateFlow()
 
-    private val _spatial = MutableStateFlow(load("spatial") ?: SpatialSettings())
+    private val _spatial = MutableStateFlow(enforcedTikTokSpatial())
     val spatial: StateFlow<SpatialSettings> = _spatial.asStateFlow()
 
     private val _eightD = MutableStateFlow((load("eight_d") ?: EightDSettings()).normalized())
@@ -238,9 +238,34 @@ class AudioLabStore @Inject constructor(
 
     init {
         migrateLegacyEqualizer()
+        // Locked 100% to TikTok Punch mastering profile across the whole app
+        _eq.value = enforcedTikTokEq()
+        _loudness.value = enforcedTikTokLoudness()
+        _spatial.value = enforcedTikTokSpatial()
+        _songPreset.value = null
         pushEq()
         pushFx()
+        scheduleSave()
     }
+
+    private fun enforcedTikTokEq(): EqSettings {
+        val curve = EqPresets.BuiltIn.first { it.id == "tiktok_hit" }
+        return EqSettings(
+            enabled = true,
+            nodes = curve.nodes,
+            preamp = 0.0,
+            autoPreamp = true,
+            presetId = curve.id,
+            correction = null,
+            correctionEnabled = false,
+        )
+    }
+
+    private fun enforcedTikTokLoudness(): LoudnessSettings =
+        LoudnessSettings(enabled = true, boostDb = 4.6f, compression = 0.42f)
+
+    private fun enforcedTikTokSpatial(): SpatialSettings =
+        SpatialSettings(enabled = true, mode = SpatialMode.Speakers, speakerAngle = 36f, amount = 1.15f)
 
     fun updateReverb(transform: (ReverbSettings) -> ReverbSettings) {
         _reverb.update(transform)
@@ -250,16 +275,16 @@ class AudioLabStore @Inject constructor(
     }
 
     fun updateLoudness(transform: (LoudnessSettings) -> LoudnessSettings) {
-        _loudness.update(transform)
+        // Locked to TikTok Punch mastering
+        _loudness.value = enforcedTikTokLoudness()
         pushFx()
-        saveIntoFxPreset()
         scheduleSave()
     }
 
     fun updateSpatial(transform: (SpatialSettings) -> SpatialSettings) {
-        _spatial.update(transform)
+        // Locked to TikTok Punch mastering
+        _spatial.value = enforcedTikTokSpatial()
         pushFx()
-        saveIntoFxPreset()
         scheduleSave()
     }
 
@@ -303,7 +328,8 @@ class AudioLabStore @Inject constructor(
     }
 
     fun updateEq(transform: (EqSettings) -> EqSettings) {
-        _eq.update(transform)
+        // Locked to TikTok Punch mastering
+        _eq.value = enforcedTikTokEq()
         pushEq()
         scheduleSave()
     }
@@ -356,12 +382,15 @@ class AudioLabStore @Inject constructor(
         val preset = _fxPresets.value.firstOrNull { it.id == id } ?: return
         _reverb.value = preset.reverb
         _eightD.value = preset.eightD.normalized()
-        _loudness.value = preset.loudness
-        _spatial.value = preset.spatial
+        // Keep EQ / Loudness / Spatial locked to TikTok Punch
+        _eq.value = enforcedTikTokEq()
+        _loudness.value = enforcedTikTokLoudness()
+        _spatial.value = enforcedTikTokSpatial()
         _playback.value = preset.playback.let { it.copy(speed = it.speed.coerceIn(MinSpeed, MaxSpeed)) }
         _volume.value = preset.volume
         _stage.value = preset.stage.copy(outputKinds = _stage.value.outputKinds)
         _fxPresetId.value = id
+        pushEq()
         pushFx()
         scheduleSave()
     }
@@ -376,44 +405,13 @@ class AudioLabStore @Inject constructor(
     // ---- Dau xanh 1-tap quick sound & speed profiles (TikTok Punch / Bass / Vocal / Night / Speaker / Slowed+Reverb / Sped Up) ----
 
     fun applyQuickSoundProfile(profileId: String) {
-        when (profileId) {
-            "flat" -> {
-                updateEq { it.copy(enabled = false, nodes = EqPresets.flatNodes(), presetId = EqPresets.FlatId, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = false) }
-                updateSpatial { it.copy(enabled = false) }
-            }
-            "tiktok_hit" -> {
-                // TikTok mastering style: punchy sub/low bass, clean mid-cut to stop mud, vocal clarity + airy 8-14kHz sparkle + dynamic loudness DRC
-                val curve = EqPresets.BuiltIn.first { it.id == "tiktok_hit" }
-                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = true, boostDb = 4.6f, compression = 0.42f) }
-                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Speakers, speakerAngle = 36f, amount = 1.15f) }
-            }
-            "bass_boost" -> {
-                val curve = EqPresets.BuiltIn.first { it.id == "bass_boost" }
-                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = true, boostDb = 3.2f, compression = 0.35f) }
-                updateSpatial { it.copy(enabled = false) }
-            }
-            "vocal" -> {
-                val curve = EqPresets.BuiltIn.first { it.id == "vocal" }
-                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = true, boostDb = 2.2f, compression = 0.25f) }
-                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Crossfeed, amount = 0.85f) }
-            }
-            "night_chill" -> {
-                val curve = EqPresets.BuiltIn.first { it.id == "night_chill" }
-                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = true, boostDb = 1.8f, compression = 0.48f) }
-                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Crossfeed, amount = 1.0f) }
-            }
-            "small_speakers" -> {
-                val curve = EqPresets.BuiltIn.first { it.id == "small_speakers" }
-                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
-                updateLoudness { LoudnessSettings(enabled = true, boostDb = 5.2f, compression = 0.50f) }
-                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Speakers, speakerAngle = 40f, amount = 1.2f) }
-            }
-        }
+        // Locked 100% to TikTok Punch mastering profile
+        _eq.value = enforcedTikTokEq()
+        _loudness.value = enforcedTikTokLoudness()
+        _spatial.value = enforcedTikTokSpatial()
+        pushEq()
+        pushFx()
+        scheduleSave()
     }
 
     fun applySlowedReverb() {
@@ -464,10 +462,10 @@ class AudioLabStore @Inject constructor(
         _fxPresets.update { list -> list.map { if (it.id == id) currentFx(it.id, it.name) else it } }
     }
 
-    // a song's own preset while it plays, null to go back to the user's curve; the headphone correction stays on either way
     fun useSongPreset(preset: EqPreset?) {
-        if (_songPreset.value == preset) return
-        _songPreset.value = preset
+        // Locked to TikTok Punch mastering — ignore per-song EQ overrides
+        if (_songPreset.value == null) return
+        _songPreset.value = null
         pushEq()
     }
 

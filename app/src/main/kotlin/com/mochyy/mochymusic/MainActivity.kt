@@ -73,6 +73,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import com.mochyy.mochymusic.ui.component.lookScreen
@@ -1922,49 +1923,165 @@ private fun AdminAnnouncementPopupHost(
     val banner by communityManager.unreadBanner.collectAsState()
     val current = banner ?: return
     val emerald = Color(0xFF36DA7C)
-    Dialog(onDismissRequest = { communityManager.markAnnouncementRead(current.id) }) {
-        Surface(
-            modifier = Modifier.padding(20.dp),
-            shape = RoundedCornerShape(22.dp),
-            color = Color(0xFF121814),
-            border = androidx.compose.foundation.BorderStroke(1.dp, emerald.copy(alpha = 0.55f)),
+    val emeraldBright = Color(0xFF8CFFC0)
+
+    var entered by remember(current.id) { mutableStateOf(false) }
+    LaunchedEffect(current.id) { entered = true }
+    val enterScale by animateFloatAsState(
+        targetValue = if (entered) 1f else 0.84f,
+        animationSpec = spring(dampingRatio = 0.64f, stiffness = 360f),
+        label = "adminPopupScale",
+    )
+    val enterAlpha by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = tween(durationMillis = 260),
+        label = "adminPopupAlpha",
+    )
+    val enterOffsetY by animateFloatAsState(
+        targetValue = if (entered) 0f else 36f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 340f),
+        label = "adminPopupOffsetY",
+    )
+    val pulseTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "adminBeaconPulse")
+    val beaconScale by pulseTransition.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 1.45f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(durationMillis = 1100),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+        ),
+        label = "adminBeaconScale",
+    )
+
+    Dialog(
+        onDismissRequest = { communityManager.markAnnouncementRead(current.id) },
+        properties = androidx.compose.ui.window.DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .graphicsLayer {
+                    scaleX = enterScale
+                    scaleY = enterScale
+                    alpha = enterAlpha
+                    translationY = enterOffsetY
+                },
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "Thông báo từ Đậu xanh Admin",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = emerald,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = current.title.ifBlank { "Thông báo mới" },
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = current.message,
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.86f),
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(emerald)
-                        .clickable { communityManager.markAnnouncementRead(current.id) }
-                        .padding(vertical = 11.dp),
-                ) {
-                    Text(
-                        text = "Đã hiểu",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0A140E),
+            Surface(
+                shape = RoundedCornerShape(26.dp),
+                color = Color(0xF50E1712),
+                shadowElevation = 24.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    width = 1.4.dp,
+                    brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                        listOf(emeraldBright.copy(alpha = 0.9f), emerald.copy(alpha = 0.55f), Color.White.copy(alpha = 0.18f)),
+                    ),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    // Glowing emerald top accent strip
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(emerald.copy(alpha = 0.2f), emeraldBright, emerald, emerald.copy(alpha = 0.2f)),
+                                ),
+                            ),
                     )
+                    Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(18.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .graphicsLayer {
+                                            scaleX = beaconScale
+                                            scaleY = beaconScale
+                                            alpha = (1.6f - beaconScale).coerceIn(0.15f, 0.7f)
+                                        }
+                                        .clip(CircleShape)
+                                        .background(emerald),
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(emeraldBright),
+                                )
+                            }
+                            Spacer(modifier = Modifier.size(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(99.dp))
+                                    .background(emerald.copy(alpha = 0.18f))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "THÔNG BÁO NỔI TỪ ADMIN",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = emeraldBright,
+                                    letterSpacing = 0.8.sp,
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = current.title.ifBlank { "Thông báo mới từ Đậu xanh Music" },
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            lineHeight = 25.sp,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = current.message,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = Color.White.copy(alpha = 0.90f),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Gửi bởi ${current.createdBy.ifBlank { "Admin Tuấn Anh" }} · Đậu xanh Music",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = emerald.copy(alpha = 0.82f),
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                        listOf(emerald, emeraldBright),
+                                    ),
+                                )
+                                .clickable { communityManager.markAnnouncementRead(current.id) }
+                                .padding(vertical = 13.dp),
+                        ) {
+                            Text(
+                                text = "Đã hiểu",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF07160E),
+                            )
+                        }
+                    }
                 }
             }
         }

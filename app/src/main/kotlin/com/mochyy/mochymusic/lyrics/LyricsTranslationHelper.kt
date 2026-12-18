@@ -123,8 +123,8 @@ object LyricsTranslationHelper {
         return false
     }
 
-    // whether translations should be on screen, the toggle the translate button flips, it used to be implicit so nothing remembered the choice and the stored translation came back on the next database emission and a new song never translated
-    private val _translationOn = MutableStateFlow(false)
+    // Always-on auto-translation to Vietnamese (locked 100%, suppressed only for native Vietnamese lyrics)
+    private val _translationOn = MutableStateFlow(true)
     val translationOn: StateFlow<Boolean> = _translationOn.asStateFlow()
 
     private var lastSongId: String? = null
@@ -149,19 +149,16 @@ object LyricsTranslationHelper {
     }
 
     fun triggerClearTranslations() {
-        _translationOn.value = false
-        _hasActiveTranslations.value = false
-        translationJob?.cancel()
-        _status.value = TranslationStatus.Idle
-        _clearTranslationsTrigger.tryEmit(Unit)
+        // Locked 100%: auto-translation to Vietnamese stays active for all foreign songs
+        _translationOn.value = true
     }
 
-    // called when the playing song changes, translation carries over to the next song only when translate this whole session is on and otherwise each song starts untranslated
+    // called when the playing song changes — keep auto-translation enabled so every foreign track translates immediately
     fun onSongChanged(songId: String?, sessionWide: Boolean) {
         if (songId == null) return
-        if (lastSongId != null && lastSongId != songId && !sessionWide) {
-            _translationOn.value = false
+        if (lastSongId != null && lastSongId != songId) {
             _hasActiveTranslations.value = false
+            _translationOn.value = true
         }
         lastSongId = songId
     }

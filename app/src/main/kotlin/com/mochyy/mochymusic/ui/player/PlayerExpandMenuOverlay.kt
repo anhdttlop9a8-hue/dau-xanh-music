@@ -8,6 +8,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -323,26 +324,28 @@ private fun OverlayChevron(open: Boolean, onClick: () -> Unit, size: Dp) {
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f),
     )
     val overlayChevronBgColor by animateColorAsState(
-        targetValue = if (open) Color.White.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.15f),
+        targetValue = if (open) Color.White.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.28f),
         label = "overlayChevronBgColor",
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
     )
     val overlayChevronTint by animateColorAsState(
-        targetValue = if (open) Color.White else Color.White.copy(alpha = 0.90f),
+        targetValue = Color.White,
         label = "overlayChevronTint",
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
     )
     PressScaleActionButton(
         icon = R.drawable.expand_less,
         tint = overlayChevronTint,
         containerColor = overlayChevronBgColor,
         onClick = onClick,
-        hasShadow = false,
-        size = size,
-        modifier = Modifier.graphicsLayer {
-            rotationZ = chevronRotation
-            scaleX = chevronScale
-            scaleY = chevronScale
-        },
+        hasShadow = true,
+        size = maxOf(size, 38.dp),
+        modifier = Modifier
+            .border(1.dp, Color.White.copy(alpha = 0.36f), androidx.compose.foundation.shape.CircleShape)
+            .graphicsLayer {
+                rotationZ = chevronRotation
+                scaleX = chevronScale
+                scaleY = chevronScale
+            },
     )
 }

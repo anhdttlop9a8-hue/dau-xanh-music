@@ -417,8 +417,9 @@ fun PlayerActionMenu(
 
                     MenuRow(
                         icon = R.drawable.translate,
-                        title = stringResource(R.string.video_mode_lyrics_translation),
-                        onClick = { showLyricsTranslation = true },
+                        title = "Tự động dịch tiếng Việt (Đã khóa bật)",
+                        enabled = false,
+                        onClick = {},
                     )
 
                     Spacer(modifier = Modifier.height(SectionGap))
@@ -557,7 +558,7 @@ fun PlayerActionMenu(
                 Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
                     icon = R.drawable.graphic_eq,
-                    title = "Âm thanh nhanh (TikTok / Slowed + Reverb)",
+                    title = "Âm thanh TikTok Punch (Đã khóa chuẩn)",
                     onClick = { showAudioQuick = true },
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -566,17 +567,6 @@ fun PlayerActionMenu(
                     title = stringResource(R.string.video_mode_speed),
                     onClick = { showPlaybackSpeed = true },
                 )
-                if (onEqualizer != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    MenuRow(
-                        icon = R.drawable.equalizer,
-                        title = androidx.compose.ui.res.stringResource(R.string.player_menu_equalizer),
-                        onClick = {
-                            onDismiss()
-                            onEqualizer()
-                        },
-                    )
-                }
 
                 Spacer(modifier = Modifier.height(SectionGap))
 

@@ -69,11 +69,12 @@ fun LyricsReadings(
     }
 
     // translations, one effect owns them and whenever the lyrics, the toggle or any translation setting changes it shows the stored translation if one matches and otherwise translates, before it translated inside a collector that had captured the language when the screen opened so switching language kept translating into the old one
-    val (translateLanguage) = rememberPreference(TranslateLanguageKey, defaultValue = com.mochyy.mochymusic.constants.defaultTranslateLanguage())
-    val (translateSourceLanguage) = rememberPreference(TranslateSourceLanguageKey, defaultValue = "auto")
+    // Locked 100%: auto-translate all foreign lyrics directly into Vietnamese with zero manual toggle
+    val translateLanguage = "vi"
+    val translateSourceLanguage = "auto"
     val (translateMode) = rememberPreference(TranslateModeKey, defaultValue = "line")
-    val (translateSessionWide) = rememberPreference(TranslateLyricsKey, defaultValue = false)
-    val (autoTranslateForeign) = rememberPreference(com.mochyy.mochymusic.constants.AutoTranslateForeignKey, defaultValue = true)
+    val translateSessionWide = true
+    val autoTranslateForeign = true
     val translationOn by LyricsTranslationHelper.translationOn.collectAsState()
 
     val (aiProvider) = rememberPreference(AiProviderKey, defaultValue = "OpenRouter")
@@ -93,15 +94,16 @@ fun LyricsReadings(
         LyricsTranslationHelper.onSongChanged(songId, translateSessionWide)
     }
 
-    // Auto-translate foreign lyrics directly into Vietnamese on first load, and suppress translation if lyrics are already Vietnamese
-    LaunchedEffect(songId, lines, autoTranslateForeign) {
+    // Auto-translate every foreign song directly into Vietnamese, suppress only when lyrics are already Vietnamese
+    LaunchedEffect(songId, lines) {
         if (lines.isEmpty()) return@LaunchedEffect
         val nonEmpty = lines.filter { it.text.isNotBlank() }
         if (nonEmpty.isEmpty()) return@LaunchedEffect
-        if (isLikelyVietnameseLyrics(nonEmpty)) {
+        val isVi = isLikelyVietnameseLyrics(nonEmpty)
+        if (isVi) {
             if (translationOn) LyricsTranslationHelper.applyAutoTranslationState(false)
-        } else if (autoTranslateForeign && !translationOn) {
-            LyricsTranslationHelper.applyAutoTranslationState(true)
+        } else {
+            if (!translationOn) LyricsTranslationHelper.applyAutoTranslationState(true)
         }
     }
 

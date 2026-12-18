@@ -47,12 +47,7 @@ private data class SoundProfileOption(
 )
 
 private val QuickSoundProfiles = listOf(
-    SoundProfileOption("tiktok_hit", "TikTok Punch", "Âm thanh nảy, vocal nét, nén lực chống rè"),
-    SoundProfileOption("bass_boost", "Bass Căng", "Đẩy dải trầm EDM / Remix mạnh mẽ"),
-    SoundProfileOption("vocal", "Vocal Rõ", "Giọng hát nổi bật, hợp Ballad & Acoustic"),
-    SoundProfileOption("night_chill", "Nghe Đêm", "Giảm chói gắt, cân bằng êm dịu khi ngủ"),
-    SoundProfileOption("small_speakers", "Loa Ngoài", "Khuếch đại rõ nét cho loa điện thoại"),
-    SoundProfileOption("flat", "Nguyên Bản", "Tắt toàn bộ EQ & bộ nén hiệu ứng"),
+    SoundProfileOption("tiktok_hit", "TikTok Punch (Đang khóa chuẩn)", "Âm thanh nảy, bass lực, vocal nét, nén động chống rè — áp dụng tự động cho mọi bài hát"),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -69,9 +64,7 @@ fun AudioQuickSheet(
     val reverb by store.reverb.collectAsState()
     val playback by store.playback.collectAsState()
 
-    val activeProfileId = remember(eq) {
-        if (!eq.enabled) "flat" else eq.presetId ?: EqPresets.FlatId
-    }
+    val activeProfileId = "tiktok_hit"
     val isSlowedReverb = abs(playback.speed - 0.85f) < 0.02f && !playback.preservePitch && reverb.enabled
     val isSpedUp = abs(playback.speed - 1.22f) < 0.02f && !playback.preservePitch && !reverb.enabled
     val isNormalSpeed = playback.isNormal && !reverb.enabled
@@ -87,7 +80,7 @@ fun AudioQuickSheet(
         ) {
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "Âm thanh nhanh & Vibe nhạc",
+                text = "Âm thanh chuẩn TikTok (Cố định)",
                 fontFamily = InterFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
@@ -95,10 +88,10 @@ fun AudioQuickSheet(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Chọn chất âm tối ưu 1 chạm hoặc bật Slowed + Reverb trực tiếp",
+                text = "Chế độ xử lý âm thanh TikTok Punch đã được khóa tối ưu mặc định trên toàn ứng dụng",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.62f),
+                color = Color.White.copy(alpha = 0.68f),
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -195,29 +188,7 @@ fun AudioQuickSheet(
                 }
             }
 
-            if (onOpenFullEqualizer != null) {
-                Spacer(modifier = Modifier.height(14.dp))
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .clickable {
-                            onDismiss()
-                            onOpenFullEqualizer()
-                        }
-                        .padding(vertical = 13.dp),
-                ) {
-                    Text(
-                        text = "Mở Audio Lab & Equalizer chi tiết",
-                        fontFamily = InterFontFamily,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
-                    )
-                }
-            }
+            // Locked mode: full custom EQ button intentionally removed so TikTok Punch stays fixed
         }
     }
 }

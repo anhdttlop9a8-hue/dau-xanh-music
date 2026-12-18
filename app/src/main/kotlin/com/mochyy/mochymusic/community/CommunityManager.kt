@@ -151,13 +151,13 @@ class CommunityManager @Inject constructor(
         }
     }
 
-    suspend fun checkAnnouncements() {
+    suspend fun checkAnnouncements(forceShowLatest: Boolean = false) {
         val list = api.fetchAnnouncements()
         if (list.isEmpty()) return
         _announcements.value = list
         val latest = list.first()
         val lastSeenId = prefs.getLong("last_seen_announcement_id", 0L)
-        if (latest.id > lastSeenId) {
+        if (forceShowLatest || latest.id > lastSeenId) {
             _unreadBanner.value = latest
             val lastNotifiedId = prefs.getLong("last_notified_announcement_id", 0L)
             if (latest.id > lastNotifiedId) {
@@ -182,6 +182,7 @@ class CommunityManager @Inject constructor(
         res.getOrNull()?.let {
             saveSession(it)
             refreshFeed()
+            checkAnnouncements(forceShowLatest = true)
         }
         return res
     }
@@ -191,6 +192,7 @@ class CommunityManager @Inject constructor(
         res.getOrNull()?.let {
             saveSession(it)
             refreshFeed()
+            checkAnnouncements(forceShowLatest = true)
         }
         return res
     }

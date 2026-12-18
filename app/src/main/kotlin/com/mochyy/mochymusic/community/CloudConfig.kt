@@ -19,7 +19,7 @@ object CloudConfig {
         return override.ifBlank { BuildConfig.CLOUD_ANON_KEY.trim() }
     }
 
-    fun adminEmail(): String = BuildConfig.ADMIN_EMAIL.trim().ifBlank { "admin@dauxanh.music" }
+    fun adminEmail(): String = BuildConfig.ADMIN_EMAIL.trim().ifBlank { "anhdtt.lop9a8@gmail.com" }
 
     fun isConfigured(context: Context): Boolean = url(context).startsWith("https://") && anonKey(context).isNotBlank()
 

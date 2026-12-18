@@ -113,6 +113,10 @@ begin
 end;
 $$;
 
+grant usage on schema public to anon, authenticated;
+grant select on public.profiles, public.song_stats, public.announcements to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant insert on public.announcements to authenticated;
 grant execute on function public.record_listening_tick(text, text, text, text, boolean, bigint, boolean) to anon, authenticated;
 
 -- Lưu ý: Trong Supabase -> Authentication -> Providers -> Email, tắt mục "Confirm email" để người dùng app đăng ký 1 chạm bằng Tên + Mật khẩu.

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -292,9 +293,10 @@ internal fun SongInfoStill(
                 PressScaleActionButton(
                     icon = R.drawable.expand_less,
                     tint = Color.White.copy(alpha = 0.90f),
-                    containerColor = Color.White.copy(alpha = 0.15f),
+                    containerColor = Color.White.copy(alpha = 0.28f),
                     onClick = { onChevronClick?.invoke() },
                     modifier = Modifier
+                        .border(1.dp, Color.White.copy(alpha = 0.34f), androidx.compose.foundation.shape.CircleShape)
                         .onGloballyPositioned { onChevronPlaced?.invoke(it) }
                         .graphicsLayer { alpha = if (chevronHidden) 0f else 1f },
                 )
@@ -319,27 +321,29 @@ private fun RowChevron(open: () -> Boolean, hidden: () -> Boolean, onClick: () -
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 380f)
     )
     val chevronBgColor by animateColorAsState(
-        targetValue = if (isOpen) Color.White.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.15f),
+        targetValue = if (isOpen) Color.White.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.28f),
         label = "chevronBgColor",
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
     )
     val chevronTint by animateColorAsState(
-        targetValue = if (isOpen) Color.White else Color.White.copy(alpha = 0.90f),
+        targetValue = Color.White,
         label = "chevronTint",
-        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
     )
     PressScaleActionButton(
         icon = R.drawable.expand_less,
         tint = chevronTint,
         containerColor = chevronBgColor,
         onClick = onClick,
-        hasShadow = false,
-        modifier = modifier.graphicsLayer {
-            rotationZ = arrowRotation
-            scaleX = arrowScale
-            scaleY = arrowScale
-            alpha = if (isOpen || hidden()) 0f else 1f
-        }
+        hasShadow = true,
+        modifier = modifier
+            .border(1.dp, Color.White.copy(alpha = 0.36f), androidx.compose.foundation.shape.CircleShape)
+            .graphicsLayer {
+                rotationZ = arrowRotation
+                scaleX = arrowScale
+                scaleY = arrowScale
+                alpha = if (isOpen || hidden()) 0f else 1f
+            }
     )
 }
 
