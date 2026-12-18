@@ -84,8 +84,8 @@ private val LyricsTapPadH = 8.dp
 private val LyricsTapPadV = 4.dp
 private val LyricsTapShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-// how far a line synced line sits below its place while waiting, it rises into place as it becomes active
-private val LyricsWaitingDrop = 6.dp
+// gentle rise for waiting lines — calm and fluid
+private val LyricsWaitingDrop = 4.dp
 
 private val LyricsFontSize = 32.sp
 private val LyricsLineHeight = 40.sp
@@ -110,9 +110,9 @@ internal fun blurEffectForRadius(radius: Float): androidx.compose.ui.graphics.Re
         .also { BlurEffectCache[step] = it }
 }
 
-private const val UpcomingAlpha = 0.45f
-private const val PastAlpha = 0.21f
-private const val DefaultAlpha = 0.32f
+private const val UpcomingAlpha = 0.50f
+private const val PastAlpha = 0.28f
+private const val DefaultAlpha = 0.36f
 
 /** How bright a line rests in [state]. The lyrics share starts its flying copy from here too. */
 internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
@@ -122,12 +122,12 @@ internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
     LyricsLineState.DEFAULT -> DefaultAlpha
 }
 
-/** How big a line rests in [state]: the line being sung bursts forward with punchy scale. */
+/** How big a line rests in [state]: soft, chill lift on the active line. */
 internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1.10f
-    LyricsLineState.UPCOMING -> 0.96f
-    LyricsLineState.PAST -> 0.91f
-    LyricsLineState.DEFAULT -> 0.93f
+    LyricsLineState.ACTIVE -> 1.055f
+    LyricsLineState.UPCOMING -> 0.985f
+    LyricsLineState.PAST -> 0.945f
+    LyricsLineState.DEFAULT -> 0.96f
 }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
@@ -230,29 +230,14 @@ fun LyricsGlowLine(
     val targetAlpha = restingAlphaOf(state)
     val targetScale = restingScaleOf(state)
 
-    // snappy GPU-composited spring on active line scale + fade for explosive visual pop
-    val animSpec = tween<Float>(durationMillis = 420)
-    val scaleSpringSpec = androidx.compose.animation.core.spring<Float>(
-        dampingRatio = 0.60f,
-        stiffness = 380f,
-    )
+    // silky, chill liquid ease for calm Apple-Music-style lyrics (zero bouncy overshoot or jitter)
+    val chillEase = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+    val animSpec = tween<Float>(durationMillis = 520, easing = chillEase)
+    val scaleSpringSpec = tween<Float>(durationMillis = 520, easing = chillEase)
     val alphaState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetAlpha, animSpec)
     val scaleState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetScale, scaleSpringSpec)
     val context = androidx.compose.ui.platform.LocalContext.current
     val lowEndDevice = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
-    // subtle breathing pulse only on the active line (GPU-only, auto-off on low-RAM phones)
-    val activePulseTransition = if (state == LyricsLineState.ACTIVE && waveEnabled && !lowEndDevice) {
-        androidx.compose.animation.core.rememberInfiniteTransition(label = "lyricActivePulse")
-    } else null
-    val activePulseScale = activePulseTransition?.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.018f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "lyricPulseScale",
-    )
     // how sung the line is: the wave's strength, and the plain copy's share while it soft-lights
     val waveAmplitudeState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(
         target = if (state == LyricsLineState.ACTIVE) 1f else 0f,
@@ -344,18 +329,19 @@ fun LyricsGlowLine(
             .drawWithContent {
                 val glowStrength = if (lowEndDevice) 0f else waveAmplitudeState.value
                 if (glowStrength > 0.02f) {
+                    // dreamy, subtle ambient aura wash behind active line
                     val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.16f * glowStrength),
-                            accentColor.copy(alpha = 0.12f * glowStrength),
+                            Color.White.copy(alpha = 0.075f * glowStrength),
+                            accentColor.copy(alpha = 0.06f * glowStrength),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * when {
                             alignment == LyricsAlignment.CENTER -> 0.5f
-                            onLeft -> 0.25f
-                            else -> 0.75f
+                            onLeft -> 0.28f
+                            else -> 0.72f
                         }, size.height * 0.5f),
-                        radius = size.width.coerceAtLeast(size.height) * 0.65f,
+                        radius = size.width.coerceAtLeast(size.height) * 0.78f,
                     )
                     drawRect(brush = glowBrush)
                 }
@@ -363,8 +349,7 @@ fun LyricsGlowLine(
             }
             .graphicsLayer {
                 if (blend == null) this.alpha = alphaState.value
-                val pulse = activePulseScale?.value ?: 1f
-                val s = scaleState.value * pulse
+                val s = scaleState.value
                 scaleX = s
                 scaleY = s
                 translationY = dropState.value * LyricsWaitingDrop.toPx()

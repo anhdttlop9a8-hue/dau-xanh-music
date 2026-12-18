@@ -157,7 +157,7 @@ fun SeekBarTrack(
             0f
         }
         val sheenProgress = if (!lowEndDevice && animateWave && !loading) {
-            (clockMs.longValue % 1900L) / 1900f
+            (clockMs.longValue % 3200L) / 3200f
         } else {
             -1f
         }
@@ -255,28 +255,28 @@ private fun DrawScope.drawDefaultTrack(
         strokeWidth = h,
         cap = StrokeCap.Round,
     )
-    // Soft luminous glow halo behind the white filled bar
+    // Frosted ambient moonlight halo hugging the filled bar
     if (fraction > 0.01f) {
         drawLine(
-            color = activeColor.copy(alpha = 0.24f),
+            color = Color.White.copy(alpha = 0.14f),
             start = Offset(startX, y),
             end = Offset(end, y),
-            strokeWidth = h + 6.dp.toPx(),
+            strokeWidth = h + 5.dp.toPx(),
             cap = StrokeCap.Round,
         )
     }
-    // Crisp white active progress fill
+    // Smooth pearlescent white progress fill
     drawLine(
-        color = activeColor,
+        color = activeColor.copy(alpha = 0.90f),
         start = Offset(startX, y),
         end = Offset(end, y),
         strokeWidth = h,
         cap = StrokeCap.Round,
     )
-    // Smooth travelling shimmer + glowing head bead while playing
+    // Slow, chill frosted-white sheen gliding across the filled bar while playing
     if (sheenProgress >= 0f && end > startX + 8f) {
         val barLen = (end - startX).coerceAtLeast(1f)
-        val bandW = (barLen * 0.42f).coerceIn(22.dp.toPx(), 110.dp.toPx())
+        val bandW = (barLen * 0.52f).coerceIn(28.dp.toPx(), 130.dp.toPx())
         val cx = startX - bandW * 0.5f + (barLen + bandW) * sheenProgress
         val sx = (cx - bandW * 0.5f).coerceAtLeast(startX)
         val ex = (cx + bandW * 0.5f).coerceAtMost(end)
@@ -284,7 +284,7 @@ private fun DrawScope.drawDefaultTrack(
             drawLine(
                 brush = Brush.horizontalGradient(
                     0f to Color.Transparent,
-                    0.5f to Color(0xFFB8FFD8).copy(alpha = 0.85f),
+                    0.5f to Color.White.copy(alpha = 0.45f),
                     1f to Color.Transparent,
                     startX = cx - bandW * 0.5f,
                     endX = cx + bandW * 0.5f,
@@ -295,15 +295,15 @@ private fun DrawScope.drawDefaultTrack(
                 cap = StrokeCap.Round,
             )
         }
-        val tipPulse = 0.72f + 0.28f * kotlin.math.sin(sheenProgress * Math.PI.toFloat() * 4f)
+        val softBreath = 0.65f + 0.35f * kotlin.math.sin(sheenProgress * Math.PI.toFloat() * 2f)
         drawCircle(
-            color = Color(0xFF9CFFC9).copy(alpha = 0.45f * tipPulse),
-            radius = h * 0.85f + 2.5.dp.toPx() * tipPulse,
+            color = Color.White.copy(alpha = 0.24f * softBreath),
+            radius = h * 0.78f + 2.dp.toPx() * softBreath,
             center = Offset(end, y),
         )
         drawCircle(
-            color = Color.White,
-            radius = (h * 0.42f).coerceAtLeast(3.dp.toPx()),
+            color = Color.White.copy(alpha = 0.96f),
+            radius = (h * 0.36f).coerceAtLeast(2.6.dp.toPx()),
             center = Offset(end, y),
         )
     }
@@ -332,15 +332,15 @@ private fun DrawScope.drawPlainTrack(
     )
     if (fraction > 0.01f) {
         drawLine(
-            color = activeColor.copy(alpha = 0.24f),
+            color = Color.White.copy(alpha = 0.14f),
             start = Offset(inset, y),
             end = Offset(x, y),
-            strokeWidth = stroke + 5.dp.toPx(),
+            strokeWidth = stroke + 4.dp.toPx(),
             cap = StrokeCap.Round,
         )
     }
     drawLine(
-        color = activeColor,
+        color = activeColor.copy(alpha = 0.90f),
         start = Offset(inset, y),
         end = Offset(x, y),
         strokeWidth = stroke,
@@ -348,7 +348,7 @@ private fun DrawScope.drawPlainTrack(
     )
     if (sheenProgress >= 0f && x > inset + 8f) {
         val barLen = (x - inset).coerceAtLeast(1f)
-        val bandW = (barLen * 0.42f).coerceIn(20.dp.toPx(), 100.dp.toPx())
+        val bandW = (barLen * 0.52f).coerceIn(26.dp.toPx(), 120.dp.toPx())
         val cx = inset - bandW * 0.5f + (barLen + bandW) * sheenProgress
         val sx = (cx - bandW * 0.5f).coerceAtLeast(inset)
         val ex = (cx + bandW * 0.5f).coerceAtMost(x)
@@ -356,7 +356,7 @@ private fun DrawScope.drawPlainTrack(
             drawLine(
                 brush = Brush.horizontalGradient(
                     0f to Color.Transparent,
-                    0.5f to Color(0xFFB8FFD8).copy(alpha = 0.85f),
+                    0.5f to Color.White.copy(alpha = 0.45f),
                     1f to Color.Transparent,
                     startX = cx - bandW * 0.5f,
                     endX = cx + bandW * 0.5f,
@@ -367,14 +367,14 @@ private fun DrawScope.drawPlainTrack(
                 cap = StrokeCap.Round,
             )
         }
-        val tipPulse = 0.72f + 0.28f * kotlin.math.sin(sheenProgress * Math.PI.toFloat() * 4f)
+        val softBreath = 0.65f + 0.35f * kotlin.math.sin(sheenProgress * Math.PI.toFloat() * 2f)
         drawCircle(
-            color = Color(0xFF9CFFC9).copy(alpha = 0.42f * tipPulse),
-            radius = thumbRadius + 4.dp.toPx() * tipPulse,
+            color = Color.White.copy(alpha = 0.24f * softBreath),
+            radius = thumbRadius + 3.5.dp.toPx() * softBreath,
             center = Offset(x, y),
         )
     }
-    drawCircle(color = activeColor, radius = thumbRadius, center = Offset(x, y))
+    drawCircle(color = activeColor.copy(alpha = 0.96f), radius = thumbRadius, center = Offset(x, y))
 }
 
 // caches the static multi-period sine path so 120hz wave playback shifts via translate instead of rebuilding vertices each frame

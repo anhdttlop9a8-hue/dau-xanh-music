@@ -56,9 +56,13 @@ class CommunityManager @Inject constructor(
     init {
         scope.launch {
             _session.value?.let { current ->
-                api.refreshSession(current)?.let { refreshed ->
-                    saveSession(refreshed)
-                }
+                val refreshed = api.refreshSession(current) ?: current
+                val profile = api.fetchProfileById(refreshed.userId)
+                val synced = refreshed.copy(
+                    username = profile?.username?.ifBlank { refreshed.username } ?: refreshed.username,
+                    role = profile?.role ?: refreshed.role,
+                )
+                saveSession(synced)
             }
             while (isActive) {
                 if (CloudConfig.isConfigured(context)) {
@@ -156,6 +160,12 @@ class CommunityManager @Inject constructor(
             if (topList.isNotEmpty()) {
                 _topSongs.value = topList
                 saveCachedTopSongs(topList)
+            }
+            _session.value?.let { cur ->
+                val latestProfile = api.fetchProfileById(cur.userId)
+                if (latestProfile != null && (latestProfile.role != cur.role || latestProfile.username != cur.username)) {
+                    saveSession(cur.copy(role = latestProfile.role, username = latestProfile.username.ifBlank { cur.username }))
+                }
             }
             _session.value?.takeIf { it.isAdmin }?.let { admin ->
                 _reports.value = api.fetchReports(admin.accessToken)

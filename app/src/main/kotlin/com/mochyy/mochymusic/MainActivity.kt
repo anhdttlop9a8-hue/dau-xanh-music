@@ -488,6 +488,14 @@ class MainActivity : ComponentActivity() {
         com.mochyy.mochymusic.utils.AppIcons.syncSplash(this)
         lifecycleScope.launch(Dispatchers.IO) {
             com.mochyy.mochymusic.utils.SmartCacheManager.trimIfNeeded(applicationContext)
+            runCatching {
+                val ch = com.mochyy.mochymusic.core.updater.updateChannel(applicationContext)
+                com.mochyy.mochymusic.core.updater.getLatestRelease(ch, force = true).getOrNull()?.let { rel ->
+                    if (com.mochyy.mochymusic.core.updater.isNewerThanInstalled(rel.version)) {
+                        com.mochyy.mochymusic.core.updater.UpdateNotifier.notifyIfNew(applicationContext, rel)
+                    }
+                }
+            }
         }
         // the first start after an import says so once the intro is out of the way
         com.mochyy.mochymusic.importer.transfer.TransferRestore.takeRestoredNote(this)?.let { note ->
@@ -1525,6 +1533,8 @@ class MainActivity : ComponentActivity() {
 
                     AdminAnnouncementPopupHost(communityManager = communityManager.get())
 
+                    MandatoryAuthGateHost(communityManager = communityManager.get())
+
                     // monochrome's ask for support, once on a day it played fifteen songs, never over the open player
                     com.mochyy.mochymusic.ui.screens.settings.modules.MonochromeSupportPrompt(playerOpen = { playerBottomSheetState.progress > 0.2f })
 
@@ -1937,6 +1947,215 @@ private fun ArtworkColorProvider(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalArtworkColor provides colorState.value, content = content)
+}
+
+@Composable
+private fun MandatoryAuthGateHost(
+    communityManager: com.mochyy.mochymusic.community.CommunityManager,
+) {
+    val session by communityManager.session.collectAsState()
+    if (session != null) return
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val emerald = Color(0xFF36DA7C)
+    val emeraldBright = Color(0xFF8CFFC0)
+
+    var isRegister by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF0A140F), Color(0xFF090D0B), Color(0xFF0C1812)),
+                ),
+            )
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            )
+            .padding(horizontal = 24.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = Color(0xF5111A15),
+            shadowElevation = 24.dp,
+            border = androidx.compose.foundation.BorderStroke(
+                1.2.dp,
+                androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(emeraldBright.copy(alpha = 0.7f), emerald.copy(alpha = 0.35f), Color.White.copy(alpha = 0.12f)),
+                ),
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Text(
+                    text = "ĐẬU XANH MUSIC",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = emeraldBright,
+                    letterSpacing = 1.6.sp,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (isRegister) "Tạo tài khoản mới" else "Đăng nhập để tiếp tục",
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Bắt buộc đăng nhập để đồng bộ cộng đồng, nhận thông báo trực tiếp từ Admin và thống kê nghe nhạc.",
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = Color.White.copy(alpha = 0.68f),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                androidx.compose.material3.OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("Tên đăng nhập hoặc Email") },
+                    singleLine = true,
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = emerald,
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
+                        focusedLabelColor = emeraldBright,
+                        unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (isRegister) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    androidx.compose.material3.OutlinedTextField(
+                        value = displayName,
+                        onValueChange = { displayName = it },
+                        label = { Text("Tên hiển thị") },
+                        singleLine = true,
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            focusedBorderColor = emerald,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
+                            focusedLabelColor = emeraldBright,
+                            unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                androidx.compose.material3.OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Mật khẩu (tối thiểu 6 ký tự)") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedBorderColor = emerald,
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
+                        focusedLabelColor = emeraldBright,
+                        unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                error?.let { msg ->
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(text = msg, fontSize = 12.sp, color = Color(0xFFFF7A7A))
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(emerald, emeraldBright),
+                            ),
+                        )
+                        .clickable(enabled = !busy) {
+                            if (username.isBlank() || password.length < 6) {
+                                error = "Nhập tên đăng nhập và mật khẩu tối thiểu 6 ký tự"
+                                return@clickable
+                            }
+                            busy = true
+                            error = null
+                            scope.launch {
+                                val res = if (isRegister) {
+                                    communityManager.signUp(username, displayName, password)
+                                } else {
+                                    communityManager.signIn(username, password)
+                                }
+                                busy = false
+                                res.onFailure { err ->
+                                    error = err.message ?: "Không thể kết nối máy chủ"
+                                }
+                            }
+                        }
+                        .padding(vertical = 13.dp),
+                ) {
+                    Text(
+                        text = if (busy) "Đang xử lý..." else if (isRegister) "Đăng ký & Vào app" else "Đăng nhập",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFF07160E),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(communityManager.googleOAuthUrl())),
+                                )
+                            }
+                        }
+                        .padding(vertical = 11.dp),
+                ) {
+                    Text(
+                        text = "Tiếp tục với Google",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = if (isRegister) "Đã có tài khoản? Đăng nhập" else "Chưa có tài khoản? Tạo nhanh 5 giây",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = emeraldBright,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .clickable {
+                            isRegister = !isRegister
+                            error = null
+                        },
+                )
+            }
+        }
+    }
 }
 
 @Composable

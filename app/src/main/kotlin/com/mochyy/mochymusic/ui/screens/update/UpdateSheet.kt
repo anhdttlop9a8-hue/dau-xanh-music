@@ -112,7 +112,11 @@ fun rememberUpdateState(deferForLaunch: Boolean = false): androidx.compose.runti
             // wait until launch intro completes so cold start skips eager github network traffic
             com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
         }
-        state.value = checkUpdate(updateChannel(context), force = false)
+        val result = checkUpdate(updateChannel(context), force = false)
+        state.value = result
+        if (result is UpdateState.Available) {
+            com.mochyy.mochymusic.core.updater.UpdateNotifier.notifyIfNew(context, result.release)
+        }
     }
     return state
 }
