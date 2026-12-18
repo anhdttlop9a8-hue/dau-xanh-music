@@ -276,10 +276,47 @@ class SupabaseCommunityClient @Inject constructor(
         }.getOrDefault(false)
     }
 
+    fun googleOAuthUrl(): String =
+        "${baseUrl()}/auth/v1/authorize?provider=google&redirect_to=dauxanhmusic%3A%2F%2Fauth%2Fcallback"
+
+    suspend fun completeOAuthSession(accessToken: String, refreshToken: String): Result<CommunitySession> =
+        withContext(Dispatchers.IO) {
+            if (!CloudConfig.isConfigured(context)) {
+                return@withContext Result.failure(IllegalStateException("Chưa kết nối máy chủ Cloud"))
+            }
+            val userReq = Request.Builder()
+                .url("${baseUrl()}/auth/v1/user")
+                .header("apikey", anonKey())
+                .header("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+            runCatching {
+                client.newCall(userReq).execute().use { res ->
+                    if (!res.isSuccessful) throw IllegalStateException("Xác thực OAuth thất bại (${res.code})")
+                    val user = json.decodeFromString<SupabaseAuthUser>(res.body.string())
+                    if (user.id.isBlank()) throw IllegalStateException("Thiếu user id từ Google")
+                    val fallbackName = user.email.substringBefore('@').ifBlank { "google_user" }
+                    var profile = fetchProfileById(user.id)
+                    if (profile == null) {
+                        upsertInitialProfile(user.id, fallbackName, fallbackName, accessToken)
+                        profile = fetchProfileById(user.id)
+                    }
+                    CommunitySession(
+                        userId = user.id,
+                        username = profile?.username ?: fallbackName,
+                        email = user.email,
+                        accessToken = accessToken,
+                        refreshToken = refreshToken,
+                        role = profile?.role ?: "user",
+                    )
+                }
+            }
+        }
+
     suspend fun fetchAnnouncements(): List<AdminAnnouncement> = withContext(Dispatchers.IO) {
         if (!CloudConfig.isConfigured(context)) return@withContext emptyList()
         val req = Request.Builder()
-            .url("${baseUrl()}/rest/v1/announcements?select=*&order=id.desc&limit=10")
+            .url("${baseUrl()}/rest/v1/announcements?select=*&order=pinned.desc,id.desc&limit=20")
             .header("apikey", anonKey())
             .header("Authorization", "Bearer ${anonKey()}")
             .get()
@@ -290,6 +327,95 @@ class SupabaseCommunityClient @Inject constructor(
                 json.decodeFromString<List<AdminAnnouncement>>(res.body.string())
             }
         }.getOrDefault(emptyList())
+    }
+
+    suspend fun deleteAnnouncement(token: String, id: Long): Result<Unit> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/announcements?id=eq.$id")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không xóa được (${res.code})")
+            }
+        }
+    }
+
+    suspend fun setAnnouncementPinned(token: String, id: Long, pinned: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject { put("pinned", pinned) }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/announcements?id=eq.$id")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .patch(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không ghim được (${res.code})")
+            }
+        }
+    }
+
+    suspend fun submitIssueReport(
+        songId: String,
+        title: String,
+        artist: String,
+        reason: String,
+        reporterUsername: String,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) {
+            return@withContext Result.failure(IllegalStateException("Chưa kết nối máy chủ Cloud"))
+        }
+        val payload = buildJsonObject {
+            put("song_id", songId)
+            put("title", title)
+            put("artist", artist)
+            put("reason", reason.trim().ifBlank { "Lỗi phát nhạc / sai lời" })
+            put("reporter_username", reporterUsername.ifBlank { "guest" })
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/reports")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer ${anonKey()}")
+            .post(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không gửi được báo lỗi (${res.code})")
+            }
+        }
+    }
+
+    suspend fun fetchReports(token: String): List<SongIssueReport> = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) return@withContext emptyList()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/reports?select=*&order=id.desc&limit=50")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .get()
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) return@use emptyList()
+                json.decodeFromString<List<SongIssueReport>>(res.body.string())
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun deleteReport(token: String, id: Long): Result<Unit> = withContext(Dispatchers.IO) {
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/reports?id=eq.$id")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .delete()
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không xóa được báo cáo (${res.code})")
+            }
+        }
     }
 
     suspend fun sendAdminAnnouncement(

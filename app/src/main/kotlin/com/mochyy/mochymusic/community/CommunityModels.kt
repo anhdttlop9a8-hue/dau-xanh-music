@@ -37,6 +37,19 @@ data class AdminAnnouncement(
     val title: String = "",
     val message: String = "",
     @SerialName("created_by") val createdBy: String = "Admin",
+    val pinned: Boolean = false,
+    @SerialName("created_at") val createdAt: String = "",
+)
+
+@Serializable
+data class SongIssueReport(
+    val id: Long = 0L,
+    @SerialName("song_id") val songId: String = "",
+    val title: String = "",
+    val artist: String = "",
+    val reason: String = "",
+    @SerialName("reporter_username") val reporterUsername: String = "guest",
+    val status: String = "open",
     @SerialName("created_at") val createdAt: String = "",
 )
 

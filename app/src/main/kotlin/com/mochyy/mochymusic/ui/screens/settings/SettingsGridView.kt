@@ -257,7 +257,32 @@ internal fun LazyListScope.settingsGridItems(
     }
 
     item(key = "grid_pro_toggle") {
-        Column(modifier = itemModifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = itemModifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        ) {
+            val batteryCtx = androidx.compose.ui.platform.LocalContext.current
+            CategoryBubble(
+                title = "Chống giết app chạy nền (Không hạn chế pin)",
+                iconRes = R.drawable.lock_open,
+                selected = false,
+                onClick = {
+                    runCatching {
+                        val pkg = batteryCtx.packageName
+                        val reqIntent = android.content.Intent(
+                            android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            android.net.Uri.parse("package:$pkg"),
+                        )
+                        batteryCtx.startActivity(reqIntent)
+                    }.onFailure {
+                        runCatching {
+                            batteryCtx.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                            )
+                        }
+                    }
+                },
+            )
             CategoryBubble(
                 title = if (proExpanded) "Thu gọn Nâng cao (Pro) ▲" else "Nâng cao (Chuyên sâu Pro) ▼",
                 iconRes = R.drawable.settings,

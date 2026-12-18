@@ -89,7 +89,9 @@ fun CommunityScreen(navController: NavController) {
     val users by manager.users.collectAsState()
     val topSongs by manager.topSongs.collectAsState()
     val announcements by manager.announcements.collectAsState()
+    val reports by manager.reports.collectAsState()
     val isLoading by manager.isLoading.collectAsState()
+    val onlineCount = remember(users) { manager.onlineUsersCount() }
 
     var configured by remember { mutableStateOf(CloudConfig.isConfigured(context)) }
     var showCloudConfigDialog by remember { mutableStateOf(false) }
@@ -144,7 +146,7 @@ fun CommunityScreen(navController: NavController) {
                     color = Color.White,
                 )
                 Text(
-                    text = if (configured) "${users.size} thành viên · Công khai mọi hoạt động" else "Chưa nối máy chủ Cloud",
+                    text = if (configured) "$onlineCount đang online (5p) · ${users.size} thành viên" else "Chưa nối máy chủ Cloud",
                     fontFamily = InterFontFamily,
                     fontSize = 12.sp,
                     color = Emerald,
@@ -327,7 +329,7 @@ fun CommunityScreen(navController: NavController) {
                                 val totalMin = users.sumOf { it.totalListenMs } / 60_000L
                                 val playingCount = users.count { it.isPlaying }
                                 Text(
-                                    text = "Tổng người dùng: ${users.size} · Đang nghe: $playingCount · Tổng phút toàn app: $totalMin phút",
+                                    text = "Tổng user: ${users.size} · Online 5p: $onlineCount · Đang phát: $playingCount · Tổng phút: $totalMin phút",
                                     fontFamily = InterFontFamily,
                                     fontSize = 13.sp,
                                     color = Color.White,
@@ -409,15 +411,36 @@ fun CommunityScreen(navController: NavController) {
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(CardBg)
+                                .border(
+                                    width = if (ann.pinned) 1.dp else 0.dp,
+                                    color = if (ann.pinned) Emerald.copy(alpha = 0.65f) else Color.Transparent,
+                                    shape = RoundedCornerShape(16.dp),
+                                )
                                 .padding(14.dp),
                         ) {
-                            Text(
-                                text = ann.title,
-                                fontFamily = InterFontFamily,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Emerald,
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                if (ann.pinned) {
+                                    Text(
+                                        text = "GHIM",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF0A140E),
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Emerald)
+                                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                }
+                                Text(
+                                    text = ann.title,
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Emerald,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = ann.message,
@@ -425,13 +448,94 @@ fun CommunityScreen(navController: NavController) {
                                 fontSize = 13.sp,
                                 color = Color.White,
                             )
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = "Từ: ${ann.createdBy}",
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 11.sp,
+                                    color = Color.White.copy(alpha = 0.55f),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (session?.isAdmin == true) {
+                                    Text(
+                                        text = if (ann.pinned) "Bỏ ghim" else "Ghim",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Emerald,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Emerald.copy(alpha = 0.14f))
+                                            .clickable {
+                                                scope.launch { manager.togglePinAnnouncement(ann.id, ann.pinned) }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "Xóa",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFF6B6B),
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color(0xFFFF6B6B).copy(alpha = 0.14f))
+                                            .clickable {
+                                                scope.launch { manager.deleteAnnouncement(ann.id) }
+                                            }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (session?.isAdmin == true && reports.isNotEmpty()) {
+                        item(key = "admin_reports_header") {
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Từ: ${ann.createdBy}",
+                                text = "Báo lỗi từ người dùng (${reports.size})",
                                 fontFamily = InterFontFamily,
-                                fontSize = 11.sp,
-                                color = Color.White.copy(alpha = 0.55f),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFFB74D),
                             )
+                        }
+                        items(reports, key = { "rep_${it.id}" }) { rep ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Color(0xFF1E1914))
+                                    .border(1.dp, Color(0xFFFFB74D).copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                                    .padding(12.dp),
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${rep.title.ifBlank { rep.songId }} — ${rep.artist}",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "Lý do: ${rep.reason} · bởi ${rep.reporterUsername}",
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFFFB74D),
+                                    )
+                                }
+                                Text(
+                                    text = "Xong",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Emerald,
+                                    modifier = Modifier
+                                        .clickable { scope.launch { manager.deleteReport(rep.id) } }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -443,6 +547,16 @@ fun CommunityScreen(navController: NavController) {
         AuthDialog(
             onSignIn = { u, p -> manager.signIn(u, p) },
             onSignUp = { u, d, p -> manager.signUp(u, d, p) },
+            onGoogleLogin = {
+                runCatching {
+                    val intent = android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(manager.googleOAuthUrl()),
+                    )
+                    context.startActivity(intent)
+                }
+                showAuthDialog = false
+            },
             onDismiss = { showAuthDialog = false },
         )
     }
@@ -604,6 +718,7 @@ private fun formatListenDuration(ms: Long): String {
 private fun AuthDialog(
     onSignIn: suspend (String, String) -> Result<*>,
     onSignUp: suspend (String, String, String) -> Result<*>,
+    onGoogleLogin: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var isRegister by remember { mutableStateOf(false) }
@@ -690,6 +805,24 @@ private fun AuthDialog(
                     text = if (busy) "Đang xử lý..." else if (isRegister) "Đăng ký ngay" else "Đăng nhập",
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF0A140E),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onGoogleLogin)
+                    .padding(vertical = 11.dp),
+            ) {
+                Text(
+                    text = "Tiếp tục với Google",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
                 )
             }
             Spacer(Modifier.height(10.dp))

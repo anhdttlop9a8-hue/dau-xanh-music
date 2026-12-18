@@ -238,8 +238,10 @@ fun LyricsGlowLine(
     )
     val alphaState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetAlpha, animSpec)
     val scaleState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetScale, scaleSpringSpec)
-    // subtle breathing pulse only on the active line (GPU-only)
-    val activePulseTransition = if (state == LyricsLineState.ACTIVE && waveEnabled) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lowEndDevice = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
+    // subtle breathing pulse only on the active line (GPU-only, auto-off on low-RAM phones)
+    val activePulseTransition = if (state == LyricsLineState.ACTIVE && waveEnabled && !lowEndDevice) {
         androidx.compose.animation.core.rememberInfiniteTransition(label = "lyricActivePulse")
     } else null
     val activePulseScale = activePulseTransition?.animateFloat(
@@ -340,7 +342,7 @@ fun LyricsGlowLine(
                 bottom = insets.top,
             )
             .drawWithContent {
-                val glowStrength = waveAmplitudeState.value
+                val glowStrength = if (lowEndDevice) 0f else waveAmplitudeState.value
                 if (glowStrength > 0.02f) {
                     val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(

@@ -486,6 +486,9 @@ class MainActivity : ComponentActivity() {
         if (introRequested) LaunchGate.begin() else LaunchGate.skip()
         // kept in step with the icon in use, in case it was switched some way other than customisation
         com.mochyy.mochymusic.utils.AppIcons.syncSplash(this)
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.mochyy.mochymusic.utils.SmartCacheManager.trimIfNeeded(applicationContext)
+        }
         // the first start after an import says so once the intro is out of the way
         com.mochyy.mochymusic.importer.transfer.TransferRestore.takeRestoredNote(this)?.let { note ->
             lifecycleScope.launch {
@@ -1787,6 +1790,26 @@ class MainActivity : ComponentActivity() {
             raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && !it.contains('/') && !it.contains("..") && !it.contains('?') && !it.contains('#') && !it.any(Char::isWhitespace) }
 
         // mochy.fun links are mochy's own pages, checked before the youtube paths below that share names like "playlist"
+        if (uri.scheme.equals("dauxanhmusic", ignoreCase = true) && uri.host.equals("auth", ignoreCase = true)) {
+            val fragment = uri.fragment.orEmpty()
+            val fragParams = fragment.split('&').mapNotNull { part ->
+                val idx = part.indexOf('=')
+                if (idx <= 0) null else part.substring(0, idx) to android.net.Uri.decode(part.substring(idx + 1))
+            }.toMap()
+            val accessToken = fragParams["access_token"] ?: uri.getQueryParameter("access_token")
+            val refreshToken = fragParams["refresh_token"] ?: uri.getQueryParameter("refresh_token").orEmpty()
+            if (!accessToken.isNullOrBlank()) {
+                val cm = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                    applicationContext,
+                    com.mochyy.mochymusic.ui.screens.community.CommunityEntryPoint::class.java,
+                ).communityManager()
+                coroutineScope.launch {
+                    cm.completeOAuthCallback(accessToken, refreshToken)
+                }
+                navController.navigate("community_hub")
+            }
+            return
+        }
         if (uri.host.equals("mochy.fun", ignoreCase = true) || uri.host.equals("www.mochy.fun", ignoreCase = true)) {
             val id = safeRouteId(uri.pathSegments.getOrNull(1))
             when (uri.pathSegments.firstOrNull()) {

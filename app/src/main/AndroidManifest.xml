@@ -197,6 +197,14 @@
                 <data android:pathPrefix="/" />
             </intent-filter>
 
+            <!-- Dau xanh Music OAuth callback (Google / Facebook via Supabase) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dauxanhmusic" android:host="auth" android:pathPrefix="/callback" />
+            </intent-filter>
+
             <!-- mochy.fun profile and playlist links open in the app; the site's .well-known/assetlinks.json says it's ours -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

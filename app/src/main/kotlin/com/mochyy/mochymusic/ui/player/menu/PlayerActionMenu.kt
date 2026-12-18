@@ -91,6 +91,7 @@ import com.mochyy.mochymusic.ui.utils.resize
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
@@ -134,6 +135,13 @@ fun PlayerActionMenu(
 
     var showChoosePlaylistDialog by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
+    val reportScope = androidx.compose.runtime.rememberCoroutineScope()
+    val communityManagerForReport = remember(context) {
+        dagger.hilt.android.EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            com.mochyy.mochymusic.ui.screens.community.CommunityEntryPoint::class.java,
+        ).communityManager()
+    }
     var showAudioDevices by remember { mutableStateOf(false) }
     var showAudioQuick by remember { mutableStateOf(false) }
     var showPlaybackSpeed by remember { mutableStateOf(false) }
@@ -616,6 +624,26 @@ fun PlayerActionMenu(
 
                 Spacer(modifier = Modifier.height(SectionGap))
 
+                MenuRow(
+                    icon = R.drawable.info,
+                    title = "Báo lỗi bài hát này (Gửi Admin)",
+                    enabled = currentMetadata != null,
+                    onClick = {
+                        val meta = currentMetadata ?: return@MenuRow
+                        reportScope.launch {
+                            val res = communityManagerForReport.submitReport(
+                                songId = meta.id,
+                                title = meta.title,
+                                artist = meta.artists.joinToString { it.name },
+                                reason = "Báo lỗi nhanh từ trình phát",
+                            )
+                            val msg = if (res.isSuccess) "Đã gửi báo lỗi tới Admin!" else "Chưa gửi được báo lỗi (kiểm tra mạng)"
+                            android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        onDismiss()
+                    },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
                     icon = R.drawable.edit,
                     title = stringResource(R.string.menu_edit_player),

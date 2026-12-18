@@ -1591,6 +1591,45 @@ fun HomeScreen(
                             }
                         }
                         HomeSection.AllTimeHits -> {
+                            homeItem("mood_quick_chips", revealSeen, "moodChips") {
+                                val moods = remember {
+                                    listOf(
+                                        "Chill" to "nhạc chill thư giãn việt",
+                                        "Remix TikTok" to "nhạc remix tiktok hot nhất",
+                                        "Buồn" to "nhạc buồn tâm trạng việt",
+                                        "Tập Gym" to "nhạc tập gym vinahouse workout",
+                                        "Đi Ngủ" to "lofi ngủ ngon nhẹ nhàng",
+                                    )
+                                }
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    items(moods, key = { it.first }) { (label, query) ->
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(Color(0xFF16221B))
+                                                .border(1.dp, Color(0xFF36DA7C).copy(alpha = 0.45f), RoundedCornerShape(50))
+                                                .clickable {
+                                                    navController.navigate("search/${android.net.Uri.encode(query)}")
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                fontFamily = InterFontFamily,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                             allTimeHits?.takeIf { it.isNotEmpty() }?.let { hits ->
                                 homeItem("all_time_hits_title", revealSeen, "title") {
                                     HomeSectionTitle(

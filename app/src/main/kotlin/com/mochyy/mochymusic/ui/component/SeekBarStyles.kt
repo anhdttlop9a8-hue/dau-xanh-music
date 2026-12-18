@@ -114,10 +114,12 @@ fun SeekBarTrack(
         label = "seekLoading",
     )
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lowEndDevice = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
     // derived so animating waveScale, loadingAlpha or playing shimmer redraws the canvas without recomposing the track at 120 hz
-    val needsClock by remember(wavy, animateWave, active, loading) {
+    val needsClock by remember(wavy, animateWave, active, loading, lowEndDevice) {
         androidx.compose.runtime.derivedStateOf {
-            (animateWave && !active && !loading) ||
+            (!lowEndDevice && animateWave && !active && !loading) ||
                 (wavy && waveScaleState.value > 0f) ||
                 loading || loadingAlphaState.value > 0f
         }
@@ -154,7 +156,7 @@ fun SeekBarTrack(
         } else {
             0f
         }
-        val sheenProgress = if (animateWave && !loading) {
+        val sheenProgress = if (!lowEndDevice && animateWave && !loading) {
             (clockMs.longValue % 1900L) / 1900f
         } else {
             -1f

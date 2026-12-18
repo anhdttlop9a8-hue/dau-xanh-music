@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,19 +24,23 @@ class CommunityManager @Inject constructor(
     private val api: SupabaseCommunityClient,
 ) {
     private val prefs = context.getSharedPreferences("dauxanh_community_session", Context.MODE_PRIVATE)
+    private val cacheJson = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _session = MutableStateFlow(loadSession())
     val session: StateFlow<CommunitySession?> = _session.asStateFlow()
 
-    private val _users = MutableStateFlow<List<CommunityUserProfile>>(emptyList())
+    private val _users = MutableStateFlow(loadCachedUsers())
     val users: StateFlow<List<CommunityUserProfile>> = _users.asStateFlow()
 
-    private val _topSongs = MutableStateFlow<List<SongPlayStat>>(emptyList())
+    private val _topSongs = MutableStateFlow(loadCachedTopSongs())
     val topSongs: StateFlow<List<SongPlayStat>> = _topSongs.asStateFlow()
 
-    private val _announcements = MutableStateFlow<List<AdminAnnouncement>>(emptyList())
+    private val _announcements = MutableStateFlow(loadCachedAnnouncements())
     val announcements: StateFlow<List<AdminAnnouncement>> = _announcements.asStateFlow()
+
+    private val _reports = MutableStateFlow<List<SongIssueReport>>(emptyList())
+    val reports: StateFlow<List<SongIssueReport>> = _reports.asStateFlow()
 
     private val _unreadBanner = MutableStateFlow<AdminAnnouncement?>(null)
     val unreadBanner: StateFlow<AdminAnnouncement?> = _unreadBanner.asStateFlow()
@@ -143,8 +149,17 @@ class CommunityManager @Inject constructor(
         try {
             val usersList = api.fetchAllUsers()
             val topList = api.fetchTopSongs()
-            _users.value = usersList
-            _topSongs.value = topList
+            if (usersList.isNotEmpty()) {
+                _users.value = usersList
+                saveCachedUsers(usersList)
+            }
+            if (topList.isNotEmpty()) {
+                _topSongs.value = topList
+                saveCachedTopSongs(topList)
+            }
+            _session.value?.takeIf { it.isAdmin }?.let { admin ->
+                _reports.value = api.fetchReports(admin.accessToken)
+            }
             checkAnnouncements()
         } finally {
             _isLoading.value = false
@@ -155,17 +170,119 @@ class CommunityManager @Inject constructor(
         val list = api.fetchAnnouncements()
         if (list.isEmpty()) return
         _announcements.value = list
-        val latest = list.first()
+        saveCachedAnnouncements(list)
+        val pinnedOrLatest = list.firstOrNull { it.pinned } ?: list.first()
         val lastSeenId = prefs.getLong("last_seen_announcement_id", 0L)
-        if (forceShowLatest || latest.id > lastSeenId) {
-            _unreadBanner.value = latest
+        if (forceShowLatest || pinnedOrLatest.pinned || pinnedOrLatest.id > lastSeenId) {
+            _unreadBanner.value = pinnedOrLatest
             val lastNotifiedId = prefs.getLong("last_notified_announcement_id", 0L)
-            if (latest.id > lastNotifiedId) {
-                prefs.edit { putLong("last_notified_announcement_id", latest.id) }
-                AnnouncementNotifier.notify(context, latest)
+            if (pinnedOrLatest.id > lastNotifiedId) {
+                prefs.edit { putLong("last_notified_announcement_id", pinnedOrLatest.id) }
+                AnnouncementNotifier.notify(context, pinnedOrLatest)
             }
         }
     }
+
+    fun googleOAuthUrl(): String = api.googleOAuthUrl()
+
+    suspend fun completeOAuthCallback(accessToken: String, refreshToken: String): Result<CommunitySession> {
+        val res = api.completeOAuthSession(accessToken, refreshToken)
+        res.getOrNull()?.let {
+            saveSession(it)
+            refreshFeed()
+            checkAnnouncements(forceShowLatest = true)
+        }
+        return res
+    }
+
+    suspend fun deleteAnnouncement(id: Long): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.deleteAnnouncement(cur.accessToken, id)
+        if (res.isSuccess) {
+            val next = _announcements.value.filterNot { it.id == id }
+            _announcements.value = next
+            saveCachedAnnouncements(next)
+            if (_unreadBanner.value?.id == id) _unreadBanner.value = null
+        }
+        return res
+    }
+
+    suspend fun togglePinAnnouncement(id: Long, currentlyPinned: Boolean): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.setAnnouncementPinned(cur.accessToken, id, !currentlyPinned)
+        if (res.isSuccess) checkAnnouncements()
+        return res
+    }
+
+    suspend fun submitReport(songId: String, title: String, artist: String, reason: String): Result<Unit> =
+        api.submitIssueReport(
+            songId = songId,
+            title = title,
+            artist = artist,
+            reason = reason,
+            reporterUsername = _session.value?.username ?: "guest",
+        )
+
+    suspend fun deleteReport(id: Long): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.deleteReport(cur.accessToken, id)
+        if (res.isSuccess) _reports.value = _reports.value.filterNot { it.id == id }
+        return res
+    }
+
+    fun onlineUsersCount(): Int {
+        val nowMs = System.currentTimeMillis()
+        val windowMs = 5L * 60L * 1000L
+        return _users.value.count { user ->
+            user.isPlaying || parseIsoTimeMs(user.lastActiveAt)?.let { nowMs - it <= windowMs } == true
+        }
+    }
+
+    private fun parseIsoTimeMs(raw: String): Long? {
+        if (raw.isBlank()) return null
+        return runCatching {
+            val trimmed = raw.substringBefore('.').substringBefore('+').substringBefore('Z')
+            java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply {
+                timeZone = java.util.TimeZone.getTimeZone("UTC")
+            }.parse(trimmed)?.time
+        }.getOrNull()
+    }
+
+    private fun saveCachedUsers(list: List<CommunityUserProfile>) {
+        runCatching {
+            prefs.edit { putString("cache_users", cacheJson.encodeToString(ListSerializer(CommunityUserProfile.serializer()), list)) }
+        }
+    }
+
+    private fun loadCachedUsers(): List<CommunityUserProfile> =
+        prefs.getString("cache_users", null)?.let {
+            runCatching { cacheJson.decodeFromString(ListSerializer(CommunityUserProfile.serializer()), it) }.getOrNull()
+        }.orEmpty()
+
+    private fun saveCachedTopSongs(list: List<SongPlayStat>) {
+        runCatching {
+            prefs.edit { putString("cache_top_songs", cacheJson.encodeToString(ListSerializer(SongPlayStat.serializer()), list)) }
+        }
+    }
+
+    private fun loadCachedTopSongs(): List<SongPlayStat> =
+        prefs.getString("cache_top_songs", null)?.let {
+            runCatching { cacheJson.decodeFromString(ListSerializer(SongPlayStat.serializer()), it) }.getOrNull()
+        }.orEmpty()
+
+    private fun saveCachedAnnouncements(list: List<AdminAnnouncement>) {
+        runCatching {
+            prefs.edit { putString("cache_announcements", cacheJson.encodeToString(ListSerializer(AdminAnnouncement.serializer()), list)) }
+        }
+    }
+
+    private fun loadCachedAnnouncements(): List<AdminAnnouncement> =
+        prefs.getString("cache_announcements", null)?.let {
+            runCatching { cacheJson.decodeFromString(ListSerializer(AdminAnnouncement.serializer()), it) }.getOrNull()
+        }.orEmpty()
 
     fun markAnnouncementRead(id: Long) {
         val current = prefs.getLong("last_seen_announcement_id", 0L)
