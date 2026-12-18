@@ -146,6 +146,7 @@ class HomeViewModel @Inject constructor(
     val artistListItems = MutableStateFlow<List<ArtistGroup>?>(null)
 
     val allTimeHits = MutableStateFlow<List<CatalogItem>?>(null)
+    val newReleasesForHome = MutableStateFlow<List<AlbumItem>?>(null)
 
     val liveShows = MutableStateFlow<List<HomeVideo>?>(null)
     val musicVideos = MutableStateFlow<List<HomeVideo>?>(null)
@@ -572,9 +573,13 @@ class HomeViewModel @Inject constructor(
             section = page?.sections?.firstOrNull { it.chartType == ChartsPage.ChartType.TOP }
                 ?: page?.sections?.firstOrNull { it.items.isNotEmpty() }
         }
-        // a chart is a list of songs here, even when YouTube ranks the videos
-        val hits = section?.items?.distinctBy { it.id }?.withoutAi(hidesAi())?.take(20)?.let { SongVersions.preferSongs(it) }
-        if (!hits.isNullOrEmpty()) {
+        val trendItems = page?.sections
+            ?.filter { it.chartType == ChartsPage.ChartType.TRENDING || it.chartType == ChartsPage.ChartType.TOP }
+            ?.flatMap { it.items }
+            .orEmpty()
+        val rawHits = if (trendItems.isNotEmpty()) trendItems else section?.items.orEmpty()
+        val hits = rawHits.distinctBy { it.id }.withoutAi(hidesAi()).take(24).let { SongVersions.preferSongs(it) }
+        if (hits.isNotEmpty()) {
             allTimeHits.value = hits
             homeFeedCache.saveAllTimeHits(hits)
         }
@@ -919,7 +924,7 @@ class HomeViewModel @Inject constructor(
 
     private fun isCommunityOrTrendingSection(title: String): Boolean {
         val titleLower = title.lowercase()
-        return "trending" in titleLower || "community" in titleLower
+        return "community" in titleLower
     }
 
     private suspend fun loadNetworkDataPhase() {
@@ -954,11 +959,21 @@ class HomeViewModel @Inject constructor(
             }
             launchSafely {
                 CatalogBackend.explore().onSuccess { page ->
+                    val filteredAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
                     explorePage.value = page.copy(
-                        newReleaseAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
+                        newReleaseAlbums = filteredAlbums
                     )
+                    if (filteredAlbums.isNotEmpty()) {
+                        newReleasesForHome.value = filteredAlbums.take(20)
+                    }
                     homeFeedCache.saveExplorePage(explorePage.value!!)
                 }.onFailure { reportException(it) }
+                if (newReleasesForHome.value.isNullOrEmpty()) {
+                    CatalogBackend.newReleaseAlbums().onSuccess { albums ->
+                        val filtered = albums.filterExplicit(hideExplicit).take(20)
+                        if (filtered.isNotEmpty()) newReleasesForHome.value = filtered
+                    }
+                }
             }
             launchSafely { loadAllTimeHits() }
             launchSafely { loadArtistVideos() }

@@ -95,7 +95,6 @@ fun AudioFxScreen(
         VolumeCard(viewModel)
     }
 }
-/**gagal kau wok gagal udah turun aja wowok anjingggg negara kontollll */
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.FxHeaderArt(

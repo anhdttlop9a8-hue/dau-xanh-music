@@ -2,7 +2,18 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.foundation.border
+import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
+import com.mochyy.mochymusic.recognition.MusicRecognizer
+import com.mochyy.mochymusic.recognition.RecognizeUiState
+import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -133,10 +144,37 @@ fun SearchScreen(
         return
     }
     val database = LocalDatabase.current
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    var showShazamDialog by remember { mutableStateOf(false) }
+    var recognizeState by remember { mutableStateOf<RecognizeUiState>(RecognizeUiState.Idle) }
+    var recognizeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    fun beginRecognition() {
+        showShazamDialog = true
+        recognizeJob?.cancel()
+        recognizeJob = coroutineScope.launch {
+            MusicRecognizer.captureAndRecognize { st -> recognizeState = st }
+        }
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            beginRecognition()
+        } else {
+            showShazamDialog = true
+            recognizeState = RecognizeUiState.Failed("Cần cấp quyền Micro để nghe và nhận diện bài hát")
+        }
+    }
+
+    fun startShazam() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (granted) beginRecognition() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
     val playerConnection = LocalPlayerConnection.current
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val offlineMode by rememberPreference(com.mochyy.mochymusic.constants.OfflineModeKey, defaultValue = false)
@@ -399,7 +437,19 @@ fun SearchScreen(
                         )
                     }
                 } else {
-                    null
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.graphic_eq),
+                            contentDescription = "Nhận diện nhạc đang phát",
+                            tint = Color(0xFF36DA7C),
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = RemoteFocus,
+                                ) { startShazam() },
+                        )
+                    }
                 },
                 focusRequester = focusRequester,
                 onFocusChanged = { focused ->
@@ -412,6 +462,191 @@ fun SearchScreen(
                     null
                 },
             )
+        }
+
+        if (showShazamDialog) {
+            MusicRecognitionDialog(
+                state = recognizeState,
+                onRetry = { startShazam() },
+                onPlaySearch = { titleArtist ->
+                    recognizeJob?.cancel()
+                    showShazamDialog = false
+                    commit(titleArtist)
+                },
+                onDismiss = {
+                    recognizeJob?.cancel()
+                    showShazamDialog = false
+                    recognizeState = RecognizeUiState.Idle
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MusicRecognitionDialog(
+    state: RecognizeUiState,
+    onRetry: () -> Unit,
+    onPlaySearch: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val emerald = Color(0xFF36DA7C)
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF121814))
+                .border(1.dp, emerald.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                .padding(horizontal = 22.dp, vertical = 24.dp),
+        ) {
+            Text(
+                text = "Nhận diện bài hát",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
+            when (state) {
+                is RecognizeUiState.Listening -> {
+                    val pulse = 1f + state.level * 0.45f
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(86.dp)
+                            .graphicsLayer { scaleX = pulse; scaleY = pulse }
+                            .clip(CircleShape)
+                            .background(emerald.copy(alpha = 0.2f))
+                            .border(2.dp, emerald, CircleShape),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.graphic_eq),
+                            contentDescription = null,
+                            tint = emerald,
+                            modifier = Modifier.size(38.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "Đang lắng nghe giai điệu... (${state.secondsLeft}s)",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = emerald,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Đưa điện thoại lại gần loa hoặc nhạc đang phát",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.65f),
+                    )
+                }
+                RecognizeUiState.Matching, RecognizeUiState.Idle -> {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(emerald.copy(alpha = 0.16f)),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.graphic_eq),
+                            contentDescription = null,
+                            tint = emerald,
+                            modifier = Modifier.size(34.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text("Đang đối chiếu dấu vân tay âm thanh...", fontSize = 14.sp, color = Color.White)
+                }
+                is RecognizeUiState.Matched -> {
+                    val track = state.result
+                    track.coverArtHqUrl?.let { cover ->
+                        AsyncImage(
+                            model = cover,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(110.dp)
+                                .clip(RoundedCornerShape(16.dp)),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    Text(
+                        text = track.title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = track.artist,
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable(onClick = onDismiss)
+                                .padding(vertical = 12.dp),
+                        ) {
+                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1.4f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(emerald)
+                                .clickable { onPlaySearch("${track.title} ${track.artist}") }
+                                .padding(vertical = 12.dp),
+                        ) {
+                            Text("Tìm & Nghe", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0A140E))
+                        }
+                    }
+                }
+                is RecognizeUiState.Failed -> {
+                    Text(
+                        text = state.message,
+                        fontSize = 14.sp,
+                        color = Color.White.copy(alpha = 0.8f),
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White.copy(alpha = 0.12f))
+                                .clickable(onClick = onDismiss)
+                                .padding(vertical = 12.dp),
+                        ) {
+                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(emerald)
+                                .clickable(onClick = onRetry)
+                                .padding(vertical = 12.dp),
+                        ) {
+                            Text("Thử lại", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0A140E))
+                        }
+                    }
+                }
+            }
         }
     }
 }

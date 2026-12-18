@@ -211,6 +211,7 @@ sealed class HomeSection(val id: String) {
     data object FromTheCommunity : HomeSection("from_the_community")
     data object ArtistList : HomeSection("artist_list")
     data object AllTimeHits : HomeSection("all_time_hits")
+    data object NewReleases : HomeSection("new_releases")
     data object LiveShows : HomeSection("live_shows")
     data object MusicVideos : HomeSection("music_videos")
     data object RecommendedForYou : HomeSection("recommended_for_you")
@@ -702,6 +703,7 @@ fun HomeScreen(
     val recentHistorySongs by viewModel.recentHistorySongs.collectAsState()
     val artistListItems by viewModel.artistListItems.collectAsState()
     val allTimeHits by viewModel.allTimeHits.collectAsState()
+    val newReleases by viewModel.newReleasesForHome.collectAsState()
     val liveRow by viewModel.liveRow.collectAsState()
     val musicVideoRow by viewModel.musicVideoRow.collectAsState()
     val feedVideoKinds by viewModel.feedVideoKinds.collectAsState()
@@ -1204,6 +1206,10 @@ fun HomeScreen(
                 }
             }
 
+            // Show trending hits and celebrity/new releases right at the top of Home even when signed out
+            if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
+            if (newReleases?.isNotEmpty() == true) list.add(HomeSection.NewReleases)
+
             if (recentlyPlayed?.isNotEmpty() == true) list.add(HomeSection.RecentlyPlayed)
             if (pinnedItems.isNotEmpty()) list.add(HomeSection.Pinned)
             if (userRecommendedSongs.isNotEmpty()) list.add(HomeSection.RecommendedForYou)
@@ -1233,7 +1239,6 @@ fun HomeScreen(
                         !(section.isSpeedDial && homeStyle == HomeStyle.MOCHYY)
                 }
             homePageSections.firstOrNull()?.let { (index, section) -> list.add(HomeSection.HomePageSection(index, section.title)) }
-            if (allTimeHits?.isNotEmpty() == true) list.add(HomeSection.AllTimeHits)
             homePageSections.drop(1).forEach { (index, section) ->
                 list.add(HomeSection.HomePageSection(index, section.title))
             }
@@ -1589,12 +1594,25 @@ fun HomeScreen(
                             allTimeHits?.takeIf { it.isNotEmpty() }?.let { hits ->
                                 homeItem("all_time_hits_title", revealSeen, "title") {
                                     HomeSectionTitle(
-                                        title = stringResource(R.string.all_time_hits),
+                                        title = "Đang thịnh hành · Hot",
                                         onClick = { navController.navigate("section_detail/all_time_hits") }
                                     )
                                 }
                                 homeItem("all_time_hits_list", revealSeen, "cardRow") {
                                     HomeCardRow("all_time_hits", hits, revealSeen, key = { it.id }, content = hitsCard)
+                                }
+                            }
+                        }
+                        HomeSection.NewReleases -> {
+                            newReleases?.takeIf { it.isNotEmpty() }?.let { releases ->
+                                homeItem("new_releases_title", revealSeen, "title") {
+                                    HomeSectionTitle(
+                                        title = "Mới phát hành · Nghệ sĩ nổi tiếng",
+                                        onClick = { navController.navigate("browse/FEmusic_new_releases") }
+                                    )
+                                }
+                                homeItem("new_releases_list", revealSeen, "cardRow") {
+                                    HomeCardRow("new_releases", releases, revealSeen, key = { it.id }, content = ytItemCard)
                                 }
                             }
                         }
@@ -1999,7 +2017,9 @@ fun HomeScreen(
                         popupSheets = menuState,
                         showEditHome = true,
                     )
-                    Box(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .launchRise(order = 0, distance = HomeTopBarRise)
                             .graphicsLayer {
@@ -2007,42 +2027,65 @@ fun HomeScreen(
                                 scaleX = scale
                                 scaleY = scale
                                 transformOrigin = TransformOrigin(1f, 0.5f)
-                            }
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(50))
-                            .clickable(onClick = openProfilePopup),
-                        contentAlignment = Alignment.CenterEnd
+                            },
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0xFF17261D).copy(alpha = 0.9f))
+                                .border(1.dp, Color(0xFF36DA7C).copy(alpha = 0.55f), RoundedCornerShape(50))
+                                .clickable { navController.navigate("community_hub") }
+                                .padding(horizontal = 12.dp),
                         ) {
-                            val avatarBoundsModifier = profileAnchorMod
-                            if (profileImageUrl != null) {
-                                AsyncImage(
-                                    model = profileImageRequest,
-                                    placeholder = painterResource(R.drawable.person),
-                                    error = painterResource(R.drawable.person),
-                                    contentDescription = stringResource(R.string.profile_label),
-                                    modifier = avatarBoundsModifier
-                                        .size(36.dp)
-                                        .clip(CircleShape),
-                                    contentScale = ContentScale.Crop
-                                )
-                            } else {
-                                Box(
-                                    modifier = avatarBoundsModifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.person),
+                            Text(
+                                text = "Cộng đồng",
+                                fontFamily = InterFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF36DA7C),
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(onClick = openProfilePopup),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            ) {
+                                val avatarBoundsModifier = profileAnchorMod
+                                if (profileImageUrl != null) {
+                                    AsyncImage(
+                                        model = profileImageRequest,
+                                        placeholder = painterResource(R.drawable.person),
+                                        error = painterResource(R.drawable.person),
                                         contentDescription = stringResource(R.string.profile_label),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = avatarBoundsModifier
+                                            .size(36.dp)
+                                            .clip(CircleShape),
+                                        contentScale = ContentScale.Crop
                                     )
+                                } else {
+                                    Box(
+                                        modifier = avatarBoundsModifier
+                                            .size(36.dp)
+                                            .clip(CircleShape)
+                                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.person),
+                                            contentDescription = stringResource(R.string.profile_label),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

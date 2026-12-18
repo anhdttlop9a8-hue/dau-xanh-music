@@ -183,6 +183,7 @@ internal interface PillHost {
     fun openApp()
     fun togglePlay()
     fun seekTo(positionMs: Long)
+    fun dismissForever()
 }
 
 @Composable
@@ -263,6 +264,26 @@ internal fun FloatingPill(state: PillState, metrics: PillMetrics, host: PillHost
         Box(Modifier.fillMaxSize()) {
             PlayButton(state, host, end, opened, skin)
             CoverDisc(state, host, end, coverScale, coverAlpha, { lift.value }, skin) { pressed = it }
+            if (timesShown && !state.tucked) {
+                Box(
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                    modifier = Modifier
+                        .fromCoverSide(end, { (PillMetrics.Margin + PillMetrics.Cover - 18.dp).toPx() }, { (PillMetrics.Margin - 6.dp).toPx() })
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE5484D))
+                        .pointerInput(Unit) {
+                            detectTapGestures { host.dismissForever() }
+                        },
+                ) {
+                    androidx.compose.material3.Text(
+                        text = "×",
+                        color = Color.White,
+                        fontSize = androidx.compose.ui.unit.TextUnit(14f, androidx.compose.ui.unit.TextUnitType.Sp),
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    )
+                }
+            }
             ProgressRing(progress, scrub, end, opened, body, coverScale, coverAlpha)
             if (timesShown) SongTimes(state, elapsed, scrub, opened, body)
             Bubble(state, metrics, end, opened, tucked, body, activeFloating, customBubbleColors)

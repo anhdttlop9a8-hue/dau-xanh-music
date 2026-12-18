@@ -1,0 +1,237 @@
+package com.mochyy.mochymusic.community
+
+import android.content.Context
+import androidx.core.content.edit
+import com.mochyy.mochymusic.models.MediaMetadata
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class CommunityManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val api: SupabaseCommunityClient,
+) {
+    private val prefs = context.getSharedPreferences("dauxanh_community_session", Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _session = MutableStateFlow(loadSession())
+    val session: StateFlow<CommunitySession?> = _session.asStateFlow()
+
+    private val _users = MutableStateFlow<List<CommunityUserProfile>>(emptyList())
+    val users: StateFlow<List<CommunityUserProfile>> = _users.asStateFlow()
+
+    private val _topSongs = MutableStateFlow<List<SongPlayStat>>(emptyList())
+    val topSongs: StateFlow<List<SongPlayStat>> = _topSongs.asStateFlow()
+
+    private val _announcements = MutableStateFlow<List<AdminAnnouncement>>(emptyList())
+    val announcements: StateFlow<List<AdminAnnouncement>> = _announcements.asStateFlow()
+
+    private val _unreadBanner = MutableStateFlow<AdminAnnouncement?>(null)
+    val unreadBanner: StateFlow<AdminAnnouncement?> = _unreadBanner.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    @Volatile private var activeTrack: MediaMetadata? = null
+    @Volatile private var isTrackPlaying: Boolean = false
+    @Volatile private var lastTickAtMs: Long = 0L
+    @Volatile private var countedSongId: String? = null
+
+    init {
+        scope.launch {
+            _session.value?.let { current ->
+                api.refreshSession(current)?.let { refreshed ->
+                    saveSession(refreshed)
+                }
+            }
+            while (isActive) {
+                if (CloudConfig.isConfigured(context)) {
+                    checkAnnouncements()
+                    flushPlaybackTick()
+                }
+                delay(30_000L)
+            }
+        }
+    }
+
+    fun onPlaybackStateChanged(track: MediaMetadata?, playing: Boolean) {
+        val now = System.currentTimeMillis()
+        val prevTrack = activeTrack
+        val wasPlaying = isTrackPlaying
+        val delta = if (wasPlaying && lastTickAtMs > 0L) (now - lastTickAtMs).coerceIn(0L, 60_000L) else 0L
+
+        activeTrack = track
+        isTrackPlaying = playing
+        lastTickAtMs = if (playing) now else 0L
+
+        val changedTrack = track != null && track.id != prevTrack?.id
+        val shouldCount = changedTrack && track != null && track.id != countedSongId
+        if (shouldCount && track != null) {
+            countedSongId = track.id
+        }
+
+        if (!CloudConfig.isConfigured(context)) return
+
+        scope.launch {
+            if (prevTrack != null && delta >= 3_000L && changedTrack) {
+                api.recordListeningTick(
+                    token = _session.value?.accessToken,
+                    songId = prevTrack.id,
+                    title = prevTrack.title,
+                    artist = prevTrack.artists.joinToString { it.name },
+                    cover = prevTrack.thumbnailUrl.orEmpty(),
+                    isPlaying = false,
+                    deltaMs = delta,
+                    countPlay = false,
+                )
+            }
+            if (track != null && (changedTrack || !playing)) {
+                api.recordListeningTick(
+                    token = _session.value?.accessToken,
+                    songId = track.id,
+                    title = track.title,
+                    artist = track.artists.joinToString { it.name },
+                    cover = track.thumbnailUrl.orEmpty(),
+                    isPlaying = playing,
+                    deltaMs = if (changedTrack) 0L else delta,
+                    countPlay = shouldCount,
+                )
+            }
+        }
+    }
+
+    private suspend fun flushPlaybackTick() {
+        val track = activeTrack ?: return
+        if (!isTrackPlaying) return
+        val now = System.currentTimeMillis()
+        val delta = if (lastTickAtMs > 0L) (now - lastTickAtMs).coerceIn(0L, 45_000L) else 0L
+        lastTickAtMs = now
+        if (delta < 2_000L) return
+
+        val ok = api.recordListeningTick(
+            token = _session.value?.accessToken,
+            songId = track.id,
+            title = track.title,
+            artist = track.artists.joinToString { it.name },
+            cover = track.thumbnailUrl.orEmpty(),
+            isPlaying = true,
+            deltaMs = delta,
+            countPlay = false,
+        )
+        if (!ok) {
+            _session.value?.let { cur ->
+                api.refreshSession(cur)?.let { refreshed ->
+                    saveSession(refreshed)
+                }
+            }
+        }
+    }
+
+    suspend fun refreshFeed() {
+        if (!CloudConfig.isConfigured(context)) return
+        _isLoading.value = true
+        try {
+            val usersList = api.fetchAllUsers()
+            val topList = api.fetchTopSongs()
+            _users.value = usersList
+            _topSongs.value = topList
+            checkAnnouncements()
+        } finally {
+            _isLoading.value = false
+        }
+    }
+
+    suspend fun checkAnnouncements() {
+        val list = api.fetchAnnouncements()
+        if (list.isEmpty()) return
+        _announcements.value = list
+        val latest = list.first()
+        val lastSeenId = prefs.getLong("last_seen_announcement_id", 0L)
+        if (latest.id > lastSeenId) {
+            _unreadBanner.value = latest
+            val lastNotifiedId = prefs.getLong("last_notified_announcement_id", 0L)
+            if (latest.id > lastNotifiedId) {
+                prefs.edit { putLong("last_notified_announcement_id", latest.id) }
+                AnnouncementNotifier.notify(context, latest)
+            }
+        }
+    }
+
+    fun markAnnouncementRead(id: Long) {
+        val current = prefs.getLong("last_seen_announcement_id", 0L)
+        if (id > current) {
+            prefs.edit { putLong("last_seen_announcement_id", id) }
+        }
+        if (_unreadBanner.value?.id == id) {
+            _unreadBanner.value = null
+        }
+    }
+
+    suspend fun signUp(username: String, displayName: String, password: String): Result<CommunitySession> {
+        val res = api.signUp(username, displayName, password)
+        res.getOrNull()?.let {
+            saveSession(it)
+            refreshFeed()
+        }
+        return res
+    }
+
+    suspend fun signIn(username: String, password: String): Result<CommunitySession> {
+        val res = api.signIn(username, password)
+        res.getOrNull()?.let {
+            saveSession(it)
+            refreshFeed()
+        }
+        return res
+    }
+
+    fun signOut() {
+        _session.value = null
+        prefs.edit { clear() }
+    }
+
+    suspend fun sendAdminBroadcast(title: String, message: String): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Chỉ tài khoản Admin mới có quyền gửi"))
+        val res = api.sendAdminAnnouncement(cur.accessToken, title, message, cur.username)
+        if (res.isSuccess) {
+            checkAnnouncements()
+        }
+        return res
+    }
+
+    private fun saveSession(session: CommunitySession) {
+        _session.value = session
+        prefs.edit {
+            putString("uid", session.userId)
+            putString("username", session.username)
+            putString("email", session.email)
+            putString("access_token", session.accessToken)
+            putString("refresh_token", session.refreshToken)
+            putString("role", session.role)
+        }
+    }
+
+    private fun loadSession(): CommunitySession? {
+        val uid = prefs.getString("uid", null)?.takeIf { it.isNotBlank() } ?: return null
+        val token = prefs.getString("access_token", null)?.takeIf { it.isNotBlank() } ?: return null
+        return CommunitySession(
+            userId = uid,
+            username = prefs.getString("username", "").orEmpty(),
+            email = prefs.getString("email", "").orEmpty(),
+            accessToken = token,
+            refreshToken = prefs.getString("refresh_token", "").orEmpty(),
+            role = prefs.getString("role", "user").orEmpty(),
+        )
+    }
+}

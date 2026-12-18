@@ -1,6 +1,10 @@
 package com.mochyy.mochymusic.ui.player.styles
 
 import androidx.annotation.DrawableRes
+import androidx.datastore.preferences.core.edit
+import com.mochyy.mochymusic.constants.PlayerStyle
+import com.mochyy.mochymusic.constants.PlayerStyleKey
+import com.mochyy.mochymusic.utils.dataStore
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
@@ -599,13 +603,21 @@ fun BoxScope.StyleMenu(
         } + listOf(
             MenuItem(otherMenuLabel, R.drawable.more_horiz) { onOpenChange(false); actions.onOtherMenu() },
         )
+        val styleScope = rememberCoroutineScope()
+        val styleCtx = androidx.compose.ui.platform.LocalContext.current
         val turnItem = actions.turn?.let { turn -> MenuItem(turnLabel, R.drawable.screen_rotation) { onOpenChange(false); turn.toggle() } }
         val editItem = MenuItem(editPlayerLabel, R.drawable.tune) { onOpenChange(false); actions.onEditPlayer() }
+        val exitToDefaultItem = MenuItem("Về trình phát mặc định", R.drawable.play) {
+            onOpenChange(false)
+            styleScope.launch {
+                styleCtx.dataStore.edit { it[PlayerStyleKey] = PlayerStyle.FLAGSHIP.name }
+            }
+        }
         // turned sideways the screen is short, so the way back upright sits right by the button instead of at the far end of the list
         val rows = when {
-            turnItem == null -> menu + editItem
-            actions.turn?.isTurned?.invoke() == true -> if (atBottom) menu + editItem + turnItem else listOf(turnItem) + menu + editItem
-            else -> menu + turnItem + editItem
+            turnItem == null -> menu + editItem + exitToDefaultItem
+            actions.turn?.isTurned?.invoke() == true -> if (atBottom) menu + editItem + exitToDefaultItem + turnItem else listOf(turnItem) + menu + editItem + exitToDefaultItem
+            else -> menu + turnItem + editItem + exitToDefaultItem
         }
         val itemGap = 10.dp
         val roomForRows = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp - edge - chevronSize - itemGap

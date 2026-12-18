@@ -373,6 +373,67 @@ class AudioLabStore @Inject constructor(
         scheduleSave()
     }
 
+    // ---- Dau xanh 1-tap quick sound & speed profiles (TikTok Punch / Bass / Vocal / Night / Speaker / Slowed+Reverb / Sped Up) ----
+
+    fun applyQuickSoundProfile(profileId: String) {
+        when (profileId) {
+            "flat" -> {
+                updateEq { it.copy(enabled = false, nodes = EqPresets.flatNodes(), presetId = EqPresets.FlatId, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = false) }
+                updateSpatial { it.copy(enabled = false) }
+            }
+            "tiktok_hit" -> {
+                // TikTok mastering style: punchy sub/low bass, clean mid-cut to stop mud, vocal clarity + airy 8-14kHz sparkle + dynamic loudness DRC
+                val curve = EqPresets.BuiltIn.first { it.id == "tiktok_hit" }
+                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = true, boostDb = 4.6f, compression = 0.42f) }
+                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Speakers, speakerAngle = 36f, amount = 1.15f) }
+            }
+            "bass_boost" -> {
+                val curve = EqPresets.BuiltIn.first { it.id == "bass_boost" }
+                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = true, boostDb = 3.2f, compression = 0.35f) }
+                updateSpatial { it.copy(enabled = false) }
+            }
+            "vocal" -> {
+                val curve = EqPresets.BuiltIn.first { it.id == "vocal" }
+                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = true, boostDb = 2.2f, compression = 0.25f) }
+                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Crossfeed, amount = 0.85f) }
+            }
+            "night_chill" -> {
+                val curve = EqPresets.BuiltIn.first { it.id == "night_chill" }
+                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = true, boostDb = 1.8f, compression = 0.48f) }
+                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Crossfeed, amount = 1.0f) }
+            }
+            "small_speakers" -> {
+                val curve = EqPresets.BuiltIn.first { it.id == "small_speakers" }
+                updateEq { it.copy(enabled = true, nodes = curve.nodes, presetId = curve.id, autoPreamp = true, preamp = 0.0) }
+                updateLoudness { LoudnessSettings(enabled = true, boostDb = 5.2f, compression = 0.50f) }
+                updateSpatial { it.copy(enabled = true, mode = SpatialMode.Speakers, speakerAngle = 40f, amount = 1.2f) }
+            }
+        }
+    }
+
+    fun applySlowedReverb() {
+        updatePlayback { PlaybackSettings(speed = 0.85f, preservePitch = false, pitchSemitones = 0f) }
+        val dreamy = ReverbPresets.All.firstOrNull { it.id == "dream" } ?: ReverbPresets.All.firstOrNull { it.id == "hall" }
+        if (dreamy != null) {
+            updateReverb { it.withPreset(dreamy).copy(enabled = true, mix = 0.42f, wet = 0.55f) }
+        }
+    }
+
+    fun applySpedUp() {
+        updatePlayback { PlaybackSettings(speed = 1.22f, preservePitch = false, pitchSemitones = 0f) }
+        updateReverb { it.copy(enabled = false) }
+    }
+
+    fun resetSpeedAndReverb() {
+        updatePlayback { PlaybackSettings() }
+        updateReverb { it.copy(enabled = false) }
+    }
+
     fun renameFxPreset(id: String, name: String) {
         _fxPresets.update { list -> list.map { if (it.id == id) it.copy(name = name.trim()) else it } }
         scheduleSave()
@@ -556,6 +617,8 @@ object EqPresets {
 
     val BuiltIn = listOf(
         Preset(FlatId, "Flat", doubleArrayOf(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)),
+        Preset("tiktok_hit", "TikTok Punch", doubleArrayOf(3.0, 4.5, 2.5, -1.5, -0.5, 1.5, 3.0, 4.0, 4.5, 3.0)),
+        Preset("night_chill", "Night Chill", doubleArrayOf(1.5, 1.0, 0.5, 0.0, 1.0, 0.5, -1.0, -2.5, -3.5, -4.0)),
         Preset("acoustic", "Acoustic", doubleArrayOf(4.5, 4.5, 3.5, 1.0, 1.5, 1.5, 3.0, 3.5, 3.0, 1.5)),
         Preset("bass_boost", "Bass Booster", doubleArrayOf(5.5, 4.5, 3.5, 2.5, 1.2, 0.0, 0.0, 0.0, 0.0, 0.0)),
         Preset("bass_cut", "Bass Reducer", doubleArrayOf(-5.5, -4.5, -3.5, -2.5, -1.2, 0.0, 0.0, 0.0, 0.0, 0.0)),

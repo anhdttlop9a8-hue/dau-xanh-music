@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pc_lyrics_reading_note">Phiên âm được tạo tự động nên một số từ có thể khác nhẹ so với cách ca sĩ hát thực tế.</string>
+    <string name="pc_lyrics_reading_source">Phiên âm tự động:</string>
+    <string name="floating_lyrics_close">Ẩn tạm</string>
+    <string name="floating_lyrics_never">Xóa thanh lời</string>
+</resources>

@@ -59,7 +59,11 @@ import com.mochyy.mochymusic.utils.rememberPreference
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.datastore.preferences.core.edit
+import com.mochyy.mochymusic.constants.PlayerStyleKey
+import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.viewmodels.IpodLibraryViewModel
 import kotlinx.coroutines.delay
 
@@ -303,6 +307,38 @@ private fun Chevron(geometry: IpodGeometry, sheet: BottomSheetState?, preview: B
                 onDrawBehind { drawPath(path, ink, style = stroke) }
             },
     )
+    if (!preview) {
+        val ctx = LocalContext.current
+        val scope = rememberCoroutineScope()
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .place(
+                    with(density) { Rect(Offset(chevron.x + 54.dp.toPx(), chevron.y - 14.dp.toPx()), Size(98.dp.toPx(), 28.dp.toPx())) },
+                    density,
+                )
+                .clip(RoundedCornerShape(14.dp))
+                .background(ink.copy(alpha = 0.14f))
+                .pointerInput(ctx) {
+                    whileStyleInteractive(interactive) {
+                        detectTapGestures {
+                            scope.launch {
+                                ctx.dataStore.edit { it[PlayerStyleKey] = com.mochyy.mochymusic.constants.PlayerStyle.FLAGSHIP.name }
+                            }
+                        }
+                    }
+                }
+                .padding(horizontal = 8.dp),
+        ) {
+            androidx.compose.material3.Text(
+                text = "Đổi trình phát",
+                color = ink,
+                fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
 }
 
 // dark status bar icons over the light body, back to white once the player is mostly closed or the style changes

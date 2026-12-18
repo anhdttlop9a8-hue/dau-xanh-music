@@ -65,6 +65,9 @@ jobs:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          CLOUD_URL: ${{ secrets.CLOUD_URL }}
+          CLOUD_ANON_KEY: ${{ secrets.CLOUD_ANON_KEY }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
           chmod +x gradlew
           if [ "${{ matrix.abi }}" = "arm64" ]; then
@@ -131,7 +134,7 @@ jobs:
           ls -lh dist/
           BODY="$NOTES"
           if [ -z "$BODY" ]; then
-            BODY="$(printf '## Đậu xanh %s\n\n- **Tăng tốc & ổn định dịch lời bài hát:** dùng POST song song, khử trùng điệp khúc, xoay vòng 3 endpoint dự phòng, chia đôi cụm thông minh và hiện bản dịch tức thì theo từng cụm.\n- **Mặc định dịch mọi ngôn ngữ về Tiếng Việt (`vi`)** và bỏ bước dò phụ đề YouTube gây chậm mặc định.\n' "$VER")"
+            BODY="$(printf '## Đậu xanh %s (Big Update)\n\n- **Trang chủ mới:** đưa Nhạc đang Hot / Thịnh hành & Bài mới phát hành từ nghệ sĩ nổi tiếng lên đầu trang cho cả người chưa đăng nhập lẫn đã đăng nhập.\n- **Dịch lời thông minh:** nút Dịch VI / Phiên âm / Thẻ Story ngay mặt tiền, tự động dịch nhạc ngoại sang Tiếng Việt (ẩn dịch ở bài tiếng Việt), tắt Phiên âm mặc định cho gọn.\n- **Âm thanh TikTok Punch & Vibe 1 chạm:** thêm chế độ mastering giống TikTok (vocal nét, bass chắc, nén chống rè), Slowed + Reverb, Sped Up, Nghe đêm, Loa ngoài ngay trong menu trình phát.\n- **Crossmix Apple Music & Widget mới:** chuyển bài gối đầu mượt hơn mặc định và làm mới Widget Đậu xanh.\n- **Nhận diện nhạc (Shazam):** bấm biểu tượng sóng âm ngay thanh Tìm kiếm.\n- **Thanh lời nổi tiện lợi:** mở rộng vùng kéo xóa và thêm nút X 1 chạm.\n- **Cộng đồng & Admin:** xem mọi người đang nghe gì, thống kê top bài hot, tổng thời gian nghe và bảng điều khiển Admin gửi thông báo hàng loạt.\n' "$VER")"
           fi
           if gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG_NAME" dist/*.apk --clobber -R "$GITHUB_REPOSITORY"

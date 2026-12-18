@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 // one screen of the ipod's menu tree, named the way its header shows it
 @Immutable
 sealed class IpodPage(val title: String, @StringRes val titleRes: Int? = null) {
-    data object Main : IpodPage("Mochy")
+    data object Main : IpodPage("Đậu xanh")
     data object Music : IpodPage("", R.string.ps_ipod_music)
     data object NowPlaying : IpodPage("", R.string.ps_ipod_now_playing)
     data object CoverFlow : IpodPage("", R.string.ps_ipod_cover_flow)
@@ -51,6 +51,7 @@ sealed interface IpodPick {
     class Open(val page: IpodPage) : IpodPick
     class Play(val index: Int) : IpodPick
     data object Shuffle : IpodPick
+    data object ExitDefault : IpodPick
 }
 
 // one line in a menu, with a little cover and a second line on the library lists; pick is null for the "nothing here" line
@@ -87,6 +88,7 @@ val IpodMainList = IpodList(
         IpodRow("coverflow", "", IpodPick.Open(IpodPage.CoverFlow), titleRes = R.string.ps_ipod_cover_flow),
         IpodRow("music", "", IpodPick.Open(IpodPage.Music), titleRes = R.string.ps_ipod_music),
         IpodRow("now", "", IpodPick.Open(IpodPage.NowPlaying), titleRes = R.string.ps_ipod_now_playing),
+        IpodRow("exit_default", "Về trình phát mặc định", IpodPick.ExitDefault),
     )
 )
 

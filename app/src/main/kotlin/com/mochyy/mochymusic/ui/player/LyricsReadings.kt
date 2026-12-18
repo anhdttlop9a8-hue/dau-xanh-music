@@ -73,6 +73,7 @@ fun LyricsReadings(
     val (translateSourceLanguage) = rememberPreference(TranslateSourceLanguageKey, defaultValue = "auto")
     val (translateMode) = rememberPreference(TranslateModeKey, defaultValue = "line")
     val (translateSessionWide) = rememberPreference(TranslateLyricsKey, defaultValue = false)
+    val (autoTranslateForeign) = rememberPreference(com.mochyy.mochymusic.constants.AutoTranslateForeignKey, defaultValue = true)
     val translationOn by LyricsTranslationHelper.translationOn.collectAsState()
 
     val (aiProvider) = rememberPreference(AiProviderKey, defaultValue = "OpenRouter")
@@ -90,6 +91,18 @@ fun LyricsReadings(
 
     LaunchedEffect(songId, translateSessionWide) {
         LyricsTranslationHelper.onSongChanged(songId, translateSessionWide)
+    }
+
+    // Auto-translate foreign lyrics directly into Vietnamese on first load, and suppress translation if lyrics are already Vietnamese
+    LaunchedEffect(songId, lines, autoTranslateForeign) {
+        if (lines.isEmpty()) return@LaunchedEffect
+        val nonEmpty = lines.filter { it.text.isNotBlank() }
+        if (nonEmpty.isEmpty()) return@LaunchedEffect
+        if (isLikelyVietnameseLyrics(nonEmpty)) {
+            if (translationOn) LyricsTranslationHelper.applyAutoTranslationState(false)
+        } else if (autoTranslateForeign && !translationOn) {
+            LyricsTranslationHelper.applyAutoTranslationState(true)
+        }
     }
 
     // read and not keyed, saving a translation writes this row and restarting on that write would cancel the translation that just finished
@@ -293,6 +306,37 @@ val RomanizeLanguageKeys = listOf(
 )
 
 // a line as the settings want it drawn: the original with its readings, or the romanisation as the line with the original underneath
+internal fun isLikelyVietnameseLyrics(lines: List<LyricsEntry>): Boolean {
+    val sample = lines.asSequence().map { it.text }.take(24).joinToString(" ")
+    if (sample.isBlank()) return false
+    var letters = 0
+    var vnMarks = 0
+    for (ch in sample) {
+        if (ch.isLetter()) {
+            letters++
+            if (ch in VietnameseDistinctChars) vnMarks++
+        }
+    }
+    if (letters == 0) return false
+    return vnMarks >= 3 && (vnMarks.toFloat() / letters) >= 0.025f
+}
+
+private val VietnameseDistinctChars: Set<Char> = (
+    "ăâđêôơưĂÂĐÊÔƠƯ" +
+        "áàảãạấầẩẫậắằẳẵặ" +
+        "éèẻẽẹếềểễệ" +
+        "íìỉĩị" +
+        "óòỏõọốồổỗộớờởỡợ" +
+        "úùủũụứừửữự" +
+        "ýỳỷỹỵ" +
+        "ÁÀẢÃẠẤẦẨẪẬẮẰẲẴẶ" +
+        "ÉÈẺẼẸẾỀỂỄỆ" +
+        "ÍÌỈĨỊ" +
+        "ÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢ" +
+        "ÚÙỦŨỤỨỪỬỮỰ" +
+        "ÝỲỶỸỴ"
+    ).toHashSet()
+
 @androidx.compose.runtime.Immutable
 class ShownLyric(
     val entry: LyricsEntry,

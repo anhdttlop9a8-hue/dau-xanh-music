@@ -61,6 +61,7 @@ import com.mochyy.mochymusic.ui.screens.devices.showDeviceIntegration
 import com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.SettingsGridViewKey
+import com.mochyy.mochymusic.constants.SettingsProExpandedKey
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.SettingsHighlight
 import com.mochyy.mochymusic.ui.component.glassRoot
@@ -125,6 +126,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
 
     val (profilePicUri) = rememberPreference(ProfilePicUriKey, "")
     val (isGridView, setGridView) = rememberPreference(SettingsGridViewKey, true)
+    val (proExpanded, setProExpanded) = rememberPreference(SettingsProExpandedKey, false)
 
     var query by remember { mutableStateOf(TextFieldValue()) }
     var isSearchFocused by remember { mutableStateOf(false) }
@@ -363,6 +365,8 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                             recommendations = recommendations,
                             selected = selected,
                             enableExpandTransform = pane == null,
+                            proExpanded = proExpanded,
+                            onTogglePro = { setProExpanded(!proExpanded) },
                             open = open,
                             openFromGridCard = openFromGridCard,
                             itemModifier = contentItemModifier,
@@ -401,23 +405,12 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                     .padding(horizontal = 20.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
+                                // 6 essential beginner-friendly categories up top
                                 CategoryBubble(
                                     title = stringResource(R.string.settings_audio_lab_category),
                                     iconRes = R.drawable.equalizer,
                                     selected = selected == "audio_lab",
                                     onClick = { open("audio_lab") }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.lab_audio_quality),
-                                    iconRes = R.drawable.graphic_eq,
-                                    selected = selected == "audio_quality",
-                                    onClick = { open("audio_quality") }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.settings_playback_category),
-                                    iconRes = R.drawable.play,
-                                    selected = selected == PlaybackSettingsRoute,
-                                    onClick = { open(PlaybackSettingsRoute) }
                                 )
                                 CategoryBubble(
                                     title = stringResource(R.string.settings_now_playing),
@@ -426,10 +419,10 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                     onClick = { open(NowPlayingSettingsRoute) }
                                 )
                                 CategoryBubble(
-                                    title = stringResource(R.string.settings_app_behaviour),
-                                    iconRes = R.drawable.settings,
-                                    selected = selected == "general_settings",
-                                    onClick = { open("general_settings") }
+                                    title = stringResource(R.string.settings_playback_category),
+                                    iconRes = R.drawable.play,
+                                    selected = selected == PlaybackSettingsRoute,
+                                    onClick = { open(PlaybackSettingsRoute) }
                                 )
                                 CategoryBubble(
                                     title = stringResource(R.string.settings_customisation_category),
@@ -438,42 +431,72 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                     onClick = { open("customisation_settings") }
                                 )
                                 CategoryBubble(
+                                    title = "Cộng đồng & Tài khoản (Admin)",
+                                    iconRes = R.drawable.person,
+                                    selected = selected == "community_hub",
+                                    onClick = { open("community_hub") }
+                                )
+                                CategoryBubble(
                                     title = stringResource(R.string.storage),
                                     iconRes = R.drawable.storage,
                                     selected = selected == "storage_settings",
                                     onClick = { open("storage_settings") }
                                 )
+
+                                // Collapsible Pro / Advanced technical menu
                                 CategoryBubble(
-                                    title = stringResource(R.string.security_settings),
-                                    iconRes = R.drawable.security,
-                                    selected = selected == SecuritySettingsRoute,
-                                    onClick = { open(SecuritySettingsRoute) }
+                                    title = if (proExpanded) "Thu gọn mục Nâng cao (Pro) ▲" else "Nâng cao (Chuyên sâu Pro) ▼",
+                                    iconRes = R.drawable.settings,
+                                    selected = proExpanded,
+                                    onClick = { setProExpanded(!proExpanded) }
                                 )
-                                CategoryBubble(
-                                    title = stringResource(R.string.integrations),
-                                    iconRes = R.drawable.integration,
-                                    selected = selected == IntegrationsRoute,
-                                    onClick = { open(IntegrationsRoute) }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.devices_title),
-                                    iconRes = R.drawable.cast_connected,
-                                    selected = false,
-                                    onClick = { open(com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationRoute) }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.settings_modules_category),
-                                    iconRes = R.drawable.library_add,
-                                    selected = selected == "modules",
-                                    onClick = { open("modules") }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.app_manager),
-                                    iconRes = R.drawable.network_node,
-                                    selected = false,
-                                    onClick = { open(com.mochyy.mochymusic.ui.screens.settings.appmanager.AppManagerRoute) }
-                                )
-                                com.mochyy.mochymusic.ui.screens.settings.modules.ModuleSettingsPages(open = open, selected = selected)
+                                AnimatedVisibility(visible = proExpanded) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        CategoryBubble(
+                                            title = stringResource(R.string.lab_audio_quality),
+                                            iconRes = R.drawable.graphic_eq,
+                                            selected = selected == "audio_quality",
+                                            onClick = { open("audio_quality") }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.settings_app_behaviour),
+                                            iconRes = R.drawable.settings,
+                                            selected = selected == "general_settings",
+                                            onClick = { open("general_settings") }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.security_settings),
+                                            iconRes = R.drawable.security,
+                                            selected = selected == SecuritySettingsRoute,
+                                            onClick = { open(SecuritySettingsRoute) }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.integrations),
+                                            iconRes = R.drawable.integration,
+                                            selected = selected == IntegrationsRoute,
+                                            onClick = { open(IntegrationsRoute) }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.devices_title),
+                                            iconRes = R.drawable.cast_connected,
+                                            selected = false,
+                                            onClick = { open(com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationRoute) }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.settings_modules_category),
+                                            iconRes = R.drawable.library_add,
+                                            selected = selected == "modules",
+                                            onClick = { open("modules") }
+                                        )
+                                        CategoryBubble(
+                                            title = stringResource(R.string.app_manager),
+                                            iconRes = R.drawable.network_node,
+                                            selected = false,
+                                            onClick = { open(com.mochyy.mochymusic.ui.screens.settings.appmanager.AppManagerRoute) }
+                                        )
+                                        com.mochyy.mochymusic.ui.screens.settings.modules.ModuleSettingsPages(open = open, selected = selected)
+                                    }
+                                }
                             }
                         }
                     }
@@ -506,7 +529,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
-                        contentDescription = "Mochy",
+                        contentDescription = "Đậu xanh",
                         tint = Color.White,
                         modifier = Modifier.size(SettingsMarkSize),
                     )

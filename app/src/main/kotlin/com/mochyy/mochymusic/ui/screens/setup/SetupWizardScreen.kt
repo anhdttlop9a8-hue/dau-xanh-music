@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.AutoTranslateForeignKey
 import com.mochyy.mochymusic.constants.DisableBlurKey
 import com.mochyy.mochymusic.importer.account.AccountImportState
 import com.mochyy.mochymusic.importer.account.AccountService
@@ -73,6 +74,8 @@ import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnboardingBrowserSheet
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfilePage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderListPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderSetupPage
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.QuickProfileAndPerformancePage
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.QuickSmartSetupPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.RestoringPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.SyncOptionsPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.TermsPage
@@ -97,8 +100,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private enum class Step {
-    Welcome, Terms, BeforeThat,
-    ImportAsk, Providers, ProviderSetup, WhatToSync, SyncOptions,
+    Welcome, Terms, QuickProfile, QuickSmart,
+    BeforeThat, ImportAsk, Providers, ProviderSetup, WhatToSync, SyncOptions,
     WelcomeBack, Restoring,
     Profile, Hello, BlurWarning,
     ModulePack, Essentials, TutorialEditor, TutorialGestures, TutorialMenu,
@@ -370,6 +373,7 @@ fun SetupWizardScreen(
 
     // ---- settings the last pages flip ----
     val (disableBlur, onDisableBlurChange) = rememberPreference(DisableBlurKey, defaultValue = false)
+    val (autoTranslate, onAutoTranslateChange) = rememberPreference(AutoTranslateForeignKey, defaultValue = true)
 
     val card = restoredCard ?: CardInfo(username = username, photo = profilePicUri, cardNumber = vm.cardNumber, joinedText = stringResource(R.string.profile_joined_at, vm.joinedDateText))
 
@@ -443,9 +447,41 @@ fun SetupWizardScreen(
                                 entrance = { if (wiping) (wipe.value - CurtainSpan).coerceIn(0f, 1f) else 1f },
                                 onAgree = {
                                     vm.acceptTerms(AppTermsVersion)
-                                    go(Step.BeforeThat)
+                                    go(Step.QuickProfile)
                                 },
                             )
+
+                            Step.QuickProfile -> QuickProfileAndPerformancePage(
+                                username = username,
+                                onUsernameChange = { username = it },
+                                disableBlur = disableBlur,
+                                onDisableBlurChange = onDisableBlurChange,
+                                onReturningBackup = {
+                                    importError = null
+                                    go(Step.WelcomeBack)
+                                },
+                                onContinue = {
+                                    essentials.load()
+                                    go(Step.QuickSmart)
+                                },
+                            )
+
+                            Step.QuickSmart -> {
+                                val preinstalled by essentials.preinstalled.collectAsState()
+                                QuickSmartSetupPage(
+                                    autoTranslate = autoTranslate,
+                                    onAutoTranslateChange = onAutoTranslateChange,
+                                    essentialList = essentials.list,
+                                    hasInstalledPack = preinstalled != null,
+                                    installingId = essentials.installing,
+                                    installedId = essentials.installed,
+                                    onInstallPack = essentials::install,
+                                    onFinish = {
+                                        if (username.isBlank()) username = "Người nghe Đậu xanh"
+                                        go(Step.Done)
+                                    },
+                                )
+                            }
 
                             Step.BeforeThat -> BeforeThatPage(
                                 onNew = { go(Step.ImportAsk) },

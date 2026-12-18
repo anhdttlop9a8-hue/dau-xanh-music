@@ -682,12 +682,16 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.integrations.discord.DiscordScreen(navController = navController)
     }
 
-    composable(com.mochyy.mochymusic.ui.screens.social.SocialRoutes.Socials) {
+    settingsGridComposable(com.mochyy.mochymusic.ui.screens.social.SocialRoutes.Socials) {
         val menuState = LocalMenuState.current
         com.mochyy.mochymusic.ui.screens.social.SocialsScreen(
             navController = navController,
             onListenTogether = { local -> menuState.showListenTogetherSheet(local, navController) },
         )
+    }
+
+    settingsGridComposable("community_hub") {
+        com.mochyy.mochymusic.ui.screens.community.CommunityScreen(navController = navController)
     }
 
     composable(

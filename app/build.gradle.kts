@@ -33,8 +33,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.dauxanh.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 105
-        versionName = "1.0.4"
+        versionCode = 200
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -135,6 +135,15 @@ extensions.configure<ApplicationExtension> {
         val oneDriveClientId = localProperties.getProperty("ONEDRIVE_CLIENT_ID") ?: System.getenv("ONEDRIVE_CLIENT_ID") ?: ""
         buildConfigField("String", "DROPBOX_APP_KEY", "\"$dropboxAppKey\"")
         buildConfigField("String", "ONEDRIVE_CLIENT_ID", "\"$oneDriveClientId\"")
+
+        // Dau xanh Community & Admin cloud endpoint (Supabase REST + Auth), configured via local.properties or CI secrets
+        fun cleanConfig(v: String) = v.trim().replace("\"", "\\\"")
+        val cloudUrl = cleanConfig(localProperties.getProperty("CLOUD_URL") ?: System.getenv("CLOUD_URL") ?: "")
+        val cloudAnonKey = cleanConfig(localProperties.getProperty("CLOUD_ANON_KEY") ?: System.getenv("CLOUD_ANON_KEY") ?: "")
+        val adminEmail = cleanConfig(localProperties.getProperty("ADMIN_EMAIL") ?: System.getenv("ADMIN_EMAIL") ?: "admin@dauxanh.music")
+        buildConfigField("String", "CLOUD_URL", "\"$cloudUrl\"")
+        buildConfigField("String", "CLOUD_ANON_KEY", "\"$cloudAnonKey\"")
+        buildConfigField("String", "ADMIN_EMAIL", "\"$adminEmail\"")
 
 //add nightly build label support
         val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"

@@ -135,6 +135,7 @@ fun PlayerActionMenu(
     var showChoosePlaylistDialog by remember { mutableStateOf(false) }
     var showSleepTimer by remember { mutableStateOf(false) }
     var showAudioDevices by remember { mutableStateOf(false) }
+    var showAudioQuick by remember { mutableStateOf(false) }
     var showPlaybackSpeed by remember { mutableStateOf(false) }
     var showLyricsEditor by remember { mutableStateOf(false) }
     var showLyricsProvider by remember { mutableStateOf(false) }
@@ -555,6 +556,12 @@ fun PlayerActionMenu(
                 FloatingLyricsRow()
                 Spacer(modifier = Modifier.height(8.dp))
                 MenuRow(
+                    icon = R.drawable.graphic_eq,
+                    title = "Âm thanh nhanh (TikTok / Slowed + Reverb)",
+                    onClick = { showAudioQuick = true },
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                MenuRow(
                     icon = R.drawable.speed,
                     title = stringResource(R.string.video_mode_speed),
                     onClick = { showPlaybackSpeed = true },
@@ -653,6 +660,12 @@ fun PlayerActionMenu(
     }
     if (showAudioDevices) {
         DeviceOutputSheet(onDismiss = { showAudioDevices = false })
+    }
+    if (showAudioQuick) {
+        AudioQuickSheet(
+            onOpenFullEqualizer = onEqualizer,
+            onDismiss = { showAudioQuick = false },
+        )
     }
     if (showPlaybackSpeed) {
         PlaybackSpeedSheet(onDismiss = { showPlaybackSpeed = false })

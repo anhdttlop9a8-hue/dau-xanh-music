@@ -16,6 +16,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import androidx.datastore.preferences.core.edit
+import com.mochyy.mochymusic.constants.PlayerStyle
+import com.mochyy.mochymusic.constants.PlayerStyleKey
+import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -131,6 +135,9 @@ internal class IpodController(
                 if (items.isEmpty()) return@launch
                 connection?.playQueue(ListQueue(title = context.getString(R.string.ps_ipod_shuffle_songs), items = items))
                 nav.showNowPlaying()
+            }
+            IpodPick.ExitDefault -> scope.launch {
+                context.dataStore.edit { it[PlayerStyleKey] = PlayerStyle.FLAGSHIP.name }
             }
             null -> Unit
         }

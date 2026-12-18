@@ -4,6 +4,7 @@ package com.mochyy.mochymusic.ui.player
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -127,6 +128,8 @@ import com.mochyy.mochymusic.constants.TranslateModeKey
 import com.mochyy.mochymusic.lyrics.LyricsEntry
 import com.mochyy.mochymusic.lyrics.LyricsTranslationHelper
 import com.mochyy.mochymusic.lyrics.LyricsUtils
+import androidx.datastore.preferences.core.edit
+import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.ui.theme.PlayerColorExtractor
 import com.mochyy.mochymusic.viewmodels.LyricsScreenViewModel
@@ -566,9 +569,16 @@ fun LyricsScreen(
         }
     }
 
-    // drives the per line loading dots and lifts the readings out of the way, the translation button lives in the translation sheet
+    // drives the per line loading dots and lifts the readings out of the way
     val translationStatus by LyricsTranslationHelper.status.collectAsState()
+    val translationOn by LyricsTranslationHelper.translationOn.collectAsState()
     val isTranslating = translationStatus is LyricsTranslationHelper.TranslationStatus.Translating
+    val isVietnamese = remember(lines) { isLikelyVietnameseLyrics(lines) }
+    val romanizeKey = remember(lines) { romanizeSwitchFor(lines) }
+    val romanizeOn = if (romanizeKey != null) {
+        rememberPreference(romanizeKey, defaultValue = com.mochyy.mochymusic.constants.defaultRomanize(romanizeKey)).value
+    } else false
+    val barScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val accent = accentColor ?: MaterialTheme.colorScheme.primary
 
@@ -884,6 +894,52 @@ fun LyricsScreen(
                 }
             }
 
+            // Front-facing quick action chips (Dich VI / Phien am / The Story) so beginners never have to hunt in ^ menu
+            if (lines.isNotEmpty() && !immersive) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 18.dp, bottom = contentBottomInset + 14.dp)
+                        .graphicsLayer { alpha = (1f - immersion.value).coerceIn(0f, 1f) },
+                ) {
+                    if (!isVietnamese) {
+                        val emerald = Color(0xFF36DA7C)
+                        LyricsQuickChip(
+                            label = if (isTranslating) "Đang dịch..." else "Dịch VI",
+                            active = translationOn || isTranslating,
+                            activeColor = emerald,
+                            onClick = {
+                                if (translationOn) LyricsTranslationHelper.triggerClearTranslations()
+                                else LyricsTranslationHelper.triggerManualTranslation()
+                            },
+                        )
+                    }
+                    if (romanizeKey != null) {
+                        LyricsQuickChip(
+                            label = "Phiên âm",
+                            active = romanizeOn,
+                            activeColor = Color(0xFF7BE8A8),
+                            onClick = {
+                                val next = !romanizeOn
+                                barScope.launch { context.dataStore.edit { it[romanizeKey] = next } }
+                            },
+                        )
+                    }
+                    LyricsQuickChip(
+                        label = "Thẻ Story",
+                        active = false,
+                        activeColor = Color.White,
+                        onClick = {
+                            val idx = cardLine.takeIf { it in lines.indices }
+                                ?: lines.indexOfFirst { it.text.isNotBlank() }.coerceAtLeast(0)
+                            startShare(idx, LyricsLineState.ACTIVE, LyricsAlignment.CENTER)
+                        },
+                    )
+                }
+            }
+
             // repeat and like now sit under the playback timestamps in the bottom sheet player, next to the song info row's own pair
         }
 
@@ -892,6 +948,36 @@ fun LyricsScreen(
     // holding a line opens the song share on its line picker, the same share the menus open
     shareSession?.let { pick ->
         mediaMetadata?.let { song -> LyricsSongShare(song, pick, lines, onDismiss = { shareSession = null }) }
+    }
+}
+
+@Composable
+private fun LyricsQuickChip(
+    label: String,
+    active: Boolean,
+    activeColor: Color,
+    onClick: () -> Unit,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (active) activeColor.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.42f))
+            .border(
+                width = 1.dp,
+                color = if (active) activeColor.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.18f),
+                shape = CircleShape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            color = if (active) activeColor else Color.White.copy(alpha = 0.9f),
+            maxLines = 1,
+        )
     }
 }
 

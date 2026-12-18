@@ -35,13 +35,13 @@ private const val NeverFill = 0xFFE5484D.toInt()
 private const val ScrimDark = 0x8C000000.toInt()
 
 // the dark fade behind the pills, so they read over any app
-private const val ScrimHeightDp = 220f
-private const val FromBottomDp = 28f
-private const val PillGapDp = 12f
+private const val ScrimHeightDp = 240f
+private const val FromBottomDp = 32f
+private const val PillGapDp = 14f
 
-// how far around a pill the cover's centre still counts as over it, and the extra it takes to leave, so it doesn't flicker on the edge
-private const val ReachDp = 28f
-private const val LeaveDp = 18f
+// generous magnetic catch zone so dragging the floating pill onto "Xóa" never feels fussy
+private const val ReachDp = 52f
+private const val LeaveDp = 28f
 
 // a cover held over a pill rests just above it, so the label stays readable
 private const val RestAboveDp = 10f
@@ -51,8 +51,8 @@ internal class PillDropTargets(private val context: Context, private val coverPx
     private val density = context.resources.displayMetrics.density
     private val font = runCatching { ResourcesCompat.getFont(context, R.font.inter_semibold) }.getOrNull()
     private val targets = listOf(
-        Target(PillDrop.CLOSE, R.string.floating_lyrics_close, CloseFill, CloseInk),
-        Target(PillDrop.NEVER, R.string.floating_lyrics_never, NeverFill, Color.WHITE),
+        Target(PillDrop.CLOSE, "Ẩn tạm", CloseFill, CloseInk),
+        Target(PillDrop.NEVER, "Xóa thanh lời", NeverFill, Color.WHITE),
     )
 
     // a lit pill grows past its slot, so nothing around it clips
@@ -192,13 +192,13 @@ internal class PillDropTargets(private val context: Context, private val coverPx
 
     private fun px(dp: Float): Int = (dp * density).roundToInt()
 
-    private inner class Target(val drop: PillDrop, label: Int, private val litFill: Int, private val litInk: Int) {
+    private inner class Target(val drop: PillDrop, labelText: String, private val litFill: Int, private val litInk: Int) {
         private val fill = GradientDrawable().apply {
             cornerRadius = px(100f).toFloat()
             setColor(RestFill)
         }
         private val icon = ContextCompat.getDrawable(context, R.drawable.close)?.mutate()?.apply {
-            val size = px(16f)
+            val size = px(18f)
             setBounds(0, 0, size, size)
             setTint(Color.WHITE)
         }
@@ -207,14 +207,14 @@ internal class PillDropTargets(private val context: Context, private val coverPx
         private var animator: ValueAnimator? = null
 
         val view = TextView(context).apply {
-            text = context.getString(label)
-            textSize = 14f
+            text = labelText
+            textSize = 14.5f
             font?.let { typeface = it }
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER_VERTICAL
             setCompoundDrawablesRelative(icon, null, null, null)
-            compoundDrawablePadding = px(6f)
-            setPaddingRelative(px(16f), px(12f), px(18f), px(12f))
+            compoundDrawablePadding = px(7f)
+            setPaddingRelative(px(18f), px(14f), px(22f), px(14f))
             background = fill
         }
 

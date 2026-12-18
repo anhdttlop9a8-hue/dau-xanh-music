@@ -28,11 +28,13 @@ import androidx.compose.animation.slideOutHorizontally
 import com.mochyy.mochymusic.ui.component.LocalSharedTransitionScope
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.areNavigationBarsVisible
 import androidx.compose.foundation.layout.areStatusBarsVisible
@@ -291,6 +293,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var essentialPacks: dagger.Lazy<com.mochyy.mochymusic.modules.EssentialPacks>
+
+    @Inject
+    lateinit var communityManager: dagger.Lazy<com.mochyy.mochymusic.community.CommunityManager>
 
     // made only when first used, so a phone with nothing paired never builds it on the way in
     @Inject
@@ -1514,6 +1519,8 @@ class MainActivity : ComponentActivity() {
 
                     HomeUpdatePrompt(navController = navController)
 
+                    AdminAnnouncementPopupHost(communityManager = communityManager.get())
+
                     // monochrome's ask for support, once on a day it played fifteen songs, never over the open player
                     com.mochyy.mochymusic.ui.screens.settings.modules.MonochromeSupportPrompt(playerOpen = { playerBottomSheetState.progress > 0.2f })
 
@@ -1906,6 +1913,62 @@ private fun ArtworkColorProvider(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalArtworkColor provides colorState.value, content = content)
+}
+
+@Composable
+private fun AdminAnnouncementPopupHost(
+    communityManager: com.mochyy.mochymusic.community.CommunityManager,
+) {
+    val banner by communityManager.unreadBanner.collectAsState()
+    val current = banner ?: return
+    val emerald = Color(0xFF36DA7C)
+    Dialog(onDismissRequest = { communityManager.markAnnouncementRead(current.id) }) {
+        Surface(
+            modifier = Modifier.padding(20.dp),
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF121814),
+            border = androidx.compose.foundation.BorderStroke(1.dp, emerald.copy(alpha = 0.55f)),
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "Thông báo từ Đậu xanh Admin",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = emerald,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = current.title.ifBlank { "Thông báo mới" },
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = current.message,
+                    fontSize = 14.sp,
+                    color = Color.White.copy(alpha = 0.86f),
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(emerald)
+                        .clickable { communityManager.markAnnouncementRead(current.id) }
+                        .padding(vertical = 11.dp),
+                ) {
+                    Text(
+                        text = "Đã hiểu",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0A140E),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

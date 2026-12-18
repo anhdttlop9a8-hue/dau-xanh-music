@@ -138,6 +138,16 @@ object LyricsTranslationHelper {
         _manualTrigger.tryEmit(Unit)
     }
 
+    fun applyAutoTranslationState(enable: Boolean) {
+        _translationOn.value = enable
+        if (!enable) {
+            _hasActiveTranslations.value = false
+            translationJob?.cancel()
+            _status.value = TranslationStatus.Idle
+            _clearTranslationsTrigger.tryEmit(Unit)
+        }
+    }
+
     fun triggerClearTranslations() {
         _translationOn.value = false
         _hasActiveTranslations.value = false

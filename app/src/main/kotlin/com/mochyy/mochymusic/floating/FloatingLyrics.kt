@@ -113,6 +113,11 @@ class FloatingLyrics(
         override fun seekTo(positionMs: Long) {
             player.value?.seekTo(positionMs)
         }
+
+        override fun dismissForever() {
+            state.expanded = false
+            windowListener.onDropped(PillDrop.NEVER)
+        }
     }
 
     private val windowListener = object : PillWindowListener {

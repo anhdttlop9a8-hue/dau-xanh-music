@@ -157,10 +157,11 @@ fun LyricsImageCard(
     mediaMetadata: MediaMetadata,
     darkBackground: Boolean = true,
     backgroundColor: Color? = null,
-    backgroundStyle: LyricsBackgroundStyle = LyricsBackgroundStyle.SOLID,
+    backgroundStyle: LyricsBackgroundStyle = LyricsBackgroundStyle.BLUR,
     textColor: Color? = null,
     secondaryTextColor: Color? = null,
-    textAlign: TextAlign = TextAlign.Center
+    textAlign: TextAlign = TextAlign.Start,
+    translatedLine: String? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -285,7 +286,25 @@ fun LyricsImageCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .border(1.dp, mainTextColor.copy(alpha = 0.09f), RoundedCornerShape(cardCornerRadius))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color(0x550E1612),
+                                Color(0x700A0D0B),
+                                Color(0x9A07100B),
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.2.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                Color(0xFF36DA7C).copy(alpha = 0.45f),
+                                mainTextColor.copy(alpha = 0.14f),
+                            )
+                        ),
+                        shape = RoundedCornerShape(cardCornerRadius),
+                    )
             )
 
             Column(
@@ -376,46 +395,76 @@ fun LyricsImageCard(
                         textMeasurer = textMeasurer
                     )
 
-                    Text(
-                        text = lyricText,
-                        style = textStyle.copy(
-                            fontSize = dynamicFontSize,
-                            lineHeight = dynamicFontSize.value.sp * 1.2f
-                        ),
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = textAlign,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(
+                        horizontalAlignment = when (textAlign) {
+                            TextAlign.Left, TextAlign.Start -> Alignment.Start
+                            TextAlign.Right, TextAlign.End -> Alignment.End
+                            else -> Alignment.CenterHorizontally
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = lyricText,
+                            style = textStyle.copy(
+                                fontSize = dynamicFontSize,
+                                lineHeight = dynamicFontSize.value.sp * 1.22f
+                            ),
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = textAlign,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (!translatedLine.isNullOrBlank()) {
+                            androidx.compose.foundation.layout.Spacer(Modifier.size(10.dp))
+                            Text(
+                                text = translatedLine,
+                                color = Color(0xFF9DF0BE),
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 15.sp,
+                                lineHeight = 20.sp,
+                                textAlign = textAlign,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .size(22.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(secondaryColor),
-                        contentAlignment = Alignment.Center
+                            .background(Color(0xFF15241B).copy(alpha = 0.85f))
+                            .border(1.dp, Color(0xFF36DA7C).copy(alpha = 0.45f), RoundedCornerShape(50))
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.mochy_notification),
-                            contentDescription = null,
+                        Box(
                             modifier = Modifier
-                                .size(16.dp),
-                            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(backgroundSolidColor)
+                                .size(20.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Color(0xFF36DA7C)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.mochy_notification),
+                                contentDescription = null,
+                                modifier = Modifier.size(13.dp),
+                                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF0A140E))
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(7.dp))
+                        Text(
+                            text = context.getString(R.string.app_name),
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Text(
-                        text = context.getString(R.string.app_name),
-                        color = secondaryColor,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
         }

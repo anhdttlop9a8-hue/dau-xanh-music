@@ -368,6 +368,9 @@ class MusicService :
     @Inject
     lateinit var discordPresence: com.mochyy.mochymusic.discord.DiscordPresence
 
+    @Inject
+    lateinit var communityManager: com.mochyy.mochymusic.community.CommunityManager
+
     /** source modules (Apple Music): asked for a stream before YouTube */
     @Inject
     lateinit var sourceModules: com.mochyy.mochymusic.modules.SourceModules
@@ -1618,7 +1621,7 @@ class MusicService :
         // how crossmix mixes; a change re-plans the mix coming up the new way
         dataStore.data.map { prefs ->
             CrossmixSettings(
-                length = prefs[CrossmixLengthKey].toEnum(CrossmixLength.MEDIUM),
+                length = prefs[CrossmixLengthKey].toEnum(CrossmixLength.LONG),
                 tempoMatch = prefs[CrossmixTempoMatchKey].toEnum(CrossmixTempoMatch.FULL),
                 style = prefs[CrossmixStyleKey]?.takeIf { it != CrossmixStyleAuto }?.let { name -> CrossmixStyle.entries.firstOrNull { it.name == name } },
                 stunts = prefs[CrossmixStuntsKey] ?: true,
@@ -1633,7 +1636,7 @@ class MusicService :
             }
 
         dataStore.data
-            .map { Triple(it[SkipBlendKey] ?: false, it[StudioForVideosKey] ?: false, it[SkipBlendAheadKey] ?: 1) }
+            .map { Triple(it[SkipBlendKey] ?: true, it[StudioForVideosKey] ?: false, it[SkipBlendAheadKey] ?: 2) }
             .distinctUntilChanged()
             .collect(scope) { (blend, studio, ahead) ->
                 val studioChanged = studioForVideos != studio
@@ -4469,11 +4472,16 @@ class MusicService :
 
     /** Tells the Discord status what's playing; it ignores this when Discord isn't signed in or is off. */
     private fun publishPresence() {
+        val rawMetadata = player.currentMetadata
+        val state = player.playbackState
+        val isActivePlay = rawMetadata != null && state != Player.STATE_IDLE && state != Player.STATE_ENDED && player.playWhenReady
+        communityManager.onPlaybackStateChanged(
+            track = if (rawMetadata != null && state != Player.STATE_IDLE && state != Player.STATE_ENDED) rawMetadata else null,
+            playing = isActivePlay,
+        )
         val presenceActive = discordPresence.isActive
         // skip presence work in the background when discord is off, while keeping the foreground preview current
         if (!presenceActive && !appInForegroundFlow.value) return
-        val rawMetadata = player.currentMetadata
-        val state = player.playbackState
         if (rawMetadata == null || state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
             discordPresence.update(null)
             return
