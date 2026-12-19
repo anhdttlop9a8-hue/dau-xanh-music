@@ -38,21 +38,30 @@ const val ForceDarkTheme = false
 
 // hoisted base palettes keep color scheme reference stability across recompositions
 private val DarkBaseColorScheme = darkColorScheme(
-    primary = Color(0xFFE0E0E0),
-    onPrimary = Color.Black,
-    primaryContainer = Color(0xFF333333),
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFFB0B0B0),
-    onSecondary = Color.Black,
-    secondaryContainer = Color(0xFF2C2C2C),
+    primary = Color(0xFF36DA7C),
+    onPrimary = Color(0xFF07160E),
+    primaryContainer = Color(0xFF143824),
+    onPrimaryContainer = Color(0xFFD5FCE6),
+    secondary = Color(0xFFB0BDB6),
+    onSecondary = Color(0xFF0D1410),
+    secondaryContainer = Color(0xFF232B26),
     onSecondaryContainer = Color.White,
-    background = Color.Black,
+    background = Color(0xFF080C0A),
     onBackground = Color.White,
-    surface = Color.Black,
+    surface = Color(0xFF0C120F),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF1A1A1A),
-    onSurfaceVariant = Color.White,
-    surfaceTint = Color.Black,
+    surfaceVariant = Color(0xFF18201C),
+    onSurfaceVariant = Color(0xFFC2CEC8),
+    surfaceTint = Color(0xFF080C0A),
+    surfaceContainerLowest = Color(0xFF050806),
+    surfaceContainerLow = Color(0xFF0E1411),
+    surfaceContainer = Color(0xFF121916),
+    surfaceContainerHigh = Color(0xFF19221E),
+    surfaceContainerHighest = Color(0xFF222D28),
+    inverseSurface = Color(0xFFF1F5F3),
+    inverseOnSurface = Color(0xFF0F1612),
+    outline = Color(0xFF3B4A42),
+    outlineVariant = Color(0xFF26312B),
 )
 
 private val LightBaseColorScheme = lightColorScheme(
@@ -62,15 +71,24 @@ private val LightBaseColorScheme = lightColorScheme(
     onPrimaryContainer = Color(0xFF0A2417),
     secondary = Color(0xFF2E3D35),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE6ECE8),
+    secondaryContainer = Color(0xFFE4ECE7),
     onSecondaryContainer = Color(0xFF121A16),
-    background = Color(0xFFF4F6F5),
+    background = Color(0xFFF3F6F4),
     onBackground = Color(0xFF0F1612),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF0F1612),
-    surfaceVariant = Color(0xFFE9EEEC),
-    onSurfaceVariant = Color(0xFF42524A),
-    surfaceTint = Color(0xFFF4F6F5),
+    surfaceVariant = Color(0xFFE8EEEC),
+    onSurfaceVariant = Color(0xFF44544C),
+    surfaceTint = Color(0xFFF3F6F4),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7FAF8),
+    surfaceContainer = Color(0xFFF0F4F2),
+    surfaceContainerHigh = Color(0xFFE7EDE9),
+    surfaceContainerHighest = Color(0xFFDDE5E0),
+    inverseSurface = Color(0xFF121A16),
+    inverseOnSurface = Color(0xFFF3F6F4),
+    outline = Color(0xFFC2CEC8),
+    outlineVariant = Color(0xFFD8E2DC),
 )
 
 @Composable
@@ -79,6 +97,7 @@ fun MochyTheme(
     pureBlack: Boolean = false,
     content: @Composable () -> Unit,
 ) {
+    LookTheme.systemIsDark = darkTheme
     val baseColorScheme = if (darkTheme) DarkBaseColorScheme else LightBaseColorScheme
 
     val look = ActiveSkin.theme

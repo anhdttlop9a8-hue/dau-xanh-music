@@ -98,7 +98,7 @@ object LinkImporter {
             "music.apple.com" in text || "itunes.apple.com" in text || "apple.co/" in text -> LinkSource.APPLE_MUSIC
             "tidal.com" in text -> LinkSource.TIDAL
             "deezer" in text || "dzr.page.link" in text -> LinkSource.DEEZER
-            "soundcloud.com" in text -> LinkSource.SOUNDCLOUD
+            "soundcloud.com" in text || "on.soundcloud.com" in text -> LinkSource.SOUNDCLOUD
             "youtube.com" in text || "youtu.be" in text -> LinkSource.YOUTUBE
             else -> null
         }
@@ -128,8 +128,8 @@ object LinkImporter {
     private suspend fun resolveShortLink(url: String): String {
         val response = get(url)
         val finalUrl = response.call.request.url.toString()
-        val matchers = listOf(SPOTIFY_REGEX, APPLE_REGEX, TIDAL_REGEX, DEEZER_REGEX, YT_LIST_REGEX)
-        if (matchers.any { it.containsMatchIn(finalUrl) }) return finalUrl
+        val matchers = listOf(SPOTIFY_REGEX, APPLE_REGEX, TIDAL_REGEX, DEEZER_REGEX, YT_LIST_REGEX, SoundCloudLink.SET_REGEX, SoundCloudLink.LIKES_REGEX)
+        if (matchers.any { it.containsMatchIn(finalUrl) } || SoundCloudLink.looksLikeTrackUrl(finalUrl)) return finalUrl
         val body = runCatching { response.bodyAsText() }.getOrDefault("")
         SPOTIFY_REGEX.find(body)?.let { return "https://open.spotify.com/${it.groupValues[1].lowercase()}/${it.groupValues[2]}" }
         APPLE_REGEX.find(body)?.let {
@@ -138,6 +138,7 @@ object LinkImporter {
         }
         TIDAL_REGEX.find(body)?.let { return "https://tidal.com/browse/${it.groupValues[1].lowercase()}/${it.groupValues[2]}" }
         DEEZER_REGEX.find(body)?.let { return "https://www.deezer.com/${it.groupValues[1].lowercase()}/${it.groupValues[2]}" }
+        SoundCloudLink.SET_REGEX.find(body)?.let { return it.value.let { v -> if (v.startsWith("http")) v else "https://$v" } }
         metaContent(body, "og:url")?.let { return it }
         return finalUrl
     }

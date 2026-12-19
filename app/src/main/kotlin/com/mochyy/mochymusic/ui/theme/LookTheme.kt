@@ -13,10 +13,14 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.modules.skin.ActiveSkin
@@ -24,6 +28,9 @@ import com.mochyy.mochymusic.modules.skin.ThemeDetailLayout
 import kotlin.math.floor
 
 object LookTheme {
+    /** Updated by MochyTheme so non-composable color helpers adapt automatically to Light/Dark mode. */
+    var systemIsDark by mutableStateOf(true)
+
     /** taps flash and flicker out instead of mochy's soft highlight */
     val flickerPress: Boolean get() = ActiveSkin.theme?.flickerPress == true
 
@@ -106,10 +113,24 @@ object LookTheme {
     val border: BorderStroke? get() = line?.takeIf { outline > 0.dp }?.let { BorderStroke(outline, it) }
 
     /** [color] for a card's fill, or the theme's own surface while it draws cards as lines or suppresses grey */
-    fun cardFill(color: Color): Color = if (border != null || noGrey) surface ?: background ?: color else color
+    fun cardFill(color: Color): Color {
+        if (border != null || noGrey) return surface ?: background ?: color
+        if (!systemIsDark && color.alpha >= 0.85f && color.luminance() < 0.22f) {
+            return when {
+                color.luminance() < 0.008f -> Color(0xFFF3F6F4)
+                color.luminance() < 0.04f -> Color(0xFFFFFFFF)
+                else -> Color(0xFFE5ECE8)
+            }
+        }
+        return color
+    }
 
     /** image or box placeholder without grey when a look theme is active */
-    fun placeholderFill(fallback: Color): Color = if (noGrey) surface ?: background ?: Color.Black else fallback
+    fun placeholderFill(fallback: Color): Color {
+        if (noGrey) return surface ?: background ?: if (systemIsDark) Color.Black else Color(0xFFE5ECE8)
+        if (!systemIsDark && fallback.alpha >= 0.85f && fallback.luminance() < 0.15f) return Color(0xFFE5ECE8)
+        return fallback
+    }
 }
 
 // a pill or a button's fill, or just its outline in the theme's line colour when the theme draws things as lines

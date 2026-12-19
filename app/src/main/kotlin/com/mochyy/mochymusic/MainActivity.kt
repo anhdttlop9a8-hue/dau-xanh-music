@@ -1164,6 +1164,7 @@ class MainActivity : ComponentActivity() {
                                         // keep the detail-accent colour fade in its own scope and read it at draw time so transitions never recompose BottomSheetPlayer or the nav bar
                                         com.mochyy.mochymusic.ui.utils.OwnScope {
                                             val detailAccent = com.mochyy.mochymusic.ui.theme.LocalDetailAccentState.current
+                                            val scrimBaseColor = MaterialTheme.colorScheme.background
                                             Box(
                                                 modifier = Modifier
                                                     .align(Alignment.BottomCenter)
@@ -1181,7 +1182,7 @@ class MainActivity : ComponentActivity() {
                                                             )
                                                         )
                                                         onDrawBehind {
-                                                            val baseTint = com.mochyy.mochymusic.ui.theme.LookTheme.background ?: Color.Black
+                                                            val baseTint = com.mochyy.mochymusic.ui.theme.LookTheme.background ?: scrimBaseColor
                                                             drawRect(
                                                                 brush = mask,
                                                                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
@@ -1946,6 +1947,10 @@ class MainActivity : ComponentActivity() {
         WindowCompat.getInsetsController(window, window.decorView.rootView).apply {
             isAppearanceLightStatusBars = !isDark
             isAppearanceLightNavigationBars = !isDark
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
             window.statusBarColor = (if (isDark) Color.Transparent else Color.Black.copy(alpha = 0.2f)).toArgb()

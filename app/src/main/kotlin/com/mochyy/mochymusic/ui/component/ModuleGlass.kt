@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -105,7 +106,12 @@ internal fun ModuleChromeGlass(
     val blurPx = with(density) { glass.blurDp.dp.toPx() } * (if (low) 0.7f else 1f)
     // the shader may read this far past the bar, and the blur needs room past that so the edge isn't made up
     val margin = ceil(with(density) { glass.marginDp.dp.toPx() } + blurPx * 2f + 2f).toInt()
-    val chrome = (if (pureBlack) Color.Black else GlassChromeColor).toArgb()
+    val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
+    val chrome = when {
+        isLightTheme -> Color(0xFFF5F8F6)
+        pureBlack -> Color.Black
+        else -> GlassChromeColor
+    }.toArgb()
     var relPosition by remember(state) { mutableStateOf(Offset.Zero) }
     val ownCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val currentObscured by rememberUpdatedState(obscured)
@@ -174,7 +180,7 @@ internal fun ModuleChromeGlass(
             state.resetGeneration
             val node = state.renderNode
             if (node == null || !glassNodeHasContent(node)) {
-                drawRect(Color(chrome).copy(alpha = 0.78f))
+                drawRect(Color(chrome).copy(alpha = if (isLightTheme) 0.82f else 0.78f))
                 return@Canvas
             }
             translate(left = -relPosition.x, top = -relPosition.y) {

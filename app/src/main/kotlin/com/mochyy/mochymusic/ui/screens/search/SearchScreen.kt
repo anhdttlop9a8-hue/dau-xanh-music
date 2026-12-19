@@ -505,14 +505,15 @@ private fun MusicRecognitionDialog(
     onPlaySearch: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val emerald = Color(0xFF36DA7C)
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val emerald = palette.accent
     Dialog(onDismissRequest = onDismiss) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF121814))
+                .background(palette.elevatedCardBg)
                 .border(1.dp, emerald.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 22.dp, vertical = 24.dp),
         ) {
@@ -520,7 +521,7 @@ private fun MusicRecognitionDialog(
                 text = "Nhận diện bài hát",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = palette.titleText,
             )
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -554,7 +555,7 @@ private fun MusicRecognitionDialog(
                     Text(
                         text = "Đưa điện thoại lại gần loa hoặc nhạc đang phát",
                         fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = palette.mutedText,
                     )
                 }
                 RecognizeUiState.Matching, RecognizeUiState.Idle -> {
@@ -573,7 +574,7 @@ private fun MusicRecognitionDialog(
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
-                    Text("Đang đối chiếu dấu vân tay âm thanh...", fontSize = 14.sp, color = Color.White)
+                    Text("Đang đối chiếu dấu vân tay âm thanh...", fontSize = 14.sp, color = palette.titleText)
                 }
                 is RecognizeUiState.Matched -> {
                     val track = state.result
@@ -591,7 +592,7 @@ private fun MusicRecognitionDialog(
                         text = track.title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = palette.titleText,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -599,7 +600,7 @@ private fun MusicRecognitionDialog(
                     Text(
                         text = track.artist,
                         fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.72f),
+                        color = palette.mutedText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -610,11 +611,12 @@ private fun MusicRecognitionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = 0.12f))
+                                .background(palette.cardBg)
+                                .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
                                 .clickable(onClick = onDismiss)
                                 .padding(vertical = 12.dp),
                         ) {
-                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.titleText)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -625,7 +627,7 @@ private fun MusicRecognitionDialog(
                                 .clickable { onPlaySearch("${track.title} ${track.artist}") }
                                 .padding(vertical = 12.dp),
                         ) {
-                            Text("Tìm & Nghe", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0A140E))
+                            Text("Tìm & Nghe", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.onAccent)
                         }
                     }
                 }
@@ -633,7 +635,7 @@ private fun MusicRecognitionDialog(
                     Text(
                         text = state.message,
                         fontSize = 14.sp,
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = palette.bodyText,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -642,11 +644,12 @@ private fun MusicRecognitionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White.copy(alpha = 0.12f))
+                                .background(palette.cardBg)
+                                .border(1.dp, palette.hairline, RoundedCornerShape(14.dp))
                                 .clickable(onClick = onDismiss)
                                 .padding(vertical = 12.dp),
                         ) {
-                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                            Text("Đóng", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.titleText)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -657,7 +660,7 @@ private fun MusicRecognitionDialog(
                                 .clickable(onClick = onRetry)
                                 .padding(vertical = 12.dp),
                         ) {
-                            Text("Thử lại", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0A140E))
+                            Text("Thử lại", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = palette.onAccent)
                         }
                     }
                 }
@@ -1179,13 +1182,13 @@ private fun TopMatchSongPill(
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f)),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(R.drawable.play),
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(16.dp),
             )
         }

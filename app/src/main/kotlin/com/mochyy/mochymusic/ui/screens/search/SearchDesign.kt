@@ -117,16 +117,20 @@ val SearchTitleBlockHeight = 62.dp
 val SearchTopClearance = 18.dp
 
 object SearchColors {
-    val Field: Color get() = LookTheme.cardFill(Color(0xFF141416))
-    val FieldFocused: Color get() = LookTheme.cardFill(Color(0xFF1E1E21))
-    val Tile: Color get() = LookTheme.cardFill(Color(0xFF121214))
-    val TileHigh: Color get() = LookTheme.cardFill(Color(0xFF1C1C1F))
-    val Divider: Color get() = LookTheme.line ?: Color(0xFF232326)
-    val Primary: Color get() = LookTheme.ink ?: Color.White
-    val Secondary: Color get() = LookTheme.muted ?: Color(0xFF9A9AA0)
-    val Placeholder: Color get() = LookTheme.muted ?: Color(0xFF77777D)
+    val Field: Color get() = LookTheme.cardFill(if (LookTheme.systemIsDark) Color(0xFF141416) else Color(0xFFFFFFFF))
+    val FieldFocused: Color get() = LookTheme.cardFill(if (LookTheme.systemIsDark) Color(0xFF1E1E21) else Color(0xFFEAF0EC))
+    val Tile: Color get() = LookTheme.cardFill(if (LookTheme.systemIsDark) Color(0xFF121214) else Color(0xFFFFFFFF))
+    val TileHigh: Color get() = LookTheme.cardFill(if (LookTheme.systemIsDark) Color(0xFF1C1C1F) else Color(0xFFE7EDE9))
+    val Divider: Color get() = LookTheme.line ?: if (LookTheme.systemIsDark) Color(0xFF232326) else Color(0xFFD5E0DA)
+    val Primary: Color get() = LookTheme.ink ?: if (LookTheme.systemIsDark) Color.White else Color(0xFF0F1612)
+    val Secondary: Color get() = LookTheme.muted ?: if (LookTheme.systemIsDark) Color(0xFF9A9AA0) else Color(0xFF4F5F57)
+    val Placeholder: Color get() = LookTheme.muted ?: if (LookTheme.systemIsDark) Color(0xFF77777D) else Color(0xFF6B7B73)
 
-    fun page(pureBlack: Boolean): Color = LookTheme.background ?: Color.Black
+    fun page(pureBlack: Boolean): Color = LookTheme.background ?: when {
+        !LookTheme.systemIsDark -> Color(0xFFF3F6F4)
+        pureBlack -> Color.Black
+        else -> Color(0xFF080C0A)
+    }
 }
 
 val SearchCollapseEasing = CubicBezierEasing(0.57f, 0.53f, 0f, 1f)

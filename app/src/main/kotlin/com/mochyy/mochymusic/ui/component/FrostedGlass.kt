@@ -118,9 +118,9 @@ fun FrostedChromeGlass(
         ) {
             GlassPillBackground(
                 state = state,
-                blurRadius = { if (lowEnd) 24f else 40f },
-                tint = baseColor.copy(alpha = if (isLightTheme) 0.52f else 0.34f),
-                foundationColor = baseColor.copy(alpha = if (isLightTheme) 0.34f else 0.22f),
+                blurRadius = { if (lowEnd) 12f else 18f },
+                tint = baseColor.copy(alpha = if (isLightTheme) 0.28f else 0.16f),
+                foundationColor = baseColor.copy(alpha = if (isLightTheme) 0.14f else 0.08f),
                 accentWash = accentWash,
                 tileMode = android.graphics.Shader.TileMode.CLAMP,
                 bleed = true,

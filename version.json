@@ -1,10 +1,10 @@
 {
-  "tag": "v2.3.0",
-  "version": "2.3.0",
-  "title": "Dau xanh 2.3.0",
-  "publishedAt": "2026-12-19T07:00:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.3.0",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.3.0/dauxanh-2.3.0-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.3.0/dauxanh-2.3.0-universal.apk",
-  "body": "Đậu xanh Music v2.3.0: iOS 26/27 Liquid Glass thực thụ (sliding optical droplet pill + nền Sáng/Tối tự thích ứng theo máy), sửa đăng nhập Google PKCE, hiệu ứng Lyric & thanh bar trắng chill rõ nét, MiniPlayer tự nổi trên đầu bàn phím khi tìm kiếm, hệ thống Admin toàn diện (khóa user, cấp quyền, sửa thông báo, bảo trì/ép cập nhật)."
+  "tag": "v2.4.0",
+  "version": "2.4.0",
+  "title": "Dau xanh 2.4.0",
+  "publishedAt": "2026-12-19T07:05:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.4.0",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.4.0/dauxanh-2.4.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.4.0/dauxanh-2.4.0-universal.apk",
+  "body": "Đậu xanh Music v2.4.0: Đồng bộ Sáng/Tối toàn hệ thống (Theme M3 đầy đủ, Home, Search, Shazam, Settings, NavBar, system bars), nâng cấp Liquid Glass iOS 26 trong suốt thật (pre-blur 3-4.5dp khúc xạ Snell + tán sắc 5 bước sóng + phóng đại giọt nước), sửa triệt để nhập playlist SoundCloud (tách lô đệ quy 25->5->1 + hỗ trợ likes/track/on.soundcloud + bóc tên ca sĩ Việt Nam), nâng cấp hiệu ứng Lyric ánh sáng chảy (kể cả LRC dòng) & thanh bar ánh trăng 2 dải sáng + hạt sao."
 }

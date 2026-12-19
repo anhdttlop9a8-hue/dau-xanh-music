@@ -1295,7 +1295,7 @@ private fun ServiceTopResultCard(
             .fillMaxWidth()
             .padding(horizontal = SearchHorizontalPadding)
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.07f))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = RemoteFocus,
@@ -1310,14 +1310,14 @@ private fun ServiceTopResultCard(
             modifier = Modifier
                 .size(64.dp)
                 .clip(if (circle) CircleShape else RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
-                color = Color.White,
+                color = SearchColors.Primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1338,7 +1338,7 @@ private fun ServiceTopResultCard(
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = RemoteFocus,
@@ -1348,7 +1348,7 @@ private fun ServiceTopResultCard(
             Icon(
                 painter = painterResource(R.drawable.radio),
                 contentDescription = null,
-                tint = Color.White,
+                tint = SearchColors.Primary,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -1390,14 +1390,14 @@ private fun ServiceSearchTrackRow(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    color = if (busy) Color.White.copy(alpha = 0.55f) else Color.White,
+                    color = if (busy) SearchColors.Secondary else SearchColors.Primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1427,7 +1427,7 @@ private fun ServiceSearchTrackRow(
                     Icon(
                         painter = painterResource(R.drawable.radio),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.72f),
+                        tint = SearchColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1447,7 +1447,7 @@ private fun ServiceSearchTrackRow(
                     Icon(
                         painter = painterResource(R.drawable.link),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.72f),
+                        tint = SearchColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1487,14 +1487,14 @@ private fun ServiceSearchMetaRow(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(if (circle) CircleShape else RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
-                    color = Color.White,
+                    color = SearchColors.Primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1523,7 +1523,7 @@ private fun ServiceSearchMetaRow(
                     Icon(
                         painter = painterResource(R.drawable.radio),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.72f),
+                        tint = SearchColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1543,7 +1543,7 @@ private fun ServiceSearchMetaRow(
                     Icon(
                         painter = painterResource(R.drawable.link),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.72f),
+                        tint = SearchColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 }

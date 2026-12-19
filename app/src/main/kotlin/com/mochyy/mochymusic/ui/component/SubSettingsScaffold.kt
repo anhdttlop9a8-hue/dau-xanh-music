@@ -270,19 +270,20 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                     )
 
                     val progressive = rememberProgressiveBlur()
+                    val scrimColor = MaterialTheme.colorScheme.background
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .drawWithCache {
                                 val gradient = if (progressive) {
                                     Brush.verticalGradient(
-                                        0f to Color.Black.copy(alpha = 0.90f),
-                                        0.20f to Color.Black.copy(alpha = 0.50f),
-                                        0.45f to Color.Black.copy(alpha = 0.18f),
+                                        0f to scrimColor.copy(alpha = 0.92f),
+                                        0.20f to scrimColor.copy(alpha = 0.54f),
+                                        0.45f to scrimColor.copy(alpha = 0.20f),
                                         0.75f to Color.Transparent,
                                     )
                                 } else {
-                                    SolidColor(Color.Black.copy(alpha = FlatBarScrimAlpha))
+                                    SolidColor(scrimColor.copy(alpha = FlatBarScrimAlpha))
                                 }
                                 onDrawBehind { drawRect(brush = gradient) }
                             }
@@ -304,7 +305,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                     .padding(top = HeaderTopPadding)
                     .size(BackButtonSize)
                     .clip(CircleShape)
-                    .lookFill(Color(0xFF2C2C2E), CircleShape)
+                    .lookFill(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
                     .clickable {
                         haptics.play(HapticCue.TAP)
                         onBack()
@@ -314,7 +315,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                 Icon(
                     painter = painterResource(R.drawable.arrow_back_ios),
                     contentDescription = stringResource(R.string.back_content_desc),
-                    tint = LookTheme.ink ?: Color.White,
+                    tint = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -325,7 +326,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                     text = backLabel,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
+                    color = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     modifier = Modifier
                         .padding(top = HeaderTopPadding, start = BackButtonSize + 10.dp)
@@ -409,7 +410,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                         shape = CircleShape
                         clip = true
                     }
-                    .background(LookTheme.cardFill(Color(0xFF2C2C2E)))
+                    .background(LookTheme.cardFill(MaterialTheme.colorScheme.surfaceContainerHigh))
                     .then(LookTheme.border?.let { Modifier.border(it) } ?: Modifier)
             ) {
                 if (!iconTappable && !searchOverlayVisible) {
@@ -504,7 +505,7 @@ fun SubSettingsSearchBar(
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = com.mochyy.mochymusic.ui.theme.InterFontFamily,
                     fontSize = 16.sp,
-                    color = Color.White,
+                    color = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Normal
                 ),
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),

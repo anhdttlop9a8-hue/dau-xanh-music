@@ -90,7 +90,7 @@ private val LyricsWaitingDrop = 4.dp
 private val LyricsFontSize = 32.sp
 private val LyricsLineHeight = 40.sp
 
-private val BlurStageRadii = floatArrayOf(0f, 5f, 12f)
+private val BlurStageRadii = floatArrayOf(0f, 6.5f, 14f)
 
 private const val BlurQuantStepPx = 0.5f
 private val BlurEffectCache: Array<androidx.compose.ui.graphics.RenderEffect?> =
@@ -124,10 +124,10 @@ internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
 
 /** How big a line rests in [state]: clear, dreamy focus lift on the active line. */
 internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1.08f
-    LyricsLineState.UPCOMING -> 0.95f
-    LyricsLineState.PAST -> 0.91f
-    LyricsLineState.DEFAULT -> 0.93f
+    LyricsLineState.ACTIVE -> 1.10f
+    LyricsLineState.UPCOMING -> 0.94f
+    LyricsLineState.PAST -> 0.90f
+    LyricsLineState.DEFAULT -> 0.92f
 }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
@@ -302,9 +302,9 @@ fun LyricsGlowLine(
         textAlign = textAlign,
         shadow = if (state == LyricsLineState.ACTIVE && !lowEndDevice) {
             androidx.compose.ui.graphics.Shadow(
-                color = Color.White.copy(alpha = 0.38f),
+                color = Color.White.copy(alpha = 0.56f),
                 offset = Offset.Zero,
-                blurRadius = 18f,
+                blurRadius = 28f,
             )
         } else null,
     ).withLetterMotionFeatures(wordMotion)
@@ -335,7 +335,7 @@ fun LyricsGlowLine(
             .drawWithContent {
                 val glowStrength = waveAmplitudeState.value
                 if (glowStrength > 0.02f) {
-                    // Visible, dreamy chill aurora mist behind the active lyric line
+                    // Rich twin-tone dreamy aurora mist behind the active lyric line
                     val cx = size.width * when {
                         alignment == LyricsAlignment.CENTER -> 0.5f
                         onLeft -> 0.30f
@@ -343,16 +343,16 @@ fun LyricsGlowLine(
                     }
                     val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = (if (lowEndDevice) 0.11f else 0.16f) * glowStrength),
-                            accentColor.copy(alpha = (if (lowEndDevice) 0.14f else 0.22f) * glowStrength),
+                            Color.White.copy(alpha = (if (lowEndDevice) 0.14f else 0.24f) * glowStrength),
+                            accentColor.copy(alpha = (if (lowEndDevice) 0.18f else 0.30f) * glowStrength),
                             Color.Transparent,
                         ),
                         center = Offset(cx, size.height * 0.5f),
-                        radius = size.width.coerceAtLeast(size.height) * 0.72f,
+                        radius = size.width.coerceAtLeast(size.height) * 0.80f,
                     )
                     drawRoundRect(
                         brush = glowBrush,
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx(), 22.dp.toPx()),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(26.dp.toPx(), 26.dp.toPx()),
                     )
                 }
                 drawContent()
@@ -456,7 +456,36 @@ fun LyricsGlowLine(
                 rubyColor = readingColor,
             )
         } else if (leadText.isNotEmpty()) {
-            // inactive lines carry their readings too so the ruby doesn't pop in and out, it needs its own layout capture
+            // Line-synced songs (most Vietnamese LRC tracks) now receive a flowing pearl shimmer wave & soft aura when active
+            val activeShimmer = if (state == LyricsLineState.ACTIVE && !suppressEffectsProvider()) {
+                val shimmerClock = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                LaunchedEffect(entry.time, state) {
+                    val start = System.nanoTime() / 1_000_000L
+                    while (true) {
+                        withFrameMillis { shimmerClock.longValue = it - start }
+                    }
+                }
+                Modifier
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val phase = (shimmerClock.longValue % 2400L) / 2400f
+                        val bandW = (size.width * 0.42f).coerceAtLeast(60f)
+                        val cx = -bandW * 0.5f + (size.width + bandW) * phase
+                        drawRect(
+                            brush = Brush.linearGradient(
+                                0f to Color.Transparent,
+                                0.5f to lerpColor(accentColor, Color.White, 0.55f).copy(alpha = 0.62f),
+                                1f to Color.Transparent,
+                                start = Offset(cx - bandW * 0.5f, 0f),
+                                end = Offset(cx + bandW * 0.5f, size.height),
+                            ),
+                            blendMode = BlendMode.SrcAtop,
+                        )
+                    }
+            } else {
+                Modifier
+            }
             val plainLayout = remember(leadText) { arrayOfNulls<TextLayoutResult>(1) }
             BasicText(
                 // same characters as the lead text, with a line break wherever the bold line wraps
@@ -469,14 +498,16 @@ fun LyricsGlowLine(
                 overflow = TextOverflow.Clip,
                 onTextLayout = { plainLayout[0] = it },
                 // no karaoke head on an inactive line, so the readings stay as dim as the words above them
-                modifier = rememberRubyOverlay(
-                    layoutHolder = plainLayout,
-                    ruby = ruby,
-                    textLength = leadText.length,
-                    placement = rubyPlacement,
-                    dimColor = readingColor,
-                    litColor = readingColor,
-                    headProvider = { 0f },
+                modifier = activeShimmer.then(
+                    rememberRubyOverlay(
+                        layoutHolder = plainLayout,
+                        ruby = ruby,
+                        textLength = leadText.length,
+                        placement = rubyPlacement,
+                        dimColor = readingColor,
+                        litColor = readingColor,
+                        headProvider = { 0f },
+                    )
                 ),
             )
         }
@@ -803,12 +834,12 @@ private const val BloomCutoff = 0.01f
 /** Style 1 without AGSL (API < 33): a soft light behind a held word stands in for the bloom. */
 private const val FakeGlowAlpha = 0.16f
 
-private const val BloomRadiusPx = 2.6f
+private const val BloomRadiusPx = 6.0f
 
-private const val BloomStrength = 1.6f
+private const val BloomStrength = 2.35f
 
-private const val BloomLagChars = 1.6f
-private const val BloomSpanChars = 3.5f
+private const val BloomLagChars = 1.8f
+private const val BloomSpanChars = 4.6f
 
 // style 1 shader is bloom only, it adds a soft glow trailing the head, strongest on a held word, and runs only while there's glow to show
 private const val BloomAgsl = """

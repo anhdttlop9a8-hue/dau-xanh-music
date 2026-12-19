@@ -76,18 +76,33 @@ class TrackMatcher(
             }?.first?.let { return it }
         }
 
-        // Fallback query with album or raw unstripped title when localized/bracketed names prevented a match
+        // Fallback query with album, raw unstripped title, or title-only (critical for SoundCloud fan uploads)
         val altQuery = fallbackSearchQuery(track, query)
         val altSongs = if (altQuery != null) {
             search(altQuery, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
         } else emptyList()
         pick(track, altSongs, SONG_ACCEPT)?.let { return it }
 
+        val titleOnlySongs = if (source == ImportSource.SOUNDCLOUD || track.artist.isNotBlank()) {
+            val cleanOnly = cleanSoundCloudTitle(track.title)
+            if (cleanOnly.length >= 3 && !cleanOnly.equals(query, ignoreCase = true) && !cleanOnly.equals(altQuery, ignoreCase = true)) {
+                search(cleanOnly, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG).map { it to score(track, it) }
+            } else emptyList()
+        } else emptyList()
+        pick(track, titleOnlySongs, SONG_ACCEPT)?.let { return it }
+
         // some tracks only exist as uploads/videos on youtube
         val videos = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
         pick(track, videos, VIDEO_ACCEPT)?.let { return it }
+        if (source == ImportSource.SOUNDCLOUD) {
+            val cleanOnly = cleanSoundCloudTitle(track.title)
+            if (cleanOnly.length >= 3) {
+                val scVideos = search(cleanOnly, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
+                pick(track, scVideos, VIDEO_FALLBACK_ACCEPT)?.let { return it }
+            }
+        }
 
-        return pick(track, songs + altSongs, SONG_FALLBACK_ACCEPT)
+        return pick(track, songs + altSongs + titleOnlySongs, SONG_FALLBACK_ACCEPT)
     }
 
     private fun fallbackSearchQuery(track: ImportedTrack, primary: String): String? {
@@ -156,8 +171,13 @@ class TrackMatcher(
         } * VERSION_PENALTY
 
         if (titleScore < MIN_TITLE) return 0.0
-        // punish unrelated artists so homonymous songs don't pass on title and duration alone
-        val artistMismatchPenalty = if (targetArtists.isNotEmpty() && candidateArtists.isNotEmpty() && artistScore < 0.2) 0.45 else 0.0
+        // SoundCloud fan channels rarely carry the real artist in `user.username`, so don't nuke an exact-title match
+        val scRelaxedArtist = source == ImportSource.SOUNDCLOUD && titleScore >= 0.78 && durationScore >= 0.6
+        val artistMismatchPenalty = when {
+            scRelaxedArtist -> 0.05
+            targetArtists.isNotEmpty() && candidateArtists.isNotEmpty() && artistScore < 0.2 -> 0.45
+            else -> 0.0
+        }
         return titleScore * 0.5 + artistScore * 0.25 + durationScore * 0.25 +
             albumScore(track.album, candidate.album?.name) + uploadScore(candidate) - versionPenalty - artistMismatchPenalty
     }
@@ -196,6 +216,7 @@ class TrackMatcher(
     companion object {
         private const val SONG_ACCEPT = 0.62
         private const val VIDEO_ACCEPT = 0.7
+        private const val VIDEO_FALLBACK_ACCEPT = 0.58
         private const val SONG_FALLBACK_ACCEPT = 0.5
         private const val MIN_TITLE = 0.45
 
@@ -226,6 +247,14 @@ class TrackMatcher(
 
         fun splitArtists(artist: String): List<String> =
             artist.replace('\u00A0', ' ').split(ARTIST_SPLIT).map { it.trim() }.filter { it.isNotEmpty() }
+
+        private val SC_NOISE = Regex(
+            """\s*(\|.*|\b(hot\s*tik\s*tok|tiktok|full\s*audio|full\s*mv|official\s*mv|nhac\s*hay|nhac\s*chill|prod\.?\s*by\s*[^)\]]+|vietnam|music\s*video)\b)\s*""",
+            RegexOption.IGNORE_CASE,
+        )
+
+        private fun cleanSoundCloudTitle(title: String): String =
+            cleanTitleForSearch(title).replace(SC_NOISE, " ").replace(Regex("\\s+"), " ").trim().ifEmpty { cleanTitleForSearch(title) }
 
         private fun cleanTitleForSearch(title: String): String =
             title.replace(NOISE_IN_BRACKETS, " ").replace(DASH_SUFFIX, "").replace(FEAT_TAIL, "").replace(Regex("\\s+"), " ").trim()
