@@ -1,10 +1,10 @@
 {
-  "tag": "v2.5.0",
-  "version": "2.5.0",
-  "title": "Đậu xanh Music 2.5.0 — Pure Glass Final",
-  "publishedAt": "2026-12-19T16:00:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.0",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.0/dauxanh-2.5.0-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.0/dauxanh-2.5.0-universal.apk",
-  "body": "Đậu xanh Music v2.5.0 (Pure Glass Final): Sửa triệt để nhận diện nhạc Shazam (TLV + timestamp + Resampler + 2-pass probe), tự nhận diện Chip/RAM để tự tắt Liquid Glass chống giật trên máy yếu, nâng cấp Liquid Glass iOS 27 tán sắc cầu vồng 7 dải + cảm biến nghiêng Gyro, đồng bộ Sáng/Tối Pure Minimal toàn hệ thống (Home, Cài đặt, Tìm kiếm, Sub-settings), lọc sạch Bolero/Nhạc vàng/Karaoke, đồng bộ ảnh đại diện Google tự động, tìm kiếm đa nguồn có nhãn nguồn rõ ràng (Tất cả · Spotify · YouTube Music · SoundCloud · Zing MP3), nhập nhạc & đồng bộ trực tiếp Zing MP3 (#zingchart + playlist + phát 320/128kbps) & SoundCloud 2 tầng, nâng cấp Lyric quét mượt theo dòng + Thanh bar Pure Prism theo màu bìa, và 4 mẫu Card chia sẻ FB/IG sống động (Kính lỏng iOS · Đĩa Vinyl · Tạp chí · Polaroid)."
+  "tag": "v2.5.1",
+  "version": "2.5.1",
+  "title": "Đậu xanh Music 2.5.1 — Pure Glass Final (Hotfix)",
+  "publishedAt": "2026-12-19T16:40:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.1",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.1/dauxanh-2.5.1-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.1/dauxanh-2.5.1-universal.apk",
+  "body": "Đậu xanh Music v2.5.1 (Hotfix khẩn): Sửa triệt để lỗi văng ngay lúc mở app của bản 2.5.0 (do đọc icon SVG R.raw.* bằng painterResource ở thanh điều hướng), đồng thời bọc an toàn biên dịch shader AGSL. Giữ nguyên đầy đủ toàn bộ tính năng v2.5.0: Zing MP3 (nhập/đồng bộ #zingchart/tìm kiếm/phát 320kbps), SoundCloud 2 tầng, Shazam mới, Liquid Glass iOS 27 tự check Chip/RAM, Sáng/Tối Pure Minimal, lọc Bolero, Google Avatar, Lyric quét tiến trình, Pure Prism SeekBar và 4 mẫu Share Card FB/IG."
 }

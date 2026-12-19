@@ -46,7 +46,7 @@ internal object ModuleGlassShaderCache {
         val src = glass.shaderSource ?: return glass.shader
         val key = src to surface
         return synchronized(shaders) {
-            shaders[key] ?: createAgslShader(src).also {
+            shaders[key] ?: runCatching { createAgslShader(src) }.getOrNull()?.also {
                 if (shaders.size >= 12) shaders.clear()
                 shaders[key] = it
             }

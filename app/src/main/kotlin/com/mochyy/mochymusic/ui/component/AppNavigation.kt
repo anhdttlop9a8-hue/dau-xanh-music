@@ -306,9 +306,9 @@ internal fun RowScope.NavTab(
         label = "nav_tab_lit"
     )
 
-    // Static vector resources loaded synchronously via painterResource (zero Coil decode jank on tab switch)
-    val unlitIcon = androidx.compose.ui.res.painterResource(screen.iconIdInactive)
-    val litIcon = androidx.compose.ui.res.painterResource(screen.iconIdActive)
+    // Home/Search/Library icons are raw SVGs (R.raw.*) decoded by Coil SVG; Settings uses vector drawables.
+    val unlitIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdInactive)
+    val litIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdActive)
     val iconSize = if (screen == Screens.Home || screen == Screens.Search) 22.dp else 24.dp
 
     Box(
