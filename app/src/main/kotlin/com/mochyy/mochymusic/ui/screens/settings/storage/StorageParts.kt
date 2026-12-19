@@ -63,9 +63,9 @@ import kotlin.math.roundToInt
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
-internal val StorageCard = Color(0xFF1C1C1E)
-internal val StorageTrack = Color(0xFF3A3A3C)
-internal val StorageMuted = Color(0xFF8E8E93)
+internal val StorageCard: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+internal val StorageTrack: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF3A3A3C) else Color(0xFFDCE5DF)
+internal val StorageMuted: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
 internal val StorageDanger = Color(0xFFF07A70)
 
 internal val MochyGreen = Color(0xFF86EF7F)
@@ -82,7 +82,7 @@ private val SliderHeight = 32.dp
 internal fun storageText(
     size: Float,
     weight: FontWeight = FontWeight.Bold,
-    color: Color = Color.White,
+    color: Color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
     tracking: Float = -0.5f,
 ) = TextStyle(fontFamily = InterFontFamily, fontWeight = weight, fontSize = size.sp, letterSpacing = tracking.sp, color = color)
 
@@ -240,12 +240,13 @@ internal fun StepSlider(
                 // never thinner than a circle, so even "no cache" leaves a round end to grab
                 val fill = pillPx + fraction * (size.width - pillPx)
                 val gripX = fill - pillPx / 2f
+                val fillColor = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
                 drawRoundRect(StorageTrack, Offset(0f, top), Size(size.width, height), round)
-                drawRoundRect(Color.White, Offset(0f, top), Size(fill, height), round)
+                drawRoundRect(fillColor, Offset(0f, top), Size(fill, height), round)
                 // dots on the empty part only, so the stops read without cluttering the fill
                 for (i in steps.indices) {
                     val x = pillPx / 2f + i / last * (size.width - pillPx)
-                    if (x > gripX + pillPx * 0.5f) drawCircle(Color.White.copy(alpha = 0.35f), radius = 2.dp.toPx(), center = Offset(x, centerY))
+                    if (x > gripX + pillPx * 0.5f) drawCircle(fillColor.copy(alpha = 0.35f), radius = 2.dp.toPx(), center = Offset(x, centerY))
                 }
                 val gripWidth = 3.dp.toPx()
                 val gripHeight = height * 0.42f
@@ -285,7 +286,7 @@ internal fun StorageActionButton(
     ) {
         Text(
             label,
-            style = storageText(15f, FontWeight.SemiBold, if (danger) StorageDanger else Color.White, -0.4f),
+            style = storageText(15f, FontWeight.SemiBold, if (danger) StorageDanger else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, -0.4f),
             textAlign = TextAlign.Center,
         )
         if (detail != null) {

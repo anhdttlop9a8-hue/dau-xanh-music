@@ -131,6 +131,16 @@ object LookTheme {
         if (!systemIsDark && fallback.alpha >= 0.85f && fallback.luminance() < 0.15f) return Color(0xFFE5ECE8)
         return fallback
     }
+
+    /** Semantic reactive ink & surface helpers matching LightBaseColorScheme / DarkBaseColorScheme. */
+    val primaryInk: Color get() = ink ?: if (systemIsDark) Color(0xFFF6FAF8) else Color(0xFF0E1411)
+    val secondaryInk: Color get() = muted ?: if (systemIsDark) Color(0xFFAAB8B0) else Color(0xFF4B5C53)
+    val pageBackground: Color get() = background ?: if (systemIsDark) Color(0xFF070A09) else Color(0xFFF7F9F8)
+    val sheetBackground: Color get() = surface ?: if (systemIsDark) Color(0xFF0B100E) else Color(0xFFF7F9F8)
+    val cardSurface: Color get() = surface ?: if (systemIsDark) Color(0xFF131A16) else Color(0xFFFFFFFF)
+    val rowSurface: Color get() = surface ?: if (systemIsDark) Color(0xFF1A221E) else Color(0xFFEDF2EF)
+    val rowSelectedSurface: Color get() = surface ?: if (systemIsDark) Color(0xFF25322C) else Color(0xFFE2EBE6)
+    val dividerLine: Color get() = line ?: if (systemIsDark) Color(0xFF222D28) else Color(0xFFDFE7E2)
 }
 
 // a pill or a button's fill, or just its outline in the theme's line colour when the theme draws things as lines

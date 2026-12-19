@@ -239,10 +239,10 @@ private object MochyGreeting {
 /** Where the header is in its pull-down / scratch / recap life. */
 private enum class HeaderStage { Collapsed, Pulling, Expanding, Expanded, Scanning, Invalid, Story }
 
-private val PageCard = Color(0xFF131313)
-private val HeaderSurfaceDark = Color(0xFF0A0A0A)
-private val HeaderSurfaceDots = Color(0xFF161616)
-private val HeaderSurfaceText = Color(0xFF121212)
+private val PageCard: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+private val HeaderSurfaceDark: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF0A0A0A) else Color(0xFFEAF1EC)
+private val HeaderSurfaceDots: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF161616) else Color(0xFFD5E1DA)
+private val HeaderSurfaceText: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF121212) else Color(0xFFDCE7E0)
 private val CardDateShort: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd/yy")
 
 @Composable
@@ -481,12 +481,13 @@ fun ProfileScreen(navController: NavController) {
     val glassState = remember { GlassState() }
     val bottomBarInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
 
+    val pageBg = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground
     // the Mochy page, and over it the profile page when the card has been tapped
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = Modifier.fillMaxSize().background(pageBg)) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(pageBg)
                 .onGloballyPositioned { coords ->
                     val p = coords.positionOnScreen()
                     if (kotlin.math.abs(p.x - rootOnScreen.x) > 0.5f || kotlin.math.abs(p.y - rootOnScreen.y) > 0.5f) {
@@ -788,7 +789,7 @@ fun ProfileScreen(navController: NavController) {
                             Icon(
                                 painter = painterResource(R.drawable.expand_more),
                                 contentDescription = stringResource(R.string.profile_pull_down_cd),
-                                tint = Color.White.copy(alpha = 0.35f),
+                                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.4f),
                                 modifier = Modifier
                                     .size(30.dp)
                                     .graphicsLayer {
@@ -802,7 +803,7 @@ fun ProfileScreen(navController: NavController) {
                             if (recapWaiting) {
                                 Text(
                                     text = if (landscape) stringResource(R.string.recap_tap_hint) else stringResource(R.string.profile_swipe_down_hint),
-                                    style = MonoSmall.copy(color = Color.White.copy(alpha = 0.6f)),
+                                    style = MonoSmall.copy(color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk),
                                     maxLines = 1,
                                     modifier = Modifier.graphicsLayer {
                                         val w = hintWords.value
@@ -852,16 +853,16 @@ fun ProfileScreen(navController: NavController) {
 
                     },
                     content = {
-                    // ---- curved black sheet rising over the dot-grid header (or right pane in landscape) ----
+                    // ---- curved sheet rising over the dot-grid header (or right pane in landscape) ----
                     val sheetModifier = if (landscape) {
                         Modifier
                             .fillMaxWidth()
-                            .background(Color.Black)
+                            .background(pageBg)
                     } else {
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(topStart = SheetCornerDp, topEnd = SheetCornerDp))
-                            .background(Color.Black)
+                            .background(pageBg)
                     }
                     Column(
                         modifier = sheetModifier
@@ -982,7 +983,7 @@ fun ProfileScreen(navController: NavController) {
                     ProgressiveGlassBackground(
                         state = glassState,
                         maxBlurRadius = { 55f },
-                        foundationColor = Color.Black.copy(alpha = 0.55f),
+                        foundationColor = pageBg.copy(alpha = 0.55f),
                         direction = BlurDirection.BottomToTop,
                         steps = 3,
                         obscured = { obscured.value },
@@ -997,10 +998,10 @@ fun ProfileScreen(navController: NavController) {
                             .drawWithCache {
                                 val fade = if (progressiveBar) {
                                     Brush.verticalGradient(
-                                        listOf(Color.Black, Color.Black.copy(alpha = 0.85f), Color.Transparent),
+                                        listOf(pageBg, pageBg.copy(alpha = 0.85f), Color.Transparent),
                                     )
                                 } else {
-                                    androidx.compose.ui.graphics.SolidColor(Color.Black.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha))
+                                    androidx.compose.ui.graphics.SolidColor(pageBg.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha))
                                 }
                                 onDrawBehind {
                                     drawRect(brush = fade, alpha = collapseProgress.value)
@@ -1023,7 +1024,7 @@ fun ProfileScreen(navController: NavController) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = "Mochy",
-                        tint = Color.White,
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         modifier = Modifier
                             .size(width = 31.dp, height = 34.dp)
                             .graphicsLayer {
@@ -1174,9 +1175,9 @@ private val TopBarLogoTop = 32.dp
 private fun collapsedHeaderPx(top: Float, cardH: Float, density: Float): Float = top + CardTopDp * density + cardH + 58f * density
 
 private val PageTitleCache = com.mochyy.mochymusic.ui.theme.headingTextStyle(
-    TextStyle(fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.6).sp, color = Color.White),
+    TextStyle(fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.6).sp),
 )
-private val PageTitle: TextStyle get() = PageTitleCache.current()
+private val PageTitle: TextStyle get() = PageTitleCache.current().copy(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
 
 private val MonoSmall = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp)
 
@@ -1212,7 +1213,7 @@ private fun SectionHeading(text: String) {
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             letterSpacing = (-0.5).sp,
-            color = Color(0xFFD6D6D6),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
         ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1241,7 +1242,7 @@ private fun ActionTile(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = Color(0xFFD8D8D8),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
             modifier = Modifier.size(24.dp),
         )
         Text(
@@ -1251,7 +1252,7 @@ private fun ActionTile(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 letterSpacing = (-0.3).sp,
-                color = Color(0xFFEAEAEA),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1299,7 +1300,7 @@ private fun MascotBannerCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
                         letterSpacing = (-0.2).sp,
-                        color = Color(0xFF8E8E8E),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1314,7 +1315,7 @@ private fun MascotBannerCard(
                     fontSize = 22.sp,
                     lineHeight = 25.sp,
                     letterSpacing = (-0.6).sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1364,6 +1365,7 @@ private fun VersionCard(
     ) {
         val k = widthScale(maxWidth.value)
         val watermarkSizeSp = figureSp(186f * k)
+        val watermarkColor = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) 0.055f else 0.06f)
 
         Box(
             modifier = Modifier
@@ -1377,7 +1379,7 @@ private fun VersionCard(
                             fontWeight = FontWeight.Black,
                             fontSize = watermarkSizeSp,
                             letterSpacing = (-10f * k).sp,
-                            color = Color.White.copy(alpha = 0.055f),
+                            color = watermarkColor,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                         ),
                         softWrap = false,
@@ -1398,7 +1400,7 @@ private fun VersionCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = null,
-                        tint = Color(0xFFA0A0A0),
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                         modifier = Modifier.size(width = 16.dp, height = 17.5.dp),
                     )
                     Spacer(Modifier.width(8.dp))
@@ -1409,7 +1411,7 @@ private fun VersionCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             letterSpacing = (-0.2).sp,
-                            color = Color(0xFFA0A0A0),
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                         ),
                     )
                 }
@@ -1423,7 +1425,7 @@ private fun VersionCard(
                             fontSize = figureSp(44f * k),
                             lineHeight = figureSp(44f * k),
                             letterSpacing = (-1.9).sp,
-                            color = Color.White,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                         ),
                         maxLines = 1,
@@ -1438,7 +1440,7 @@ private fun VersionCard(
                             fontWeight = FontWeight.Normal,
                             fontSize = figureSp(12.5f * k),
                             letterSpacing = 0.4.sp,
-                            color = Color(0xFFB0B0B0),
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                         ),
                         maxLines = 1,
                         softWrap = false,
@@ -1468,8 +1470,9 @@ private fun VersionCard(
 
 @Composable
 private fun UpdatePill(onClick: () -> Unit) {
-    val pillBg = Color(0xFF1F4D2A)
-    val pillFg = Color(0xFF6EF087)
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
+    val pillBg = if (isDark) Color(0xFF1F4D2A) else Color(0xFFD6F5DC)
+    val pillFg = if (isDark) Color(0xFF6EF087) else Color(0xFF126B2C)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -1539,7 +1542,7 @@ private fun DeveloperCard(onClick: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 letterSpacing = (-0.4).sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1551,6 +1554,7 @@ private fun DeveloperCard(onClick: () -> Unit) {
 @Composable
 private fun SocialsTile(onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
+    val starTint = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF3A3522) else Color(0xFFF1E7C5)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1572,8 +1576,8 @@ private fun SocialsTile(onClick: () -> Unit) {
                     rotationDeg = 18f,
                 )
                 onDrawBehind {
-                    drawPath(topStar, color = Color(0xFF3A3522))
-                    drawPath(bottomStar, color = Color(0xFF3A3522))
+                    drawPath(topStar, color = starTint)
+                    drawPath(bottomStar, color = starTint)
                 }
             }
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
@@ -1587,7 +1591,7 @@ private fun SocialsTile(onClick: () -> Unit) {
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
                     letterSpacing = (-0.2).sp,
-                    color = Color(0xFF9A9A9A),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1601,7 +1605,7 @@ private fun SocialsTile(onClick: () -> Unit) {
                     fontSize = 24.sp,
                     lineHeight = 27.sp,
                     letterSpacing = (-0.6).sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1616,6 +1620,7 @@ private fun SupportTile(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val starTint = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF3A3522) else Color(0xFFF1E7C5)
     Box(
         modifier = modifier
             .height(112.dp)
@@ -1630,7 +1635,7 @@ private fun SupportTile(
                     rotationDeg = 12f,
                 )
                 onDrawBehind {
-                    drawPath(star, color = Color(0xFF3A3522))
+                    drawPath(star, color = starTint)
                 }
             }
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
@@ -1644,7 +1649,7 @@ private fun SupportTile(
                 fontSize = 16.sp,
                 lineHeight = 19.sp,
                 letterSpacing = (-0.3).sp,
-                color = Color(0xFFEAEAEA),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -1659,6 +1664,7 @@ private fun PlaygroundTile(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val triTint = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF282F37) else Color(0xFFDCE5EE)
     Box(
         modifier = modifier
             .height(112.dp)
@@ -1674,7 +1680,7 @@ private fun PlaygroundTile(
                     cornerRatio = 0.28f,
                 )
                 onDrawBehind {
-                    drawPath(tri, color = Color(0xFF282F37))
+                    drawPath(tri, color = triTint)
                 }
             }
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
@@ -1688,7 +1694,7 @@ private fun PlaygroundTile(
                 fontSize = 16.sp,
                 lineHeight = 19.sp,
                 letterSpacing = (-0.3).sp,
-                color = Color(0xFFEAEAEA),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             ),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

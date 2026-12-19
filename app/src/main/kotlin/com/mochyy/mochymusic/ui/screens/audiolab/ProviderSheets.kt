@@ -164,7 +164,7 @@ private fun ProviderQualitySheetBody(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
-            color = Color.White,
+            color = LabColors.Primary,
             textAlign = TextAlign.Center,
         )
         Text(
@@ -214,7 +214,7 @@ private fun ProviderQualitySheetBody(
                     Icon(
                         painter = painterResource(R.drawable.navigate_next),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.45f),
+                        tint = LabColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 },
@@ -277,7 +277,7 @@ internal fun PopupSheetState.showAddProviderSheet(
                             Icon(
                                 painter = painterResource(R.drawable.add),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.70f),
+                                tint = LabColors.Primary.copy(alpha = 0.7f),
                                 modifier = Modifier.size(18.dp),
                             )
                         },
@@ -297,7 +297,7 @@ internal fun PopupSheetState.showAddProviderSheet(
                     Icon(
                         painter = painterResource(R.drawable.navigate_next),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.45f),
+                        tint = LabColors.Secondary,
                         modifier = Modifier.size(18.dp),
                     )
                 },

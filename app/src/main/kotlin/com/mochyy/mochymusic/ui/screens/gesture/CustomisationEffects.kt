@@ -130,7 +130,7 @@ internal fun BlurSection(modifier: Modifier = Modifier) {
                         .background(LabColors.Row)
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                 ) {
-                    Text(stringResource(R.string.appearance_blur_quality), style = PillTextStyle, color = Color.White)
+                    Text(stringResource(R.string.appearance_blur_quality), style = PillTextStyle, color = LabColors.Primary)
                     Spacer(Modifier.height(7.dp))
                     MiniSegmented(
                         options = listOf(stringResource(R.string.appearance_low), stringResource(R.string.appearance_high)),
@@ -176,7 +176,7 @@ internal fun ElementBlurSection(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.customise_element_blur_desc),
             style = CaptionStyle,
-            color = Color.White.copy(alpha = 0.5f),
+            color = LabColors.Secondary,
         )
     }
 }
@@ -201,7 +201,7 @@ internal fun AnimationSection(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(if (speed == 1f) R.string.customise_animation_follows else R.string.customise_animation_on_top),
                 style = CaptionStyle,
-                color = Color.White.copy(alpha = 0.5f),
+                color = LabColors.Secondary,
             )
         }
         Spacer(Modifier.height(11.dp))
@@ -310,7 +310,7 @@ internal fun TopBarSection(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(R.string.customise_top_bar_desc),
                 style = CaptionStyle,
-                color = Color.White.copy(alpha = 0.5f),
+                color = LabColors.Secondary,
             )
         }
     }
@@ -331,7 +331,7 @@ internal fun BottomBarSection(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.customise_bottom_bar_desc),
             style = CaptionStyle,
-            color = Color.White.copy(alpha = 0.5f),
+            color = LabColors.Secondary,
         )
     }
 }
@@ -403,7 +403,7 @@ private fun PillSwitchRow(title: String, checked: Boolean, onCheckedChange: (Boo
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
     ) {
-        Text(title, style = PillTextStyle, color = Color.White, modifier = Modifier.weight(1f))
+        Text(title, style = PillTextStyle, color = LabColors.Primary, modifier = Modifier.weight(1f))
         Box(Modifier.size(width = 38.dp, height = 24.dp), contentAlignment = Alignment.Center) {
             AppSwitch(
                 checked = checked,
@@ -438,12 +438,12 @@ private fun MiniSegmented(options: List<String>, selectedIndex: Int, onSelect: (
                 .fillMaxHeight()
                 .graphicsLayer { translationX = slide.value * size.width }
                 .clip(MiniSegmentThumbShape)
-                .background(Color.White),
+                .background(LabColors.Primary),
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, label ->
                 val color by animateColorAsState(
-                    if (index == selectedIndex) Color.Black else Color.White,
+                    if (index == selectedIndex) LabColors.Stage else LabColors.Primary,
                     tween(160),
                     label = "miniSegmentText",
                 )

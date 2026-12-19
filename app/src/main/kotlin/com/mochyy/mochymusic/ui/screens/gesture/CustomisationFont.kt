@@ -77,8 +77,8 @@ import kotlinx.coroutines.launch
 internal const val FontHighlightKey = "Font"
 
 private const val SpecimenStepMs = 1800L
-private val ChevronFill = Color.White.copy(alpha = 0.08f)
-private val SecondaryInk = Color.White.copy(alpha = 0.55f)
+private val ChevronFill: Color get() = LabColors.Row
+private val SecondaryInk: Color get() = LabColors.Secondary
 
 private data class SpecimenLook(
     val family: FontFamily,
@@ -205,7 +205,7 @@ internal fun FontSection(state: FontSectionState) {
             Text(
                 text = stringResource(R.string.customise_font_open_customizer),
                 style = CardLabelStyle.copy(fontSize = 16.sp, lineHeight = 20.sp),
-                color = Color.White,
+                color = LabColors.Primary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -229,7 +229,7 @@ internal fun FontSection(state: FontSectionState) {
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.8f),
+                tint = LabColors.Primary.copy(alpha = 0.8f),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -286,7 +286,7 @@ private fun AnimatedFontSpecimen(customFamily: FontFamily?) {
                     fontSize = 52.sp,
                     lineHeight = 56.sp,
                     letterSpacing = (-0.04).em,
-                    color = Color.White,
+                    color = LabColors.Primary,
                 ),
                 maxLines = 1,
                 softWrap = false,

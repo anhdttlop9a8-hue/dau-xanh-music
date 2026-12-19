@@ -81,19 +81,20 @@ import com.mochyy.mochymusic.ui.component.LocalMochyHaptics
 import com.mochyy.mochymusic.ui.screens.settings.appmanager.StackIconView
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-private val BoardSurface = Color(0xFF111113)
-private val BoardDot = Color.White.copy(alpha = 0.065f)
-private val ProviderCardSurface = Color(0xFF1D1D20)
-private val ProviderCardLifted = Color(0xFF27272B)
-private val StepCircleBg = Color(0xFF28282C)
-private val DeleteTrayBg = Color(0xFF3E181B)
-private val DeleteIconTint = Color(0xFFFF6961)
-internal val MutedText = Color.White.copy(alpha = 0.54f)
+private val BoardSurface: Color get() = if (LookTheme.systemIsDark) Color(0xFF111113) else Color(0xFFEAF1EC)
+private val BoardDot: Color get() = if (LookTheme.systemIsDark) Color.White.copy(alpha = 0.065f) else Color.Black.copy(alpha = 0.075f)
+private val ProviderCardSurface: Color get() = if (LookTheme.systemIsDark) Color(0xFF1D1D20) else Color(0xFFFFFFFF)
+private val ProviderCardLifted: Color get() = if (LookTheme.systemIsDark) Color(0xFF27272B) else Color(0xFFF0F5F2)
+private val StepCircleBg: Color get() = if (LookTheme.systemIsDark) Color(0xFF28282C) else Color(0xFFD6E0DA)
+private val DeleteTrayBg: Color get() = if (LookTheme.systemIsDark) Color(0xFF3E181B) else Color(0xFFFDE8E8)
+private val DeleteIconTint: Color get() = if (LookTheme.systemIsDark) Color(0xFFFF6961) else Color(0xFFD93025)
+internal val MutedText: Color get() = LookTheme.secondaryInk
 
 @Composable
 internal fun ProviderOrderBoard(
@@ -189,6 +190,7 @@ internal fun ProviderOrderBoard(
             }
         } else {
             val totalHeight = (slotHeight * items.size - stepGap).coerceAtLeast(badgeRowHeight + cardHeight)
+            val lineColor = if (LookTheme.systemIsDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.14f)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -197,7 +199,7 @@ internal fun ProviderOrderBoard(
                         // the line that strings the numbers together, behind the cards
                         val lineEnd = (items.size - 1) * slotPx + badgeRowPx + 10.dp.toPx()
                         drawLine(
-                            color = Color.White.copy(alpha = 0.14f),
+                            color = lineColor,
                             start = Offset(badgeCenterX, badgeRadiusPx),
                             end = Offset(badgeCenterX, lineEnd.coerceAtMost(size.height)),
                             strokeWidth = 1.8.dp.toPx(),
@@ -229,7 +231,7 @@ internal fun ProviderOrderBoard(
                                 fontFamily = InterFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
-                                color = Color.White,
+                                color = LookTheme.primaryInk,
                             )
                         }
                     }
@@ -427,7 +429,7 @@ private fun SwipeableProviderCard(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp,
-                    color = Color.White,
+                    color = LookTheme.primaryInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -452,7 +454,7 @@ private fun SwipeableProviderCard(
                 Icon(
                     painter = painterResource(R.drawable.settings),
                     contentDescription = stringResource(R.string.aq_module_settings, row.name),
-                    tint = Color.White.copy(alpha = 0.68f),
+                    tint = LookTheme.secondaryInk,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -464,7 +466,7 @@ private fun SwipeableProviderCard(
 private fun FormatChip(label: String) {
     Box(
         modifier = Modifier
-            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(5.dp))
+            .border(1.dp, LookTheme.primaryInk.copy(alpha = 0.22f), RoundedCornerShape(5.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     ) {
         Text(
@@ -473,7 +475,7 @@ private fun FormatChip(label: String) {
             fontWeight = FontWeight.SemiBold,
             fontSize = 9.sp,
             letterSpacing = 0.4.sp,
-            color = Color.White.copy(alpha = 0.64f),
+            color = LookTheme.secondaryInk,
             maxLines = 1,
         )
     }
@@ -533,16 +535,21 @@ internal fun formatTags(id: String, slot: Slot, picked: String?, pickedLabel: St
 }
 
 // the board's dots: one small tile repeated by a shader, so dragging a card never draws hundreds of circles again
-private fun Modifier.boardDots(): Modifier = drawWithCache {
-    val step = 18.dp.toPx().roundToInt().coerceAtLeast(6)
-    val bitmap = android.graphics.Bitmap.createBitmap(step, step, android.graphics.Bitmap.Config.ARGB_8888)
-    android.graphics.Canvas(bitmap).drawCircle(
-        step / 2f, step / 2f, 1.4.dp.toPx(),
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = BoardDot.toArgb() },
-    )
-    val brush = ShaderBrush(android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT))
-    onDrawBehind {
-        drawRect(BoardSurface)
-        drawRect(brush)
+@Composable
+private fun Modifier.boardDots(): Modifier {
+    val surface = BoardSurface
+    val dot = BoardDot
+    return drawWithCache {
+        val step = 18.dp.toPx().roundToInt().coerceAtLeast(6)
+        val bitmap = android.graphics.Bitmap.createBitmap(step, step, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(bitmap).drawCircle(
+            step / 2f, step / 2f, 1.4.dp.toPx(),
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = dot.toArgb() },
+        )
+        val brush = ShaderBrush(android.graphics.BitmapShader(bitmap, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT))
+        onDrawBehind {
+            drawRect(surface)
+            drawRect(brush)
+        }
     }
 }

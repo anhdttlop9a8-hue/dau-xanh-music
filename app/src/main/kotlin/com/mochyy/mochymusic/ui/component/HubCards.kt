@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
-val HubCardColor = Color(0xFF222225)
+val HubCardColor: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF161C19) else Color(0xFFFFFFFF)
 
 @Composable
 fun Modifier.hubCard(interaction: MutableInteractionSource, corner: Dp, onClick: () -> Unit, color: Color = HubCardColor): Modifier = this

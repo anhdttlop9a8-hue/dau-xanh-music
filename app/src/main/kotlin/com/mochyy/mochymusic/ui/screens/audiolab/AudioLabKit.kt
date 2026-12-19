@@ -98,16 +98,16 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
 
 object LabColors {
-    val Card: Color get() = LookTheme.cardFill(Color(0xFF1C1C1E))
-    val Stage: Color get() = LookTheme.background ?: Color(0xFF0E0E10)
-    val StageLine: Color get() = LookTheme.line ?: Color(0xFF2E2E32)
-    val Row: Color get() = LookTheme.cardFill(Color(0xFF26262A))
-    val RowSelected: Color get() = LookTheme.cardFill(Color(0xFF34343A))
-    val Chip: Color get() = LookTheme.cardFill(Color(0xFF232327))
-    val Primary: Color get() = LookTheme.ink ?: Color.White
-    val Secondary: Color get() = LookTheme.muted ?: Color(0xFF9A9AA0)
-    val Faint: Color get() = LookTheme.muted ?: Color(0xFF5C5C63)
-    val Ink: Color get() = LookTheme.muted ?: Color(0xFF8A8A92)
+    val Card: Color get() = LookTheme.cardSurface
+    val Stage: Color get() = LookTheme.background ?: if (LookTheme.systemIsDark) Color(0xFF0E0E10) else Color(0xFFEBF2EE)
+    val StageLine: Color get() = LookTheme.dividerLine
+    val Row: Color get() = LookTheme.rowSurface
+    val RowSelected: Color get() = LookTheme.rowSelectedSurface
+    val Chip: Color get() = LookTheme.rowSurface
+    val Primary: Color get() = LookTheme.primaryInk
+    val Secondary: Color get() = LookTheme.secondaryInk
+    val Faint: Color get() = LookTheme.muted ?: if (LookTheme.systemIsDark) Color(0xFF5C5C63) else Color(0xFF8B9992)
+    val Ink: Color get() = LookTheme.secondaryInk
 
     /** the equalizer's node colours, soft enough to sit on mochy's greys and apart enough to tell */
     val Nodes = listOf(
@@ -150,7 +150,7 @@ fun LabStage(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(18.dp))
-            .background(LabColors.Stage)
+            .background(if (LookTheme.systemIsDark) LabColors.Stage else Color(0xFF0E1311))
             .border(1.dp, LabColors.StageLine, RoundedCornerShape(18.dp))
             .damageBoundary(),
     ) {
@@ -206,7 +206,7 @@ fun LabToggleRow(
             .clip(RoundedCornerShape(16.dp))
             .drawBehind {
                 if (highlightAlpha > 0.01f) {
-                    drawRect(color = Color.White.copy(alpha = 0.16f * highlightAlpha))
+                    drawRect(color = LabColors.Primary.copy(alpha = 0.16f * highlightAlpha))
                 }
             }
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
@@ -214,7 +214,7 @@ fun LabToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingDot) {
-            val dot = animateColorAsState(if (checked) Color.White else Color(0xFFD9D9DE), tween(200), label = "dot")
+            val dot = animateColorAsState(if (checked) LabColors.Primary else LabColors.Faint, tween(200), label = "dot")
             Box(
                 Modifier
                     .size(20.dp)
@@ -343,13 +343,13 @@ fun LabTextAction(text: String, iconRes: Int? = null, enabled: Boolean = true, b
             val turn = if (busy) rememberInfiniteTransition(label = "busy")
                 .animateFloat(0f, 360f, infiniteRepeatable(tween(800, easing = LinearEasing)), label = "turn") else null
             Icon(
-                painterResource(iconRes), null, tint = if (enabled) Color.White else LabColors.Faint,
+                painterResource(iconRes), null, tint = if (enabled) LabColors.Primary else LabColors.Faint,
                 modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = turn?.value ?: 0f },
             )
             Spacer(Modifier.width(6.dp))
         }
         Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-            color = if (enabled) Color.White else LabColors.Faint)
+            color = if (enabled) LabColors.Primary else LabColors.Faint)
     }
 }
 
@@ -382,8 +382,8 @@ fun LabChips(
 
 @Composable
 private fun LabChipPill(chip: LabChip, selected: Boolean, onSelect: (String) -> Unit, onLongPress: ((String) -> Unit)?) {
-    val bg by animateColorAsState(if (selected) Color.White else LabColors.Chip, tween(180), label = "chipBg")
-    val fg by animateColorAsState(if (selected) Color.Black else Color.White, tween(180), label = "chipFg")
+    val bg by animateColorAsState(if (selected) LabColors.Primary else LabColors.Chip, tween(180), label = "chipBg")
+    val fg by animateColorAsState(if (selected) LookTheme.pageBackground else LabColors.Primary, tween(180), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
@@ -442,11 +442,11 @@ fun LabSegmented(
                 .width(segment)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(height / 2))
-                .background(Color.White)
+                .background(LabColors.Primary)
         )
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             options.forEachIndexed { index, label ->
-                val color by animateColorAsState(if (index == selectedIndex) Color.Black else Color.White, tween(160), label = "segText")
+                val color by animateColorAsState(if (index == selectedIndex) LookTheme.pageBackground else LabColors.Primary, tween(160), label = "segText")
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -638,7 +638,7 @@ fun LabSelect(
             Icon(
                 painter = painterResource(com.mochyy.mochymusic.R.drawable.expand_more),
                 contentDescription = contentDescription,
-                tint = if (open) Color.White else LabColors.Secondary,
+                tint = if (open) LabColors.Primary else LabColors.Secondary,
                 modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = chevron },
             )
         }
@@ -695,8 +695,8 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
             modifier = Modifier.weight(1f),
         )
         if (picked) {
-            Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                Icon(painterResource(com.mochyy.mochymusic.R.drawable.check), contentDescription = null, tint = Color.Black, modifier = Modifier.size(14.dp))
+            Box(Modifier.size(20.dp).clip(CircleShape).background(LabColors.Primary), contentAlignment = Alignment.Center) {
+                Icon(painterResource(com.mochyy.mochymusic.R.drawable.check), contentDescription = null, tint = LookTheme.pageBackground, modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -705,6 +705,6 @@ private fun LabSelectRow(label: String, picked: Boolean, onClick: () -> Unit) {
 private const val LabSelectUnrollMs = 240
 private val LabSelectRowHeight = 44.dp
 private val LabSelectShape by squarable { RoundedCornerShape(16.dp) }
-private val LabSelectColor = Color(0xFF141416)
-private val LabSelectEdge = Color(0xFF2A2A2F)
-private val LabSelectEdgeOpen = Color(0xFF3C3C42)
+private val LabSelectColor: Color get() = LookTheme.cardSurface
+private val LabSelectEdge: Color get() = LookTheme.dividerLine
+private val LabSelectEdgeOpen: Color get() = if (LookTheme.systemIsDark) Color(0xFF3C4742) else Color(0xFFB5C7BC)

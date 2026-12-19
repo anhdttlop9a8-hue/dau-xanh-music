@@ -1,10 +1,10 @@
 {
-  "tag": "v2.5.1",
-  "version": "2.5.1",
-  "title": "Đậu xanh Music 2.5.1 — Pure Glass Final (Hotfix)",
-  "publishedAt": "2026-12-19T16:40:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.1",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.1/dauxanh-2.5.1-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.1/dauxanh-2.5.1-universal.apk",
-  "body": "Đậu xanh Music v2.5.1 (Hotfix khẩn): Sửa triệt để lỗi văng ngay lúc mở app của bản 2.5.0 (do đọc icon SVG R.raw.* bằng painterResource ở thanh điều hướng), đồng thời bọc an toàn biên dịch shader AGSL. Giữ nguyên đầy đủ toàn bộ tính năng v2.5.0: Zing MP3 (nhập/đồng bộ #zingchart/tìm kiếm/phát 320kbps), SoundCloud 2 tầng, Shazam mới, Liquid Glass iOS 27 tự check Chip/RAM, Sáng/Tối Pure Minimal, lọc Bolero, Google Avatar, Lyric quét tiến trình, Pure Prism SeekBar và 4 mẫu Share Card FB/IG."
+  "tag": "v2.5.2",
+  "version": "2.5.2",
+  "title": "Đậu xanh Music 2.5.2 — Đồng bộ Sáng/Tối toàn app",
+  "publishedAt": "2026-12-19T17:15:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.2",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.2/dauxanh-2.5.2-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.2/dauxanh-2.5.2-universal.apk",
+  "body": "Đậu xanh Music v2.5.2: Rà soát và sửa triệt để lỗi giao diện Sáng/Tối lẫn lộn (chữ trắng trên nền trắng, chữ đen trên nền đen) trên toàn bộ app: Menu 3 chấm trình phát, các trang con Cài đặt (Phát nhạc, Tùy biến, Dung lượng, Chất lượng âm thanh, Thứ tự nguồn phát), Phòng thí nghiệm âm thanh (Audio Lab / Audio FX / Audio Pass / 8D), Tab Hồ sơ (Mochy), chip lọc Thư viện và sheet Chọn nguồn nhập nhạc. Quy tắc nhất quán: nền sáng → chữ/icon đậm, nền tối → chữ/icon trắng."
 }

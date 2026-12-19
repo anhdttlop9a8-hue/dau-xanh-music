@@ -282,7 +282,7 @@ private fun NavGraphBuilder.settingsGridComposable(
                         sourceCornerRadius = com.mochyy.mochymusic.ui.screens.settings.SettingsGridCardCornerRadius,
                         requireSource = true,
                     )
-                    .background(if (customBg) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black),
+                    .background(if (customBg) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.material3.MaterialTheme.colorScheme.background),
             ) {
                 content(entry)
             }

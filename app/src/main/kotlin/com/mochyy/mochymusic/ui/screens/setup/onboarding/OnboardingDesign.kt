@@ -57,17 +57,17 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 internal object Onb {
-    val Page = Color(0xFF1C1C1C)
-    val Card = Color(0xFF2C2C2C)
-    val CardPressed = Color(0xFF353535)
-    val Field = Color(0xFF2C2C2C)
-    val Title = Color.White
-    val Subtitle = Color(0xFFBDBDBD)
-    val Muted = Color(0xFF8C8C8C)
-    val Faint = Color(0xFF6A6A6A)
-    val ButtonPrimary = Color(0xFF5E5E5E)
-    val ButtonSecondary = Color(0xFF353535)
-    val Badge = Color(0xFFD9D9D9)
+    val Page: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.sheetBackground
+    val Card: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF1E2421) else Color(0xFFFFFFFF)
+    val CardPressed: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF28312C) else Color(0xFFE9F0EC)
+    val Field: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF1E2421) else Color(0xFFEDF2EF)
+    val Title: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+    val Subtitle: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
+    val Muted: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
+    val Faint: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF6A756F) else Color(0xFF7B8B82)
+    val ButtonPrimary: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF38DE80) else Color(0xFF129954)
+    val ButtonSecondary: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF28312C) else Color(0xFFE4ECE7)
+    val Badge: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFFD9D9D9) else Color(0xFF1C2721)
 
     /** wider than this and pages stop growing, centred, so a tablet doesn't get 1000dp lines */
     val MaxContentWidth = 560.dp

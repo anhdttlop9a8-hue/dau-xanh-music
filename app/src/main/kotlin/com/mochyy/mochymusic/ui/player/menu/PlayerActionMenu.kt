@@ -200,13 +200,13 @@ fun PlayerActionMenu(
                         modifier = Modifier
                             .size(52.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.08f)),
+                            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)),
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = trackInfo.title,
-                            color = Color.White,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -220,7 +220,7 @@ fun PlayerActionMenu(
                                     stringResource(R.string.ps_menu_by_artist, artist)
                                 }
                             },
-                            color = Color(0xFFB3B3B3),
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -752,11 +752,11 @@ internal fun MenuRow(
             )
             .padding(horizontal = 14.dp, vertical = 14.dp)
     ) {
-        SheetIcon(icon, tint = Color.White.copy(alpha = contentAlpha))
+        SheetIcon(icon, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = contentAlpha))
         Spacer(modifier = Modifier.width(14.dp))
         Text(
             text = title,
-            color = Color.White.copy(alpha = contentAlpha),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = contentAlpha),
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
@@ -877,7 +877,7 @@ private fun DeviceVolumeRow() {
             Spacer(modifier = Modifier.width(14.dp))
             Text(
                 text = android.os.Build.MODEL ?: stringResource(R.string.ps_device_this_device),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -894,7 +894,7 @@ private fun DeviceVolumeRow() {
             Icon(
                 painter = painterResource(R.drawable.volume_down),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 modifier = Modifier.size(16.dp),
             )
             LineSlider(
@@ -914,7 +914,7 @@ private fun DeviceVolumeRow() {
             Icon(
                 painter = painterResource(R.drawable.volume_up),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 modifier = Modifier.size(16.dp),
             )
         }

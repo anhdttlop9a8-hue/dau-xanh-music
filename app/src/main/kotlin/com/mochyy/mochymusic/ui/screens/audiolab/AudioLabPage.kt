@@ -73,8 +73,8 @@ import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 
 /** the backdrop behind the sheet, and the sheet itself */
-private val PageBackdrop = Color(0xFF141416)
-private val SheetColor = Color.Black
+private val PageBackdrop: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF111513) else Color(0xFFECF2EE)
+private val SheetColor: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground
 private val SheetCorner = 40.dp
 private val SheetShape by squarable { RoundedCornerShape(topStart = SheetCorner, topEnd = SheetCorner) }
 
@@ -115,7 +115,7 @@ fun AudioLabPage(
     SubcomposeLayout(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(SheetColor),
     ) { constraints ->
         val maxWidth = constraints.maxWidth.toDp()
         val viewport = constraints.maxHeight.toDp()
@@ -233,13 +233,12 @@ fun LabSheetTitle(text: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         letterSpacing = (-0.02).em,
-        color = Color(0xFF8E8E93),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
         modifier = modifier.padding(start = 4.dp, top = 6.dp, bottom = 12.dp),
     )
 }
 
 private val LabGroupShape = RoundedCornerShape(30.dp)
-private val TopScrimBrush = Brush.verticalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.85f), Color.Transparent))
 
 /** the rounded group a section's rows sit in */
 @Composable
@@ -248,7 +247,7 @@ fun LabGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
         modifier = modifier
             .fillMaxWidth()
             .clip(LabGroupShape)
-            .background(Color(0xFF1A1A1C))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface)
             .padding(12.dp),
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         content = content,
@@ -278,7 +277,7 @@ private fun LabHeader(
             fontSize = title.firstSize * keep,
             lineHeight = title.firstSize * keep * 0.95f,
             letterSpacing = (-0.035).em,
-            color = if (title.firstDim) Color(0xFF8A8A8E) else Color.White,
+            color = if (title.firstDim) com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             maxLines = 1,
             overflow = TextOverflow.Clip,
             softWrap = false,
@@ -293,7 +292,7 @@ private fun LabHeader(
                     fontSize = title.secondSize * keep,
                     lineHeight = title.secondSize * keep * 0.92f,
                     letterSpacing = (-0.04).em,
-                    color = if (title.secondDim) Color(0xFF8A8A8E) else Color.White,
+                    color = if (title.secondDim) com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                     softWrap = false,
@@ -312,7 +311,7 @@ private fun LabHeader(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp,
                 letterSpacing = 0.06.em,
-                color = Color(0xFF8A8A8E),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 maxLines = 2,
                 modifier = Modifier.widthIn(max = 220.dp),
             )
@@ -326,8 +325,8 @@ private fun LabBadge(text: String) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color(0xFF2C2C2E))
-            .border(1.5.dp, Color(0xFFFFF59D), RoundedCornerShape(50))
+            .background(if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF2C2C2E) else Color(0xFFFFF8E1))
+            .border(1.5.dp, if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFFFFF59D) else Color(0xFFF5C400), RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 3.dp),
     ) {
         Text(
@@ -336,7 +335,7 @@ private fun LabBadge(text: String) {
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             letterSpacing = 0.08.em,
-            color = Color(0xFFFFD866),
+            color = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFFFFD866) else Color(0xFF8A6500),
             maxLines = 1,
         )
     }
@@ -345,6 +344,8 @@ private fun LabBadge(text: String) {
 /** keeps what scrolls up under the status bar and the back button readable */
 @Composable
 private fun TopScrim(scroll: ScrollState, headerHeight: Int, statusTop: Dp) {
+    val bg = SheetColor
+    val scrim = remember(bg) { Brush.verticalGradient(listOf(bg, bg.copy(alpha = 0.85f), Color.Transparent)) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -354,39 +355,45 @@ private fun TopScrim(scroll: ScrollState, headerHeight: Int, statusTop: Dp) {
                 val reach = headerHeight - (statusTop + 64.dp).toPx()
                 alpha = ((scroll.value - reach) / 48.dp.toPx()).coerceIn(0f, 1f)
             }
-            .background(TopScrimBrush),
+            .background(scrim),
     )
 }
 
-// the round grey back button, shared with the customize page
+// the round back button, shared with the customize page
 @Composable
 internal fun LabBackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
     Box(
         modifier = modifier
             .size(BackSize)
             .clip(CircleShape)
-            .background(Color(0xFF5E5E62))
+            .background(if (isDark) Color(0xFF333B37) else Color(0xFFDCE6E0))
             .clickable(onClick = onBack),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.arrow_back_ios),
             contentDescription = stringResource(R.string.lab_back),
-            tint = Color.White,
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             modifier = Modifier.size(15.dp),
         )
     }
 }
 
 /** the faint dot grid of the backdrop: one dot drawn into a tile once and repeated by the gpu, drawing every dot was thousands of circles per paint */
-private fun Modifier.dotGrid(): Modifier = drawWithCache {
-    val step = 12.dp.toPx().roundToInt().coerceAtLeast(2)
-    val tile = ImageBitmap(step, step)
-    val paint = Paint().apply {
-        color = Color.White.copy(alpha = 0.06f)
-        isAntiAlias = true
+@Composable
+private fun Modifier.dotGrid(): Modifier {
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
+    val dotColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.07f)
+    return drawWithCache {
+        val step = 12.dp.toPx().roundToInt().coerceAtLeast(2)
+        val tile = ImageBitmap(step, step)
+        val paint = Paint().apply {
+            color = dotColor
+            isAntiAlias = true
+        }
+        androidx.compose.ui.graphics.Canvas(tile).drawCircle(Offset(step / 2f, step / 2f), 0.9.dp.toPx(), paint)
+        val brush = ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))
+        onDrawBehind { drawRect(brush) }
     }
-    androidx.compose.ui.graphics.Canvas(tile).drawCircle(Offset(step / 2f, step / 2f), 0.9.dp.toPx(), paint)
-    val brush = ShaderBrush(ImageShader(tile, TileMode.Repeated, TileMode.Repeated))
-    onDrawBehind { drawRect(brush) }
 }
