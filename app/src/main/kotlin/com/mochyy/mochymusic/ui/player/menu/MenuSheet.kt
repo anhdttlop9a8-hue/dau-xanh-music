@@ -62,6 +62,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.mochyy.mochymusic.ui.component.drawLiquidGlassOptics
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.ui.component.RemoteFocus
@@ -560,7 +561,7 @@ fun MenuSheetSurface(
                     if (sheetLiquidOn) {
                         Modifier.drawWithContent {
                             drawContent()
-                            com.mochyy.mochymusic.ui.component.drawLiquidGlassOptics(
+                            drawLiquidGlassOptics(
                                 cornerRadius = with(density) { (customCorner ?: if (floating) FloatingCorner else 30.dp).toPx() },
                                 refractStrength = sheetRefract,
                                 dispersionStrength = sheetDisp,
