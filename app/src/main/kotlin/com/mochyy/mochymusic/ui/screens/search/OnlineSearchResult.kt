@@ -1674,20 +1674,13 @@ private fun ServiceSearchMetaRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        TrackSourceBadge(label = sourceLabel, accent = sourceColor)
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = SearchColors.Secondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = SearchColors.Secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             if (onRadio != null) {

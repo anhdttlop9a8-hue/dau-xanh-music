@@ -590,19 +590,7 @@ fun CommunityScreen(navController: NavController) {
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        if (cur.avatarUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = cur.avatarUrl,
-                                contentDescription = cur.username,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text("Chế độ Bảo trì toàn app", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.titleText)
                                             Text("Chặn người dùng thường vào app (Admin vẫn vào được)", fontSize = 11.sp, color = palette.mutedText)
                                         }
@@ -661,19 +649,7 @@ fun CommunityScreen(navController: NavController) {
                                             .border(1.dp, palette.warning.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                                             .padding(12.dp),
                                     ) {
-                                        if (cur.avatarUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = cur.avatarUrl,
-                                contentDescription = cur.username,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "${rep.title.ifBlank { rep.songId }} — ${rep.artist}",
                                                 fontSize = 13.sp,

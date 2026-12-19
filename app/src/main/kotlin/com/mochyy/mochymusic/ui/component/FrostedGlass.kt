@@ -207,6 +207,21 @@ fun FrostedChromeGlass(
 
 /** the look's glass while the bars draw it, so a bar can leave out the hairline, shadow or pill the glass draws itself; null while they keep mochy's frost */
 @Composable
+fun rememberIsLiquidGlassMode(): Boolean {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val autoLiquidCapable = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.supportsLiquidGlass(context) }
+    val (visualModeRaw) = rememberPreference(
+        com.mochyy.mochymusic.constants.VisualEffectModeKey,
+        defaultValue = "",
+    )
+    return when (visualModeRaw) {
+        com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name -> true
+        com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> false
+        else -> autoLiquidCapable
+    }
+}
+
+@Composable
 internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.ActiveGlass? {
     val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     if (blurOff || LookTheme.noBlur) return null
