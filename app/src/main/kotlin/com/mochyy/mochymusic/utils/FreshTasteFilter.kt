@@ -82,6 +82,7 @@ object FreshTasteFilter {
     }
 
     fun isUnwantedText(title: String, subtitle: String = ""): Boolean {
+        com.mochyy.mochymusic.rust.RustCoreBridge.isUnwantedText(title, subtitle)?.let { return it }
         val text = " ${fold(title)} ${fold(subtitle)} "
         if (BLOCKED_KEYWORDS.any { kw -> kw in text }) return true
         if (BLOCKED_ARTISTS.any { a -> " $a " in text }) return true

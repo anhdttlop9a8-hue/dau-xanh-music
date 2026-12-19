@@ -85,7 +85,8 @@ object ZingMp3Link {
             )
             if (!id.isNullOrBlank()) sigParams["id"] = id
             val hashInput = sigParams.entries.joinToString("") { "${it.key}=${it.value}" }
-            val sig = hmacSha512Hex(SECRET_KEY, path + sha256Hex(hashInput))
+            val sig = com.mochyy.mochymusic.rust.RustCoreBridge.signZingPath(path, ctime, id)
+                ?: hmacSha512Hex(SECRET_KEY, path + sha256Hex(hashInput))
 
             val allParams = LinkedHashMap<String, String>()
             allParams.putAll(extraParams)

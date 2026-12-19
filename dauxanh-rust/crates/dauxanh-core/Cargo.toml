@@ -1,0 +1,17 @@
+[package]
+name = "dauxanh-core"
+version = "2.7.0"
+edition = "2021"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "brotli"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+regex = "1"
+urlencoding = "2"
+once_cell = "1"
+unicode-normalization = "0.1"

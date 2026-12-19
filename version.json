@@ -1,10 +1,13 @@
 {
-  "tag": "v2.6.0",
-  "version": "2.6.0",
-  "title": "Đậu xanh Music 2.6.0 — Khung Động VIP, Sóng Nhạc Live & Lyric Story Pro",
-  "publishedAt": "2026-12-19T18:00:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.6.0",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.6.0/dauxanh-2.6.0-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.6.0/dauxanh-2.6.0-universal.apk",
-  "body": "Đậu xanh Music v2.6.0: (1) Trình chỉnh sửa Hồ sơ + 10 khung động Avatar từ Cơ bản đến VIP Tối Thượng (Vương miện VIP, Hắc Long Tinh Vân, Hoàng Kim Thần Thoại, Xoáy Plasma, Anh Đào, Cực Quang 7 Sắc, Thái Dương, Cyber Neon, Quỹ Đạo Bạc Hà, Lục Bảo), đồng bộ trực tiếp lên Cộng đồng & Thẻ Hồ sơ. (2) Hiệu ứng Sóng Nhạc Live 24 dải FFT + dải lụa phát sáng theo màu bìa ngay trên trình phát. (3) Nghe nhạc SoundCloud (sc:) & Zing MP3 tự động gợi ý bài tiếp theo và hỗ trợ Đài phát liên tục. (4) Sửa triệt để lỗi không xuất được Lyric Card Share lên IG/FB (cấp quyền URI + ClipData + mặc định 1080p@30fps + tự lưu thư viện + fallback an toàn), mở rộng thời lượng tới 60s cho lyric chạy liên tục nhiều câu thay vì đứng ở 2 câu, và thêm 6 hiệu ứng lyric chạy đa dạng (Karaoke Trôi, Apple Trượt, Nhảy Nhịp, Bùng Nổ Neon, Máy Đánh Chữ, Sóng Điện Ảnh)."
+  "tag": "v2.7.0",
+  "version": "2.7.0",
+  "title": "Đậu xanh Music 2.7.0 — Multi-Platform Rust Suite (3 bản Android + Windows .exe + Web)",
+  "publishedAt": "2026-12-19T18:30:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.7.0",
+  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-rust.apk",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-universal.apk",
+  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-windows-x64.exe",
+  "webUrl": "https://anhdttlop9a8-hue.github.io/dau-xanh-music/",
+  "body": "Đậu xanh Music v2.7.0 — Multi-Platform Rust Suite: (1) Android 3 bản riêng biệt: bản Rust (dauxanh-2.7.0-rust.apk nhúng lõi native Rust libdauxanh_core.so JNI + giữ nguyên 100% tính năng/hiệu ứng Liquid Glass iOS 27, 10 Khung Động VIP, Sóng Nhạc Live, Shazam, Lyric Story 60s), bản ARM64 và bản Universal. (2) App Windows .exe viết 100% bằng Rust (dauxanh-2.7.0-windows-x64.exe — lõi Axum + dauxanh-core + WebView2, 1 file duy nhất, chung Supabase với Android). (3) Trang Web miễn phí live tại https://anhdttlop9a8-hue.github.io/dau-xanh-music/ với đầy đủ Sáng/Tối, Liquid Glass, Sóng nhạc 24 cột, TikTok Punch, 10 Khung Động VIP, Lyric Story Studio 60s & Cộng đồng/Admin."
 }

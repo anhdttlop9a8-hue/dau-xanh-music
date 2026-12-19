@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version name (e.g. 1.0.3)'
+        description: 'Version name (e.g. 2.7.0)'
         required: true
       publish_release:
         description: 'Create public GitHub Release'
@@ -23,13 +23,13 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.abi }}
+    name: Build Android ${{ matrix.variant }}
     runs-on: ubuntu-latest
     if: github.repository == 'anhdttlop9a8-hue/dau-xanh-music'
     strategy:
       fail-fast: false
       matrix:
-        abi: [arm64, universal]
+        variant: [rust, arm64, universal]
     env:
       EXPECTED_CERT_SHA256: 9fc8339802f221977cd8eab95d1907dd857d3df39ff807c7fd083763506f1140
       TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.event.inputs.version) }}
@@ -49,6 +49,24 @@ jobs:
             caches/build-cache-1
             caches/transforms-4
 
+      - name: Build native Rust engine (libdauxanh_core.so) for Android rust APK
+        if: matrix.variant == 'rust'
+        run: |
+          rustup target add aarch64-linux-android
+          NDK_DIR=$(ls -d "$ANDROID_HOME"/ndk/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$NDK_DIR" ]; then
+            yes | "$ANDROID_HOME"/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.2.12479018"
+            NDK_DIR="$ANDROID_HOME/ndk/27.2.12479018"
+          fi
+          TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
+          export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          cargo build --release --manifest-path dauxanh-rust/Cargo.toml -p dauxanh-android-ffi --target aarch64-linux-android
+          mkdir -p app/src/main/jniLibs/arm64-v8a
+          cp dauxanh-rust/target/aarch64-linux-android/release/libdauxanh_core.so app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so
+          ls -lh app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so
+
       - name: Decode release keystore
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -60,7 +78,7 @@ jobs:
           mkdir -p app/keystore
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > app/keystore/release.keystore
 
-      - name: Build ${{ matrix.abi }} release APK
+      - name: Build ${{ matrix.variant }} release APK
         env:
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -70,10 +88,10 @@ jobs:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
           chmod +x gradlew
-          if [ "${{ matrix.abi }}" = "arm64" ]; then
-            TASK=":app:assembleArm64FossRelease"
-          else
+          if [ "${{ matrix.variant }}" = "universal" ]; then
             TASK=":app:assembleUniversalFossRelease"
+          else
+            TASK=":app:assembleArm64FossRelease"
           fi
           ./gradlew "$TASK" \
             --no-configuration-cache \
@@ -86,9 +104,13 @@ jobs:
         run: |
           VER="${TAG_NAME#v}"
           mkdir -p out
-          APK=$(find app/build/outputs/apk -name "app-${{ matrix.abi }}-foss-release.apk" | head -n 1)
+          if [ "${{ matrix.variant }}" = "universal" ]; then
+            APK=$(find app/build/outputs/apk -name "app-universal-foss-release.apk" | head -n 1)
+          else
+            APK=$(find app/build/outputs/apk -name "app-arm64-foss-release.apk" | head -n 1)
+          fi
           if [ -z "$APK" ]; then
-            echo "::error::No ${{ matrix.abi }} APK produced"
+            echo "::error::No ${{ matrix.variant }} APK produced"
             exit 1
           fi
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner
@@ -97,13 +119,13 @@ jobs:
             echo "::error::Signature mismatch: got $DIGEST, expected $EXPECTED_CERT_SHA256"
             exit 1
           fi
-          cp "$APK" "out/dauxanh-${VER}-${{ matrix.abi }}.apk"
+          cp "$APK" "out/dauxanh-${VER}-${{ matrix.variant }}.apk"
           ls -lh out/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dauxanh-${{ matrix.abi }}
+          name: dauxanh-${{ matrix.variant }}
           path: out/*.apk
           retention-days: 14
 
@@ -111,9 +133,34 @@ jobs:
         if: always()
         run: rm -f app/keystore/release.keystore
 
+  build-windows:
+    name: Build Windows Rust .exe
+    runs-on: windows-latest
+    if: github.repository == 'anhdttlop9a8-hue/dau-xanh-music'
+    env:
+      TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.event.inputs.version) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build dauxanh-desktop release .exe
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path dauxanh-rust/Cargo.toml -p dauxanh-desktop
+          $ver = $env:TAG_NAME.TrimStart('v')
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item dauxanh-rust/target/release/dauxanh-desktop.exe "out/dauxanh-${ver}-windows-x64.exe"
+          Get-ChildItem out
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dauxanh-windows-x64
+          path: out/*.exe
+          retention-days: 14
+
   release:
     name: Publish GitHub Release
-    needs: [build]
+    needs: [build, build-windows]
     if: github.ref_type == 'tag' || inputs.publish_release == true
     runs-on: ubuntu-latest
     env:
@@ -121,7 +168,7 @@ jobs:
       TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.event.inputs.version) }}
       NOTES: ${{ github.event.inputs.notes || '' }}
     steps:
-      - name: Download built APKs
+      - name: Download built artifacts
         uses: actions/download-artifact@v4
         with:
           pattern: dauxanh-*
@@ -134,13 +181,13 @@ jobs:
           ls -lh dist/
           BODY="$NOTES"
           if [ -z "$BODY" ]; then
-            BODY="$(printf '## Đậu xanh %s (Big Update)\n\n- **Trang chủ mới:** đưa Nhạc đang Hot / Thịnh hành & Bài mới phát hành từ nghệ sĩ nổi tiếng lên đầu trang cho cả người chưa đăng nhập lẫn đã đăng nhập.\n- **Dịch lời thông minh:** nút Dịch VI / Phiên âm / Thẻ Story ngay mặt tiền, tự động dịch nhạc ngoại sang Tiếng Việt (ẩn dịch ở bài tiếng Việt), tắt Phiên âm mặc định cho gọn.\n- **Âm thanh TikTok Punch & Vibe 1 chạm:** thêm chế độ mastering giống TikTok (vocal nét, bass chắc, nén chống rè), Slowed + Reverb, Sped Up, Nghe đêm, Loa ngoài ngay trong menu trình phát.\n- **Crossmix Apple Music & Widget mới:** chuyển bài gối đầu mượt hơn mặc định và làm mới Widget Đậu xanh.\n- **Nhận diện nhạc (Shazam):** bấm biểu tượng sóng âm ngay thanh Tìm kiếm.\n- **Thanh lời nổi tiện lợi:** mở rộng vùng kéo xóa và thêm nút X 1 chạm.\n- **Cộng đồng & Admin:** xem mọi người đang nghe gì, thống kê top bài hot, tổng thời gian nghe và bảng điều khiển Admin gửi thông báo hàng loạt.\n' "$VER")"
+            BODY="$(printf '## Đậu xanh Music %s — Multi-Platform Rust Suite\n\n- **Android Rust APK (`dauxanh-%s-rust.apk`):** Nhúng lõi native Rust (`libdauxanh_core.so`) + đầy đủ 100%% giao diện, hiệu ứng Liquid Glass iOS 27, 10 Khung Động VIP, Sóng Nhạc Live, Shazam, Lyric Story 60s.\n- **Android ARM64 (`dauxanh-%s-arm64.apk`) & Universal (`dauxanh-%s-universal.apk`):** Giữ nguyên 2 bản gốc.\n- **Windows `.exe` (`dauxanh-%s-windows-x64.exe`):** Ứng dụng Desktop viết 100%% bằng Rust (lõi Axum + WebView2), chạy 1 file duy nhất, chung dữ liệu Supabase với Android.\n- **Web App miễn phí:** https://anhdttlop9a8-hue.github.io/dau-xanh-music/\n' "$VER" "$VER" "$VER" "$VER" "$VER")"
           fi
           if gh release view "$TAG_NAME" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$TAG_NAME" dist/*.apk --clobber -R "$GITHUB_REPOSITORY"
+            gh release upload "$TAG_NAME" dist/* --clobber -R "$GITHUB_REPOSITORY"
           else
-            gh release create "$TAG_NAME" dist/*.apk \
-              --title "Dau xanh $VER" \
+            gh release create "$TAG_NAME" dist/* \
+              --title "Đậu xanh Music $VER — Rust Android + Windows .exe + Web" \
               --notes "$BODY" \
               -R "$GITHUB_REPOSITORY"
           fi

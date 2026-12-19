@@ -1,0 +1,16 @@
+[package]
+name = "dauxanh-desktop"
+version = "2.7.0"
+edition = "2021"
+
+[dependencies]
+dauxanh-core = { path = "../dauxanh-core" }
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["stream", "rustls-tls"] }
+futures-util = "0.3"
+tao = "0.30"
+wry = "0.47"
+urlencoding = "2"

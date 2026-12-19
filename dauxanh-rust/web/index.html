@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="auto" data-glass="on">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Đậu xanh Music — Rust Edition v2.7.0</title>
+  <meta name="theme-color" content="#070a09" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230b1410'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%231db954'/%3E%3Cpath d='M22 36v-8m6 12V24m6 14V20m6 14v-6' stroke='%2306120c' stroke-width='3.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
+</head>
+<body>
+  <div id="ambient-bg" class="ambient-bg"></div>
+
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) / Bottom Dock (Mobile) -->
+    <aside class="nav-rail glass-surface">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 64 64" width="32" height="32"><rect width="64" height="64" rx="18" fill="#1db954"/><path d="M21 37v-10m7 14V22m7 17V18m7 15v-7" stroke="#06120c" stroke-width="4.2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Đậu xanh Music</div>
+          <div class="brand-sub" id="engine-badge">Rust Core v2.7.0</div>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="nav-links">
+        <button class="nav-btn active" data-view="home"><span class="nav-ico">🏠</span><span>Trang chủ</span></button>
+        <button class="nav-btn" data-view="search"><span class="nav-ico">🔍</span><span>Tìm kiếm</span></button>
+        <button class="nav-btn" data-view="library"><span class="nav-ico">📚</span><span>Thư viện</span></button>
+        <button class="nav-btn" data-view="community"><span class="nav-ico">🌐</span><span>Cộng đồng</span></button>
+        <button class="nav-btn" data-view="profile"><span class="nav-ico">✨</span><span>Hồ sơ &amp; VIP</span></button>
+      </nav>
+
+      <div class="nav-footer">
+        <button class="mini-chip" id="btn-theme-toggle" title="Đổi Sáng/Tối">🌗 Sáng / Tối</button>
+        <button class="mini-chip active" id="btn-glass-toggle" title="Kính lỏng iOS 27">🫧 Liquid Glass</button>
+        <button class="mini-chip active" id="btn-tiktok-toggle" title="Âm thanh chuẩn TikTok Punch">⚡ TikTok Punch</button>
+      </div>
+    </aside>
+
+    <!-- Main Scroll Content -->
+    <main class="main-stage">
+      <!-- Floating Admin Announcement Banner -->
+      <div id="announcement-banner" class="announcement-banner hidden glass-surface">
+        <div class="ann-dot"></div>
+        <div class="ann-content">
+          <div class="ann-title" id="ann-title">Thông báo Admin</div>
+          <div class="ann-msg" id="ann-msg"></div>
+        </div>
+        <button class="icon-btn" id="ann-close" title="Đóng">✕</button>
+      </div>
+
+      <!-- VIEW: HOME -->
+      <section class="view active" id="view-home">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title" id="home-greeting">Chào buổi tối</h1>
+            <p class="page-sub">Nhạc đang Hot · Bài mới phát hành · Đã lọc sạch Bolero/Karaoke</p>
+          </div>
+          <div class="header-actions">
+            <button class="pill-btn accent" id="btn-sync-zingchart">⚡ Đồng bộ #zingchart</button>
+            <button class="pill-btn" id="btn-open-auth-top">👤 Đăng nhập</button>
+          </div>
+        </div>
+
+        <div class="mood-row" id="mood-row">
+          <button class="mood-chip" data-q="V-Pop hit mới nhất 2026">🔥 V-Pop Hot</button>
+          <button class="mood-chip" data-q="Nhạc Chill Lofi Việt">🌙 Chill Đêm</button>
+          <button class="mood-chip" data-q="Rap Việt thịnh hành">🎤 Rap Việt</button>
+          <button class="mood-chip" data-q="US UK trending pop 2026">🌍 US-UK</button>
+          <button class="mood-chip" data-q="K-Pop new release 2026">💜 K-Pop</button>
+          <button class="mood-chip" data-q="Remix TikTok sôi động">🎧 TikTok Remix</button>
+        </div>
+
+        <div class="section-head">
+          <h2>#zingchart Realtime</h2>
+          <button class="text-btn" id="btn-play-all-chart">Phát tất cả</button>
+        </div>
+        <div class="track-grid" id="home-chart-grid"></div>
+
+        <div class="section-head">
+          <h2>Mới phát hành</h2>
+          <button class="text-btn" id="btn-refresh-home">Làm mới</button>
+        </div>
+        <div class="track-grid" id="home-new-grid"></div>
+      </section>
+
+      <!-- VIEW: SEARCH -->
+      <section class="view" id="view-search">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title">Tìm kiếm đa nguồn</h1>
+            <p class="page-sub">Zing MP3 · SoundCloud · YouTube Music — có nhãn nguồn phân biệt rõ</p>
+          </div>
+        </div>
+
+        <form class="search-bar glass-surface" id="search-form">
+          <input type="text" id="search-input" placeholder="Nhập tên bài hát, ca sĩ hoặc dán link Zing MP3 / SoundCloud..." autocomplete="off" />
+          <button type="submit" class="pill-btn accent">Tìm kiếm</button>
+        </form>
+
+        <div class="source-tabs" id="search-source-tabs">
+          <button class="src-chip active" data-src="all">Tất cả</button>
+          <button class="src-chip" data-src="zing">Zing MP3</button>
+          <button class="src-chip" data-src="soundcloud">SoundCloud</button>
+          <button class="src-chip" data-src="youtube">YouTube Music</button>
+        </div>
+
+        <div id="search-status" class="muted-note"></div>
+        <div class="track-list" id="search-results"></div>
+      </section>
+
+      <!-- VIEW: LIBRARY -->
+      <section class="view" id="view-library">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title">Thư viện cá nhân</h1>
+            <p class="page-sub">Bài yêu thích · Playlist đã nhập từ Zing MP3 &amp; SoundCloud</p>
+          </div>
+        </div>
+
+        <div class="import-box glass-surface">
+          <div class="import-title">Nhập Playlist / Bài hát từ Link (Zing MP3 &amp; SoundCloud)</div>
+          <div class="import-row">
+            <input type="text" id="import-url-input" placeholder="Dán link zingmp3.vn/... hoặc soundcloud.com/..." />
+            <button class="pill-btn accent" id="btn-import-link">Nhập ngay</button>
+          </div>
+          <div id="import-status" class="muted-note"></div>
+        </div>
+
+        <div class="section-head">
+          <h2>Playlist đã nhập (<span id="pl-count">0</span>)</h2>
+        </div>
+        <div class="playlist-grid" id="library-playlists"></div>
+
+        <div class="section-head">
+          <h2>Bài hát yêu thích (<span id="fav-count">0</span>)</h2>
+        </div>
+        <div class="track-list" id="library-favorites"></div>
+      </section>
+
+      <!-- VIEW: COMMUNITY & ADMIN -->
+      <section class="view" id="view-community">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title">Cộng đồng Đậu xanh</h1>
+            <p class="page-sub" id="comm-stats-line">Đồng bộ chung máy chủ Supabase với bản Android</p>
+          </div>
+          <div class="header-actions">
+            <button class="pill-btn" id="btn-comm-refresh">🔄 Làm mới</button>
+            <button class="pill-btn accent" id="btn-comm-login">Đăng nhập</button>
+          </div>
+        </div>
+
+        <div id="comm-account-banner" class="account-banner glass-surface hidden"></div>
+
+        <div class="source-tabs" id="comm-tabs">
+          <button class="src-chip active" data-ctab="users">Mọi người</button>
+          <button class="src-chip" data-ctab="top">Top bài Hot</button>
+          <button class="src-chip" data-ctab="announce" id="comm-tab-admin">Thông báo</button>
+        </div>
+
+        <div id="comm-pane-users" class="comm-pane active"></div>
+        <div id="comm-pane-top" class="comm-pane"></div>
+        <div id="comm-pane-announce" class="comm-pane"></div>
+      </section>
+
+      <!-- VIEW: PROFILE & 10 VIP FRAMES + SETTINGS -->
+      <section class="view" id="view-profile">
+        <div class="view-header">
+          <div>
+            <h1 class="page-title">Hồ sơ &amp; Khung Động VIP</h1>
+            <p class="page-sub">10 khung động từ Cơ bản đến VIP Tối Thượng · Đồng bộ 2 chiều với Android &amp; Web</p>
+          </div>
+        </div>
+
+        <div class="profile-hero glass-surface">
+          <div class="profile-preview-col">
+            <canvas id="profile-hero-avatar" width="240" height="240" class="avatar-canvas-lg"></canvas>
+            <div class="frame-badge-pill" id="profile-active-badge">CƠ BẢN · Mặc định</div>
+          </div>
+          <div class="profile-form-col">
+            <label class="field-label">Tên hiển thị</label>
+            <input type="text" id="prof-name-input" class="text-input" placeholder="Nhập tên hiển thị..." maxlength="32" />
+            <label class="field-label" style="margin-top:10px">Link ảnh đại diện (hoặc chọn file từ máy)</label>
+            <div class="import-row">
+              <input type="text" id="prof-avatar-input" class="text-input" placeholder="https://... hoặc chọn ảnh bên cạnh" />
+              <label class="pill-btn" for="prof-avatar-file" style="cursor:pointer">📷 Chọn ảnh</label>
+              <input type="file" id="prof-avatar-file" accept="image/*" class="hidden" />
+            </div>
+            <div class="profile-actions">
+              <button class="pill-btn accent" id="btn-save-profile">💾 Lưu hồ sơ &amp; Đồng bộ Cloud</button>
+              <span id="prof-save-status" class="muted-note"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2>Chọn Khung Động Avatar (10 Cấp: Cơ bản → VIP)</h2>
+        </div>
+        <div class="frame-grid" id="frame-picker-grid"></div>
+
+        <div class="section-head">
+          <h2>Cài đặt &amp; Hiệu ứng</h2>
+        </div>
+        <div class="settings-grid">
+          <div class="setting-card glass-surface">
+            <div>
+              <div class="setting-title">Hẹn giờ tắt (Fade-out 10s cuối)</div>
+              <div class="setting-sub" id="sleep-timer-status">Đang tắt</div>
+            </div>
+            <div class="chip-row">
+              <button class="mini-chip" data-sleep="0">Tắt</button>
+              <button class="mini-chip" data-sleep="15">15p</button>
+              <button class="mini-chip" data-sleep="30">30p</button>
+              <button class="mini-chip" data-sleep="60">60p</button>
+            </div>
+          </div>
+          <div class="setting-card glass-surface">
+            <div>
+              <div class="setting-title">Chuyển bài gối đầu (Apple Crossfade)</div>
+              <div class="setting-sub">Làm mượt 4 giây chuyển tiếp giữa các bài</div>
+            </div>
+            <input type="checkbox" id="chk-crossfade" checked />
+          </div>
+          <div class="setting-card glass-surface">
+            <div>
+              <div class="setting-title">Tự dịch Lời bài hát sang Tiếng Việt</div>
+              <div class="setting-sub">Tự động dịch mọi ngoại ngữ (Anh/Hàn/Nhật/Trung...)</div>
+            </div>
+            <input type="checkbox" id="chk-autotranslate" checked />
+          </div>
+          <div class="setting-card glass-surface">
+            <div>
+              <div class="setting-title">Tải bản ứng dụng gốc</div>
+              <div class="setting-sub">Android (Rust / ARM64 / Universal) &amp; Windows .exe</div>
+            </div>
+            <a class="pill-btn accent" href="https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/latest" target="_blank" rel="noopener">⬇️ Tải Releases</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MINI PLAYER DOCK -->
+  <div id="mini-player" class="mini-player glass-surface hidden">
+    <div class="mini-left" id="mini-expand-trigger">
+      <img id="mini-cover" class="mini-cover" alt="" />
+      <div class="mini-meta">
+        <div class="mini-title" id="mini-title">Chưa phát bài nào</div>
+        <div class="mini-artist" id="mini-artist">—</div>
+      </div>
+    </div>
+    <div class="mini-center">
+      <canvas id="mini-wave-canvas" width="240" height="34" class="mini-wave"></canvas>
+      <div class="mini-controls">
+        <button class="icon-btn" id="mini-prev" title="Bài trước">⏮</button>
+        <button class="play-circle" id="mini-play" title="Phát / Tạm dừng">▶</button>
+        <button class="icon-btn" id="mini-next" title="Bài kế tiếp">⏭</button>
+      </div>
+    </div>
+    <div class="mini-right">
+      <button class="icon-btn" id="mini-like" title="Yêu thích">♡</button>
+      <button class="icon-btn" id="mini-story" title="Tạo Lyric Story Card">🎬</button>
+      <input type="range" id="mini-vol" min="0" max="1" step="0.02" value="0.9" class="vol-slider" title="Âm lượng" />
+      <button class="pill-btn" id="mini-open-full">Mở trình phát</button>
+    </div>
+    <div class="mini-progress-bar"><div class="mini-progress-fill" id="mini-progress-fill"></div></div>
+  </div>
+
+  <!-- FULLSCREEN NOW PLAYING OVERLAY -->
+  <div id="player-overlay" class="player-overlay hidden">
+    <div class="player-backdrop" id="player-backdrop"></div>
+    <div class="player-inner">
+      <div class="player-top">
+        <button class="icon-btn" id="player-close">⌄</button>
+        <div class="player-top-label">ĐANG PHÁT · <span id="player-source-badge">ZING MP3</span></div>
+        <div class="player-top-actions">
+          <button class="pill-btn" id="btn-open-story">🎬 Tạo Lyric Card / Story</button>
+          <button class="pill-btn" id="btn-start-radio">📻 Đài phát gợi ý</button>
+        </div>
+      </div>
+
+      <div class="player-grid">
+        <!-- Left: Cover + Live 24-Band Wave + Controls -->
+        <div class="player-left">
+          <div class="cover-stage">
+            <img id="player-cover" class="player-cover" alt="" />
+          </div>
+          <div class="song-heading">
+            <div>
+              <div class="player-title" id="player-title">—</div>
+              <div class="player-artist" id="player-artist">—</div>
+            </div>
+            <button class="icon-btn lg" id="player-like">♡</button>
+          </div>
+
+          <canvas id="live-wave-canvas" width="520" height="58" class="live-wave-canvas"></canvas>
+
+          <div class="seek-wrap">
+            <input type="range" id="player-seek" min="0" max="100" value="0" step="0.1" class="prism-seek" />
+            <div class="time-row">
+              <span id="time-cur">0:00</span>
+              <span id="time-dur">0:00</span>
+            </div>
+          </div>
+
+          <div class="transport-row">
+            <button class="icon-btn" id="btn-shuffle" title="Trộn bài">🔀</button>
+            <button class="icon-btn lg" id="btn-prev" title="Bài trước">⏮</button>
+            <button class="play-circle lg" id="btn-play">▶</button>
+            <button class="icon-btn lg" id="btn-next" title="Bài tiếp">⏭</button>
+            <button class="icon-btn" id="btn-repeat" title="Lặp lại">🔁</button>
+          </div>
+        </div>
+
+        <!-- Right: Synced Lyrics (Auto VI) + Queue -->
+        <div class="player-right glass-surface">
+          <div class="source-tabs">
+            <button class="src-chip active" id="tab-lyrics">Lời bài hát (Tự dịch VI)</button>
+            <button class="src-chip" id="tab-queue">Hàng chờ (<span id="queue-count">0</span>)</button>
+          </div>
+          <div id="lyrics-pane" class="lyrics-pane"></div>
+          <div id="queue-pane" class="queue-pane hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LYRIC STORY CARD STUDIO MODAL (60s + 4 Card Presets + 6 Lyric Effects + PNG/WebM Export) -->
+  <div id="story-modal" class="modal-backdrop hidden">
+    <div class="story-dialog glass-surface">
+      <div class="modal-head">
+        <h2>🎬 Lyric Story Studio (IG / FB / TikTok)</h2>
+        <button class="icon-btn" id="story-close">✕</button>
+      </div>
+      <div class="story-body">
+        <div class="story-preview-col">
+          <canvas id="story-canvas" width="540" height="960" class="story-canvas"></canvas>
+        </div>
+        <div class="story-controls-col">
+          <label class="field-label">Mẫu thẻ (4 kiểu)</label>
+          <div class="chip-row" id="story-card-presets">
+            <button class="mini-chip active" data-preset="liquid">Kính lỏng iOS</button>
+            <button class="mini-chip" data-preset="vinyl">Đĩa Vinyl</button>
+            <button class="mini-chip" data-preset="editorial">Tạp chí</button>
+            <button class="mini-chip" data-preset="polaroid">Polaroid</button>
+          </div>
+
+          <label class="field-label" style="margin-top:12px">Hiệu ứng Lyric chạy (6 kiểu)</label>
+          <div class="chip-row" id="story-lyric-effects">
+            <button class="mini-chip active" data-effect="karaoke">Karaoke Trôi</button>
+            <button class="mini-chip" data-effect="apple">Apple Trượt</button>
+            <button class="mini-chip" data-effect="beat">Nhảy Nhịp</button>
+            <button class="mini-chip" data-effect="neon">Bùng Nổ Neon</button>
+            <button class="mini-chip" data-effect="typewriter">Máy Đánh Chữ</button>
+            <button class="mini-chip" data-effect="wave">Sóng Điện Ảnh</button>
+          </div>
+
+          <label class="field-label" style="margin-top:12px">Bắt đầu từ: <strong id="story-start-label">0:00</strong></label>
+          <input type="range" id="story-start-slider" min="0" max="180" value="0" step="1" class="prism-seek" />
+
+          <label class="field-label" style="margin-top:10px">Thời lượng chạy lyric: <strong id="story-dur-label">20 giây</strong> (tối đa 60s — tự cuộn nhiều câu)</label>
+          <input type="range" id="story-dur-slider" min="5" max="60" value="20" step="1" class="prism-seek" />
+
+          <div class="story-export-row">
+            <button class="pill-btn" id="btn-story-png">🖼️ Tải ảnh PNG HD</button>
+            <button class="pill-btn accent" id="btn-story-video">🎥 Xuất Video Story</button>
+          </div>
+          <div id="story-status" class="muted-note"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL (Supabase Email/Username + Password + Google OAuth) -->
+  <div id="auth-modal" class="modal-backdrop hidden">
+    <div class="auth-dialog glass-surface">
+      <div class="modal-head">
+        <h2 id="auth-title">Đăng nhập Đậu xanh</h2>
+        <button class="icon-btn" id="auth-close">✕</button>
+      </div>
+      <div class="source-tabs" style="margin-bottom:12px">
+        <button class="src-chip active" id="auth-mode-login">Đăng nhập</button>
+        <button class="src-chip" id="auth-mode-signup">Đăng ký 1 chạm</button>
+      </div>
+      <input type="text" id="auth-user" class="text-input" placeholder="Email hoặc tên đăng nhập" />
+      <input type="text" id="auth-display" class="text-input hidden" placeholder="Tên hiển thị" style="margin-top:8px" />
+      <input type="password" id="auth-pass" class="text-input" placeholder="Mật khẩu" style="margin-top:8px" />
+      <div id="auth-msg" class="muted-note" style="margin-top:8px"></div>
+      <button class="pill-btn accent full" id="btn-auth-submit" style="margin-top:12px">Tiếp tục</button>
+      <button class="pill-btn full" id="btn-auth-google" style="margin-top:8px">🔐 Đăng nhập bằng Google</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <audio id="audio-el" crossorigin="anonymous" preload="auto"></audio>
+
+  <script src="./frames.js"></script>
+  <script src="./visualizer.js"></script>
+  <script src="./story.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

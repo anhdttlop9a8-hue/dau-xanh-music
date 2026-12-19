@@ -1,0 +1,12 @@
+[package]
+name = "dauxanh-android-ffi"
+version = "2.7.0"
+edition = "2021"
+
+[lib]
+name = "dauxanh_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+dauxanh-core = { path = "../dauxanh-core" }
+jni = "0.21"
