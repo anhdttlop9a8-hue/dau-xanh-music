@@ -1661,8 +1661,9 @@ private fun PlayerSheet(
                         com.mochyy.mochymusic.ui.utils.OwnScope {
                             val showWave = sheetShowingState.value && !lyricsMountedState.value && !showQueueState.value
                             if (showWave) {
-                                val waveAccent = remember(com.mochyy.mochymusic.LocalArtworkColor.current) {
-                                    com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(com.mochyy.mochymusic.LocalArtworkColor.current).accent
+                                val currentArt = com.mochyy.mochymusic.LocalArtworkColor.current
+                                val waveAccent = remember(currentArt) {
+                                    com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(currentArt).accent
                                 }
                                 LiveMusicWaveVisualizer(
                                     isPlaying = transportStateHolder.value.isPlaying,

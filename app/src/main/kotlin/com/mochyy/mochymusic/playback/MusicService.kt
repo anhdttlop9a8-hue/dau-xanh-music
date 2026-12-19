@@ -2985,10 +2985,10 @@ class MusicService :
             if (query.isNotBlank()) {
                 val ytFallback = runCatching {
                     withContext(Dispatchers.IO) {
-                        CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.SONGS)
+                        CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
                             .getOrNull()?.items.orEmpty()
                             .filterIsInstance<SongItem>()
-                            .filterNot { com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(it.title, it.artists.joinToString { a -> a.name }) }
+                            .filterNot { com.mochyy.mochymusic.utils.FreshTasteFilter.isUnwantedText(it.title, it.artists.joinToString { a -> a.name }) }
                             .map { it.toMediaItem() }
                     }
                 }.getOrDefault(emptyList()).fresh()
@@ -3006,7 +3006,7 @@ class MusicService :
                 val zmp3Items = runCatching {
                     withContext(Dispatchers.IO) {
                         com.mochyy.mochymusic.importer.ZingMp3Link.searchTracks(query, limit = 18)
-                            .filterNot { com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(it.title, it.artists.joinToString { a -> a.name }) }
+                            .filterNot { com.mochyy.mochymusic.utils.FreshTasteFilter.isUnwantedText(it.title, it.artists.joinToString { a -> a.name }) }
                             .map { it.toMediaItem() }
                     }
                 }.getOrDefault(emptyList()).fresh()

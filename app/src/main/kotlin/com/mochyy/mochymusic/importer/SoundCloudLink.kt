@@ -114,7 +114,7 @@ object SoundCloudLink {
                 val artistNames = TrackMatcher.splitArtists(track.artist).ifEmpty {
                     listOfNotNull(obj["user"].obj()?.string("username")?.takeIf { it.isNotBlank() })
                 }
-                if (com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(track.title, artistNames.joinToString())) continue
+                if (com.mochyy.mochymusic.utils.FreshTasteFilter.isUnwantedText(track.title, artistNames.joinToString())) continue
                 out += SongItem(
                     id = fullId,
                     title = track.title,
@@ -144,7 +144,7 @@ object SoundCloudLink {
             if (query.isNotBlank()) {
                 val fallback = searchTracks(query, limit = limit)
                 for (song in fallback) {
-                    if (seen.add(song.id) && !com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(song.title, song.artists.joinToString { it.name })) {
+                    if (seen.add(song.id) && !com.mochyy.mochymusic.utils.FreshTasteFilter.isUnwantedText(song.title, song.artists.joinToString { it.name })) {
                         out += song
                         if (out.size >= limit) break
                     }
