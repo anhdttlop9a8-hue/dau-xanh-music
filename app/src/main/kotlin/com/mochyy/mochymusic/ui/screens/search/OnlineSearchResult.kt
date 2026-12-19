@@ -274,6 +274,8 @@ fun OnlineSearchResult(
             is SongItem -> {
                 if (item.id == mediaMetadata?.id) {
                     playerConnection.player.togglePlayPause()
+                } else if (item.id.startsWith("sc:") || item.id.startsWith("zmp3:")) {
+                    viewModel.playDirectSourceTrack(item, playerConnection)
                 } else {
                     playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
                 }
@@ -398,9 +400,71 @@ fun OnlineSearchResult(
                             }
                         }
                     }
+                } else if (viewModel.selectedSource == OnlineSearchViewModel.SOURCE_SOUNDCLOUD) {
+                    if (viewModel.soundCloudSearching && viewModel.soundCloudResults.isEmpty()) {
+                        item(key = "sc_loading") { SearchPillLoader() }
+                    } else if (viewModel.soundCloudResults.isEmpty()) {
+                        item(key = "sc_empty") {
+                            SearchStatusMessage(message = "Không tìm thấy bài hát nào trên SoundCloud")
+                        }
+                    } else {
+                        item(key = "sc_only_header") {
+                            SearchSectionHeader(title = "SoundCloud", ruleAbove = false)
+                        }
+                        val chunked = viewModel.soundCloudResults.chunked(columns)
+                        items(
+                            items = chunked,
+                            key = { chunk -> "sc_only_${chunk.first().id}" },
+                            contentType = { "resultRow" },
+                        ) { rowItems ->
+                            ResultRowChunk(
+                                items = rowItems,
+                                columns = columns,
+                                mediaMetadataId = mediaMetadata?.id,
+                                onItemClick = onItemClick,
+                                onItemLongClick = onItemLongClick,
+                            )
+                        }
+                    }
+                } else if (viewModel.selectedSource == OnlineSearchViewModel.SOURCE_ZINGMP3) {
+                    if (viewModel.zingSearching && viewModel.zingResults.isEmpty()) {
+                        item(key = "zmp3_loading") { SearchPillLoader() }
+                    } else if (viewModel.zingResults.isEmpty()) {
+                        item(key = "zmp3_empty") {
+                            SearchStatusMessage(message = "Không tìm thấy bài hát nào trên Zing MP3")
+                        }
+                    } else {
+                        item(key = "zmp3_only_header") {
+                            SearchSectionHeader(title = "Zing MP3", ruleAbove = false)
+                        }
+                        val chunked = viewModel.zingResults.chunked(columns)
+                        items(
+                            items = chunked,
+                            key = { chunk -> "zmp3_only_${chunk.first().id}" },
+                            contentType = { "resultRow" },
+                        ) { rowItems ->
+                            ResultRowChunk(
+                                items = rowItems,
+                                columns = columns,
+                                mediaMetadataId = mediaMetadata?.id,
+                                onItemClick = onItemClick,
+                                onItemLongClick = onItemLongClick,
+                            )
+                        }
+                    }
                 } else if (activeServiceName != null) {
                     val result = serviceResult
-                    if (viewModel.serviceSearching && result == null) {
+                    if (viewModel.selectedSource == com.mochyy.mochymusic.module.ServiceIds.SPOTIFY && !viewModel.spotifyConnected) {
+                        item(key = "spotify_connect_prompt") {
+                            SearchStatusMessage(
+                                message = "Kết nối tài khoản Spotify để tìm kiếm trực tiếp từ kho Spotify",
+                                actionLabel = "Kết nối Spotify",
+                                onAction = {
+                                    navController.navigate(com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute)
+                                },
+                            )
+                        }
+                    } else if (viewModel.serviceSearching && result == null) {
                         item(key = "service_loading") {
                             SearchPillLoader()
                         }
@@ -750,6 +814,76 @@ fun OnlineSearchResult(
                         if (top == null && !renderedSection) {
                             item(key = "summary_empty") {
                                 SearchStatusMessage(message = stringResource(R.string.search_no_results))
+                            }
+                        }
+
+                        // Multi-source prioritized blend on "Tất cả" tab: Spotify -> YouTube Music -> SoundCloud -> Zing MP3
+                        if (viewModel.selectedSource == OnlineSearchViewModel.SOURCE_ALL) {
+                            val spQuick = viewModel.spotifyQuickTracks
+                            if (spQuick.isNotEmpty()) {
+                                item(key = "blend_sp_header") {
+                                    SearchSectionHeader(title = "Spotify", ruleAbove = true)
+                                }
+                                items(
+                                    items = spQuick.take(5),
+                                    key = { t -> "blend_sp_${t.id ?: "${t.title}_${t.artist}"}" },
+                                ) { track ->
+                                    ServiceSearchTrackRow(
+                                        track = track,
+                                        sourceLabel = "Spotify",
+                                        sourceColor = Color(0xFF1DB954),
+                                        busy = viewModel.serviceBusyTrackKey == viewModel.trackKey(track),
+                                        onPlay = { viewModel.playSpotifyQuickTrack(track, playerConnection) },
+                                        onRadio = { viewModel.playSpotifyQuickTrack(track, playerConnection) },
+                                        onCopyLink = {
+                                            track.shareUrl?.let { url ->
+                                                if (ServiceLinkResolver.copyToClipboard(recentContext, track.title, url)) {
+                                                    TopToaster.show("Đã sao chép link Spotify", thumbnail = track.artworkUrl)
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                            val scQuick = viewModel.soundCloudResults
+                            if (scQuick.isNotEmpty()) {
+                                item(key = "blend_sc_header") {
+                                    SearchSectionHeader(title = "SoundCloud", ruleAbove = true)
+                                }
+                                val chunkedSc = scQuick.take(6).chunked(columns)
+                                items(
+                                    items = chunkedSc,
+                                    key = { chunk -> "blend_sc_${chunk.first().id}" },
+                                    contentType = { "resultRow" },
+                                ) { rowItems ->
+                                    ResultRowChunk(
+                                        items = rowItems,
+                                        columns = columns,
+                                        mediaMetadataId = mediaMetadata?.id,
+                                        onItemClick = onItemClick,
+                                        onItemLongClick = onItemLongClick,
+                                    )
+                                }
+                            }
+                            val zingQuick = viewModel.zingResults
+                            if (zingQuick.isNotEmpty()) {
+                                item(key = "blend_zmp3_header") {
+                                    SearchSectionHeader(title = "Zing MP3", ruleAbove = true)
+                                }
+                                val chunkedZ = zingQuick.take(6).chunked(columns)
+                                items(
+                                    items = chunkedZ,
+                                    key = { chunk -> "blend_zmp3_${chunk.first().id}" },
+                                    contentType = { "resultRow" },
+                                ) { rowItems ->
+                                    ResultRowChunk(
+                                        items = rowItems,
+                                        columns = columns,
+                                        mediaMetadataId = mediaMetadata?.id,
+                                        onItemClick = onItemClick,
+                                        onItemLongClick = onItemLongClick,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1238,17 +1372,31 @@ private fun ResultRow(
                         fontWeight = FontWeight.SemiBold,
                     ),
 
-                    color = if (isActive) Color(0xFF7FD1FF) else SearchColors.Primary,
+                    color = if (isActive) MaterialTheme.colorScheme.primary else SearchColors.Primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = SearchColors.Secondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (item is SongItem) {
+                        val (srcName, srcColor) = when {
+                            item.id.startsWith("sc:") -> "SoundCloud" to Color(0xFFFF5500)
+                            item.id.startsWith("zmp3:") -> "Zing MP3" to Color(0xFF9B51E0)
+                            else -> "YT Music" to Color(0xFFFF3B30)
+                        }
+                        TrackSourceBadge(label = srcName, accent = srcColor)
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        color = SearchColors.Secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             SearchOverflowDots(onClick = onMenu)
@@ -1356,12 +1504,32 @@ private fun ServiceTopResultCard(
 }
 
 @Composable
+private fun TrackSourceBadge(
+    label: String,
+    accent: Color,
+) {
+    Text(
+        text = label,
+        fontSize = 9.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = accent,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(accent.copy(alpha = 0.14f))
+            .padding(horizontal = 5.dp, vertical = 1.dp),
+    )
+}
+
+@Composable
 private fun ServiceSearchTrackRow(
     track: IntegrationTrack,
     busy: Boolean,
     onPlay: () -> Unit,
     onRadio: () -> Unit,
     onCopyLink: () -> Unit,
+    sourceLabel: String = "Spotify",
+    sourceColor: Color = Color(0xFF1DB954),
 ) {
     val subtitle = buildString {
         append(track.artist)
@@ -1402,13 +1570,20 @@ private fun ServiceSearchTrackRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = SearchColors.Secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        TrackSourceBadge(label = sourceLabel, accent = sourceColor)
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = SearchColors.Secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
             if (track.id != null) {
@@ -1499,13 +1674,20 @@ private fun ServiceSearchMetaRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = SearchColors.Secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        TrackSourceBadge(label = sourceLabel, accent = sourceColor)
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                            color = SearchColors.Secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                 }
             }
             if (onRadio != null) {
@@ -1611,7 +1793,7 @@ private fun SearchStatusMessage(
                     color = SearchColors.Primary,
                     modifier = Modifier
                         .clip(RoundedCornerShape(100.dp))
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(SearchColors.TileHigh)
                         .clickable(onClick = onAction)
                         .padding(horizontal = 18.dp, vertical = 8.dp),
                 )

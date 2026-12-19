@@ -335,6 +335,8 @@ internal fun rememberRecommendations(context: Context, count: Int = 2): List<Rec
 @Composable
 internal fun RecommendedCard(recommendations: List<RecommendedSetting>, open: (String) -> Unit) {
     if (recommendations.isEmpty()) return
+    val onSurfaceSub = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = androidx.compose.material3.MaterialTheme.colorScheme.outlineVariant
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -348,7 +350,7 @@ internal fun RecommendedCard(recommendations: List<RecommendedSetting>, open: (S
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
-            color = Color.White.copy(alpha = 0.55f),
+            color = onSurfaceSub,
             modifier = Modifier.padding(start = 10.dp, top = 8.dp, bottom = 4.dp),
         )
         recommendations.forEachIndexed { index, recommendation ->
@@ -358,7 +360,7 @@ internal fun RecommendedCard(recommendations: List<RecommendedSetting>, open: (S
                         .fillMaxWidth()
                         .padding(start = 66.dp, end = 10.dp)
                         .height(0.8.dp)
-                        .background(Color.White.copy(alpha = 0.08f)),
+                        .background(dividerColor),
                 )
             }
             RecommendationRow(
@@ -374,6 +376,8 @@ internal fun RecommendedCard(recommendations: List<RecommendedSetting>, open: (S
 
 @Composable
 private fun RecommendationRow(recommendation: RecommendedSetting, onClick: () -> Unit) {
+    val onSurface = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    val onSurfaceSub = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -392,7 +396,7 @@ private fun RecommendationRow(recommendation: RecommendedSetting, onClick: () ->
             Icon(
                 painter = recommendation.icon(),
                 contentDescription = null,
-                tint = Color.White,
+                tint = onSurface,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -403,7 +407,7 @@ private fun RecommendationRow(recommendation: RecommendedSetting, onClick: () ->
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
-                color = Color.White,
+                color = onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -411,7 +415,7 @@ private fun RecommendationRow(recommendation: RecommendedSetting, onClick: () ->
                 text = stringResource(R.string.settings_crumb, stringResource(recommendation.pageRes)),
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.55f),
+                color = onSurfaceSub,
             )
         }
     }

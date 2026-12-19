@@ -277,6 +277,18 @@ fun CommunityScreen(navController: NavController) {
                             .border(1.dp, palette.accent.copy(alpha = if (cur.isAdmin) 0.55f else 0.18f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
+                        if (cur.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = cur.avatarUrl,
+                                contentDescription = cur.username,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (cur.isAdmin) "Admin: ${cur.username}" else "Đang đăng nhập: ${cur.username}",
@@ -578,7 +590,19 @@ fun CommunityScreen(navController: NavController) {
                                     )
                                     Spacer(Modifier.height(8.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        if (cur.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = cur.avatarUrl,
+                                contentDescription = cur.username,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
                                             Text("Chế độ Bảo trì toàn app", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = palette.titleText)
                                             Text("Chặn người dùng thường vào app (Admin vẫn vào được)", fontSize = 11.sp, color = palette.mutedText)
                                         }
@@ -637,7 +661,19 @@ fun CommunityScreen(navController: NavController) {
                                             .border(1.dp, palette.warning.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                                             .padding(12.dp),
                                     ) {
-                                        Column(modifier = Modifier.weight(1f)) {
+                                        if (cur.avatarUrl.isNotBlank()) {
+                            AsyncImage(
+                                model = cur.avatarUrl,
+                                contentDescription = cur.username,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = "${rep.title.ifBlank { rep.songId }} — ${rep.artist}",
                                                 fontSize = 13.sp,
@@ -960,17 +996,20 @@ private fun UserListeningCard(
             .clickable(enabled = user.currentSongId.isNotBlank()) { onPlaySong(user.currentSongId) }
             .padding(12.dp),
     ) {
-        if (user.currentSongCover.isNotBlank()) {
+        val leadingImage = user.avatarUrl.ifBlank { user.currentSongCover }
+        if (leadingImage.isNotBlank()) {
             AsyncImage(
-                model = user.currentSongCover,
+                model = leadingImage,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)),
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(if (user.avatarUrl.isNotBlank()) CircleShape else RoundedCornerShape(10.dp)),
             )
         } else {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(palette.accent.copy(alpha = 0.14f)),
+                modifier = Modifier.size(48.dp).clip(CircleShape).background(palette.accent.copy(alpha = 0.14f)),
             ) {
                 Icon(painterResource(R.drawable.person), contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))
             }

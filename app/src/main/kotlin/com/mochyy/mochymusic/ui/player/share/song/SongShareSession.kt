@@ -42,6 +42,13 @@ internal const val ShareMaxZoom = 4f
 
 internal enum class SongShareKind { MusicOnly, Lyrics }
 
+internal enum class ShareCardPreset(val label: String) {
+    LIQUID_PRISM("Kính lỏng iOS"),
+    VINYL_SPIN("Đĩa Vinyl"),
+    EDITORIAL_POSTER("Tạp chí"),
+    PURE_POLAROID("Polaroid"),
+}
+
 // what fills the card itself when "Card only" removes the outer story background
 internal sealed interface CardOnlyBackground {
     data object Colour : CardOnlyBackground
@@ -214,8 +221,35 @@ internal class SongShareSession(val song: MediaMetadata) {
 
     // null keeps the cover's own colour
     var cardColor by mutableStateOf<Color?>(null)
-    var cardOpacity by mutableFloatStateOf(0.78f)
-    var cardBlur by mutableFloatStateOf(0.6f)
+    var cardOpacity by mutableFloatStateOf(0.74f)
+    var cardBlur by mutableFloatStateOf(0.75f)
+    var cardPreset by mutableStateOf(ShareCardPreset.LIQUID_PRISM)
+
+    fun applyPreset(preset: ShareCardPreset) {
+        cardPreset = preset
+        when (preset) {
+            ShareCardPreset.LIQUID_PRISM -> {
+                cardColor = null
+                cardOpacity = 0.68f
+                cardBlur = 0.85f
+            }
+            ShareCardPreset.VINYL_SPIN -> {
+                cardColor = Color(0xFF101315)
+                cardOpacity = 0.86f
+                cardBlur = 0.55f
+            }
+            ShareCardPreset.EDITORIAL_POSTER -> {
+                cardColor = null
+                cardOpacity = 0.88f
+                cardBlur = 0.35f
+            }
+            ShareCardPreset.PURE_POLAROID -> {
+                cardColor = Color(0xFFFAFBF9)
+                cardOpacity = 0.98f
+                cardBlur = 0.0f
+            }
+        }
+    }
 
     // where the card sits on the picture, as fractions of it, once a picture has been laid out
     var cardBounds by mutableStateOf<Rect?>(null)

@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.importer
 
+import com.mochyy.mochymusic.module.catalog.CatalogArtistRef
+import com.mochyy.mochymusic.module.catalog.SongItem
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
@@ -13,25 +15,29 @@ import java.net.URLEncoder
 
 /**
  * Reads public (and secret-link) SoundCloud playlists/albums, likes, and single tracks through
- * SoundCloud's web API v2, using recursive batch hydration and smart Vietnamese title/artist
- * parsing so fan-uploaded tracks still match reliably.
+ * SoundCloud's web API v2, searches SoundCloud live for multi-source search, and resolves direct
+ * HLS/progressive audio streams (`sc:<trackId>`) so SoundCloud-exclusive remixes & lofi tracks
+ * import and play reliably without login.
  */
-internal object SoundCloudLink {
+object SoundCloudLink {
 
     private const val API = "https://api-v2.soundcloud.com"
     internal val SET_REGEX = Regex("""(?:m\.|www\.)?soundcloud\.com/([^/?#]+)/sets/([^/?#]+)(?:/(s-[A-Za-z0-9_-]+))?""", RegexOption.IGNORE_CASE)
     internal val LIKES_REGEX = Regex("""(?:m\.|www\.)?soundcloud\.com/([^/?#]+)/likes/?(?:\?.*)?$""", RegexOption.IGNORE_CASE)
     private val TRACK_REGEX = Regex("""(?:m\.|www\.)?soundcloud\.com/([^/?#]+)/([^/?#]+)(?:/(s-[A-Za-z0-9_-]+))?""", RegexOption.IGNORE_CASE)
-    private val CLIENT_ID_REGEX = Regex("""(?:client_?id["']?\s*[:=]\s*["']?)([A-Za-z0-9]{20,40})""", RegexOption.IGNORE_CASE)
+    private val STRICT_CLIENT_ID_REGEX = Regex("""client_id\s*:\s*["']([A-Za-z0-9]{24,40})["']""")
+    private val BROAD_CLIENT_ID_REGEX = Regex("""(?:client_?id["']?\s*[:=]\s*["']?)([A-Za-z0-9]{24,40})""", RegexOption.IGNORE_CASE)
     private val ASSET_SCRIPT_REGEX = Regex("""https://a-v2\.sndcdn\.com/assets/[^"'\s]+\.js""")
     private val RESERVED_SLUGS = setOf("discover", "stream", "search", "you", "upload", "settings", "pages", "terms-of-use", "popular", "charts", "tracks", "sets", "likes", "reposts", "albums", "following", "followers")
 
-    // Smaller batches avoid URL-length/single-bad-ID failures; recursive fallback splits failing batches down to 1
     private const val TRACK_BATCH = 25
     private const val MAX_LIKES_PAGES = 40
 
-    private val DASH_SPLIT_REGEX = Regex("""\s[-–—]\s""")
-    private val PIPE_TAIL_REGEX = Regex("""\s*\|\s*.*$""")
+    private val DOUBLE_PIPE_SPLIT = Regex("""\s*\|\|\s*""")
+    private val SINGLE_PIPE_SPLIT = Regex("""\s*\|\s*""")
+    private val DASH_SPLIT_REGEX = Regex("""\s+[-–—]\s+""")
+    private val SLASH_ARTIST_SPLIT = Regex("""\s+/([^/]{2,48})$""")
+    private val ARTIST_HINT_REGEX = Regex("""\b(ft\.?|feat\.?|x|&|prod\.?)\b|,""", RegexOption.IGNORE_CASE)
 
     @Volatile private var clientId: String? = null
 
@@ -43,7 +49,8 @@ internal object SoundCloudLink {
     }
 
     suspend fun fetch(url: String): ParsedImport {
-        val cleaned = url.trim().replace("https://m.soundcloud.com/", "https://soundcloud.com/")
+        val cleaned = url.trim()
+            .replace("https://m.soundcloud.com/", "https://soundcloud.com/")
             .replace("http://m.soundcloud.com/", "https://soundcloud.com/")
             .replace("https://www.soundcloud.com/", "https://soundcloud.com/")
 
@@ -52,6 +59,77 @@ internal object SoundCloudLink {
         TRACK_REGEX.find(cleaned)?.takeIf { looksLikeTrackUrl(cleaned) }?.let { return fetchSingleTrack(it) }
 
         throw LinkImportException("Hãy dán link playlist, album, likes hoặc bài hát SoundCloud công khai.")
+    }
+
+    /** Searches live public SoundCloud tracks for unified multi-source search (`id = "sc:<trackId>"`). */
+    suspend fun searchTracks(query: String, limit: Int = 20): List<SongItem> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val encoded = URLEncoder.encode(q, "UTF-8")
+        val root = runCatching {
+            api("$API/search/tracks?q=$encoded&limit=${limit.coerceIn(1, 30)}") as? JsonObject
+        }.getOrNull() ?: return emptyList()
+        return root["collection"].array().mapNotNull { elem ->
+            val obj = elem.obj() ?: return@mapNotNull null
+            if (obj.string("policy")?.equals("BLOCK", ignoreCase = true) == true) return@mapNotNull null
+            val track = obj.toTrack(album = null) ?: return@mapNotNull null
+            val scId = obj.idString("id") ?: return@mapNotNull null
+            val artistNames = TrackMatcher.splitArtists(track.artist).ifEmpty {
+                listOfNotNull(obj["user"].obj()?.string("username")?.takeIf { it.isNotBlank() })
+            }
+            SongItem(
+                id = "sc:$scId",
+                title = track.title,
+                artists = artistNames.map { CatalogArtistRef(name = it, id = null) },
+                album = null,
+                duration = track.durationMs?.let { (it / 1000L).toInt() }?.takeIf { it > 0 },
+                thumbnail = track.thumbnailUrl ?: obj["user"].obj()?.string("avatar_url")?.replace("-large.", "-t500x500.").orEmpty(),
+            )
+        }
+    }
+
+    /**
+     * Resolves a SoundCloud track ID into a directly playable audio stream URL (`url to isHls`).
+     * Prefers progressive MP3/AAC when present, falling back to SoundCloud's standard HLS AAC/MP3 stream.
+     */
+    suspend fun resolveStreamUrl(trackId: String): Pair<String, Boolean>? {
+        val cleanId = trackId.removePrefix("sc:").removePrefix("soundcloud:track:").trim()
+        if (cleanId.isEmpty()) return null
+        val obj = runCatching { api("$API/tracks/$cleanId") as? JsonObject }.getOrNull() ?: return null
+        val transcodings = obj["media"].obj()?.get("transcodings").array().mapNotNull { it.obj() }
+        if (transcodings.isEmpty()) return null
+
+        val ordered = transcodings.sortedBy { t ->
+            val proto = t["format"].obj()?.string("protocol").orEmpty()
+            val mime = t["format"].obj()?.string("mime_type").orEmpty()
+            val snipped = (t["snipped"] as? JsonPrimitive)?.booleanOrNull == true
+            val baseRank = when {
+                proto == "progressive" -> 0
+                proto == "hls" && "mp4" in mime -> 1
+                proto == "hls" && "mpeg" in mime -> 2
+                proto == "hls" -> 3
+                else -> 4
+            }
+            if (snipped) baseRank + 10 else baseRank
+        }
+
+        val trackAuth = obj.string("track_authorization")
+        for (t in ordered) {
+            val transcodingUrl = t.string("url") ?: continue
+            val isHls = t["format"].obj()?.string("protocol") == "hls"
+            val fullReq = buildString {
+                append(transcodingUrl)
+                if (!trackAuth.isNullOrBlank()) {
+                    append(if ('?' in transcodingUrl) '&' else '?')
+                    append("track_authorization=")
+                    append(URLEncoder.encode(trackAuth, "UTF-8"))
+                }
+            }
+            val resolved = runCatching { api(fullReq) as? JsonObject }.getOrNull()
+            val streamUrl = resolved?.string("url")?.takeIf { it.startsWith("http") }
+            if (streamUrl != null) return streamUrl to isHls
+        }
+        return null
     }
 
     private suspend fun fetchSet(match: MatchResult): ParsedImport {
@@ -170,8 +248,7 @@ internal object SoundCloudLink {
         }
         missing.distinct().chunked(TRACK_BATCH).forEach { ids ->
             hydrateBatch(ids, full)
-            // Keep requests polite so large playlists (300-1000+ songs) don't trip 429 rate limits
-            if (missing.size > TRACK_BATCH) delay(120L)
+            if (missing.size > TRACK_BATCH) delay(100L)
         }
         val tracks = entries.mapNotNull { element ->
             element.obj()?.idString("id")?.let(full::get)?.toTrack(album)
@@ -191,31 +268,30 @@ internal object SoundCloudLink {
             }
             return
         }
-        // Batch failed (often a single blocked/deleted track or transient error) -> split and isolate bad IDs
         if (ids.size == 1) return
         val mid = (ids.size + 1) / 2
         hydrateBatch(ids.subList(0, mid), out)
         hydrateBatch(ids.subList(mid, ids.size), out)
     }
 
+    /**
+     * Parses SoundCloud titles accurately for Vietnamese & international formats:
+     * - Handles `Title || Artist`, `Title - Artist | Remix`, `Artist - Title`, and `Title /Artist`.
+     * - Never blindly reverses `Title - Artist` into swapped garbage; uses publisher_metadata and
+     *   artist hints, and TrackMatcher additionally tests both orientations symmetrically.
+     */
     private fun JsonObject.toTrack(album: String?): ImportedTrack? {
         val rawTitle = string("title")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val metaArtist = this["publisher_metadata"].obj()?.string("artist")?.trim()?.takeIf { it.isNotEmpty() }
         val uploader = this["user"].obj()?.string("username")?.trim().orEmpty()
 
-        // Vietnamese/indie SoundCloud tracks frequently put "Artist - Song | Channel" in the title while user.username is a fan page
         val (title, artist) = if (metaArtist != null) {
             rawTitle to metaArtist
         } else {
-            val noPipe = rawTitle.replace(PIPE_TAIL_REGEX, "").trim()
-            val parts = DASH_SPLIT_REGEX.split(noPipe, limit = 2)
-            if (parts.size == 2 && parts[0].length in 2..48 && parts[1].length in 2..80) {
-                parts[1].trim() to parts[0].trim()
-            } else {
-                noPipe.ifEmpty { rawTitle } to uploader
-            }
+            parseTitleAndArtist(rawTitle, uploader)
         }
-        val thumb = string("artwork_url")?.replace("-large.", "-t500x500.")
+        val thumb = (string("artwork_url") ?: this["user"].obj()?.string("avatar_url"))
+            ?.replace("-large.", "-t500x500.")
         val id = idString("id")
         return ImportedTrack(
             title = title,
@@ -225,6 +301,50 @@ internal object SoundCloudLink {
             thumbnailUrl = thumb,
             sourceId = id?.let { "soundcloud:track:$it" },
         )
+    }
+
+    private fun parseTitleAndArtist(rawTitle: String, uploader: String): Pair<String, String> {
+        // 1. "Title || Artist" (very common on Vietnamese SoundCloud uploads)
+        val doublePipe = DOUBLE_PIPE_SPLIT.split(rawTitle, limit = 2)
+        if (doublePipe.size == 2 && doublePipe[0].isNotBlank() && doublePipe[1].length in 2..60) {
+            return doublePipe[0].trim() to doublePipe[1].trim()
+        }
+
+        // Strip trailing "| Channel / Remix label" ONLY when there is a dash split before it, or keep remix note clean
+        val pipeParts = SINGLE_PIPE_SPLIT.split(rawTitle, limit = 2)
+        val primaryChunk = pipeParts[0].trim()
+        val tailPipe = pipeParts.getOrNull(1)?.trim().orEmpty()
+
+        // 2. "Title /Artist"
+        SLASH_ARTIST_SPLIT.find(primaryChunk)?.let { m ->
+            val left = primaryChunk.substring(0, m.range.first).trim()
+            val right = m.groupValues[1].trim()
+            if (left.length >= 2 && right.length >= 2) {
+                return left to right
+            }
+        }
+
+        // 3. "A - B": determine whether A or B is the artist (Vietnamese tracks are predominantly "Title - Artist")
+        val dashParts = DASH_SPLIT_REGEX.split(primaryChunk, limit = 2)
+        if (dashParts.size == 2) {
+            val left = dashParts[0].trim()
+            val right = dashParts[1].trim()
+            if (left.length in 2..80 && right.length in 2..80) {
+                val leftLooksArtist = ARTIST_HINT_REGEX.containsMatchIn(left) ||
+                    (uploader.length >= 3 && left.contains(uploader, ignoreCase = true))
+                val rightLooksArtist = ARTIST_HINT_REGEX.containsMatchIn(right) ||
+                    (uploader.length >= 3 && right.contains(uploader, ignoreCase = true))
+                return when {
+                    leftLooksArtist && !rightLooksArtist -> right to left
+                    rightLooksArtist && !leftLooksArtist -> left to right
+                    // Default: preserve left as title, right as artist (Vietnamese SC standard); TrackMatcher also tries swapped!
+                    else -> left to right
+                }
+            }
+        }
+
+        val fallbackArtist = uploader.ifBlank { tailPipe }
+        return primaryChunk.ifEmpty { rawTitle } to fallbackArtist
     }
 
     private fun JsonObject.toAuthor(): PlaylistAuthor? {
@@ -262,14 +382,14 @@ internal object SoundCloudLink {
 
     private suspend fun readClientId(): String {
         val home = LinkImporter.getOk("https://soundcloud.com/", "SoundCloud")
-        CLIENT_ID_REGEX.find(home)?.groupValues?.get(1)?.let {
+        (STRICT_CLIENT_ID_REGEX.find(home) ?: BROAD_CLIENT_ID_REGEX.find(home))?.groupValues?.get(1)?.let {
             clientId = it
             return it
         }
-        val scripts = ASSET_SCRIPT_REGEX.findAll(home).map { it.value }.distinct().toList().takeLast(10)
+        val scripts = ASSET_SCRIPT_REGEX.findAll(home).map { it.value }.distinct().toList().takeLast(12)
         for (scriptUrl in scripts.asReversed()) {
             val js = runCatching { LinkImporter.getOk(scriptUrl, "SoundCloud") }.getOrNull() ?: continue
-            CLIENT_ID_REGEX.find(js)?.groupValues?.get(1)?.let {
+            (STRICT_CLIENT_ID_REGEX.find(js) ?: BROAD_CLIENT_ID_REGEX.find(js))?.groupValues?.get(1)?.let {
                 clientId = it
                 return it
             }

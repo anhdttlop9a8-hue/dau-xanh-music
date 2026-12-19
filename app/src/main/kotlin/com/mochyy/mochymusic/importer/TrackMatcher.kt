@@ -91,6 +91,17 @@ class TrackMatcher(
         } else emptyList()
         pick(track, titleOnlySongs, SONG_ACCEPT)?.let { return it }
 
+        // For SoundCloud, many uploads are "Artist - Title" while others are "Title - Artist" — test swapped orientation too
+        val swappedSongs = if (source == ImportSource.SOUNDCLOUD && track.artist.isNotBlank()) {
+            val swappedTrack = track.copy(title = track.artist, artist = track.title)
+            val swappedQ = cleanSoundCloudTitle(swappedTrack.title)
+            if (swappedQ.length >= 3 && !swappedQ.equals(query, ignoreCase = true)) {
+                search("$swappedQ ${splitArtists(swappedTrack.artist).firstOrNull().orEmpty()}".trim(), com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG)
+                    .map { it to max(score(track, it), score(swappedTrack, it)) }
+            } else emptyList()
+        } else emptyList()
+        pick(track, swappedSongs, SONG_ACCEPT)?.let { return it }
+
         // some tracks only exist as uploads/videos on youtube
         val videos = search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_VIDEO).map { it to score(track, it) }
         pick(track, videos, VIDEO_ACCEPT)?.let { return it }
@@ -102,7 +113,7 @@ class TrackMatcher(
             }
         }
 
-        return pick(track, songs + altSongs + titleOnlySongs, SONG_FALLBACK_ACCEPT)
+        return pick(track, songs + altSongs + titleOnlySongs + swappedSongs, SONG_FALLBACK_ACCEPT)
     }
 
     private fun fallbackSearchQuery(track: ImportedTrack, primary: String): String? {
@@ -166,9 +177,10 @@ class TrackMatcher(
         // a remix/live/stage take the source didn't ask for is a different song, whole words on the raw titles since cleaning drops live markers and live is inside alive
         val rawTarget = " ${normalizeText(track.title)} "
         val rawCandidate = " ${normalizeText(candidate.title)} "
+        val penaltyWeight = if (source == ImportSource.SOUNDCLOUD) 0.14 else VERSION_PENALTY
         val versionPenalty = VERSION_WORDS.count { word ->
             rawCandidate.contains(" $word ") != rawTarget.contains(" $word ")
-        } * VERSION_PENALTY
+        } * penaltyWeight
 
         if (titleScore < MIN_TITLE) return 0.0
         // SoundCloud fan channels rarely carry the real artist in `user.username`, so don't nuke an exact-title match

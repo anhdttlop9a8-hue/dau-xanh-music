@@ -30,6 +30,7 @@ enum class LinkSource(val label: String, val example: String) {
     DEEZER("Deezer", "https://www.deezer.com/playlist/…"),
     YOUTUBE("YouTube Music", "https://music.youtube.com/playlist?list=…"),
     SOUNDCLOUD("SoundCloud", "https://soundcloud.com/…/sets/…"),
+    ZING_MP3("Zing MP3", "https://zingmp3.vn/album/… hoặc /zing-chart"),
 }
 
 class LinkImportException(message: String) : Exception(message)
@@ -99,6 +100,7 @@ object LinkImporter {
             "tidal.com" in text -> LinkSource.TIDAL
             "deezer" in text || "dzr.page.link" in text -> LinkSource.DEEZER
             "soundcloud.com" in text || "on.soundcloud.com" in text -> LinkSource.SOUNDCLOUD
+            "zingmp3.vn" in text || "mp3.zing.vn" in text -> LinkSource.ZING_MP3
             "youtube.com" in text || "youtu.be" in text -> LinkSource.YOUTUBE
             else -> null
         }
@@ -114,7 +116,8 @@ object LinkImporter {
             LinkSource.DEEZER -> fetchDeezer(resolved)
             LinkSource.YOUTUBE -> fetchYouTube(resolved)
             LinkSource.SOUNDCLOUD -> SoundCloudLink.fetch(resolved)
-            null -> throw LinkImportException("Paste a Spotify, Apple Music, Tidal, Deezer, YouTube Music or SoundCloud link.")
+            LinkSource.ZING_MP3 -> ZingMp3Link.fetch(resolved)
+            null -> throw LinkImportException("Paste a Spotify, Apple Music, Tidal, Deezer, YouTube Music, SoundCloud or Zing MP3 link.")
         }
     }
 

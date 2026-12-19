@@ -156,7 +156,8 @@ internal object ShazamSignatureGenerator {
                 val peakMagAfter = ln(max(1.0 / 64.0, fftMinus46[binPos + 1])) * 1477.3 + 6144
 
                 val peakVariation1 = peakMag * 2 - peakMagBefore - peakMagAfter
-                val peakVariation2 = (peakMagAfter - peakMagBefore) * 32 / peakVariation1
+                if (peakVariation1 <= 1e-6) continue
+                val peakVariation2 = ((peakMagAfter - peakMagBefore) * 32 / peakVariation1).coerceIn(-32.0, 32.0)
 
                 val correctedBin = binPos * 64.0 + peakVariation2
                 val frequencyHz = correctedBin * (16000.0 / 2.0 / 1024.0 / 64.0)
@@ -234,7 +235,7 @@ internal object ShazamSignatureGenerator {
             val fullBuf = ByteArrayOutputStream(56 + contents.size)
             fullBuf.write(headerBytes)
             writeLittleEndian32(fullBuf, 0x40000000)
-            writeLittleEndian32(fullBuf, contents.size + 8)
+            writeLittleEndian32(fullBuf, contents.size)
             fullBuf.write(contents)
 
             val fullBytes = fullBuf.toByteArray()

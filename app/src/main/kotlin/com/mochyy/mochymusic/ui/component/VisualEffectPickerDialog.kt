@@ -59,18 +59,29 @@ fun VisualEffectPickerDialog(
     val emerald = palette.accent
     val emeraldBright = palette.accentBright
 
-    val (modeRaw, setModeRaw) = rememberPreference(VisualEffectModeKey, defaultValue = VisualEffectMode.ORIGINAL.name)
+    val (modeRaw, setModeRaw) = rememberPreference(VisualEffectModeKey, defaultValue = "")
     val (refract, setRefract) = rememberPreference(LiquidGlassRefractKey, defaultValue = 1.0f)
-    val (dispersion, setDispersion) = rememberPreference(LiquidGlassDispersionKey, defaultValue = 1.0f)
+    val (dispersion, setDispersion) = rememberPreference(LiquidGlassDispersionKey, defaultValue = 1.15f)
     val (fresnel, setFresnel) = rememberPreference(LiquidGlassFresnelKey, defaultValue = 1.0f)
 
-    val isLiquid = modeRaw == VisualEffectMode.LIQUID_GLASS.name
+    val hwSupportsLiquid = androidx.compose.runtime.remember(context) {
+        com.mochyy.mochymusic.utils.LowRamGuard.supportsLiquidGlass(context)
+    }
+    val hwSummary = androidx.compose.runtime.remember(context) {
+        com.mochyy.mochymusic.utils.LowRamGuard.deviceHardwareSummary(context)
+    }
+    val isAuto = modeRaw.isBlank()
+    val isLiquid = when (modeRaw) {
+        VisualEffectMode.LIQUID_GLASS.name -> true
+        VisualEffectMode.ORIGINAL.name -> false
+        else -> hwSupportsLiquid
+    }
 
-    fun pickAndSave(target: VisualEffectMode, closeAfter: Boolean) {
-        setModeRaw(target.name)
+    fun pickAndSaveRaw(rawValue: String, closeAfter: Boolean) {
+        setModeRaw(rawValue)
         scope.launch {
             context.dataStore.edit {
-                it[VisualEffectModeKey] = target.name
+                it[VisualEffectModeKey] = rawValue
                 it[VisualEffectChosenKey] = true
             }
         }
@@ -111,7 +122,7 @@ fun VisualEffectPickerDialog(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (firstTimeTitle) "Bạn muốn dùng hiệu ứng gốc hay Liquid Glass?" else "Hiệu ứng gốc / Liquid Glass (iOS 26)",
+                    text = if (firstTimeTitle) "Bạn muốn dùng hiệu ứng gốc hay Liquid Glass?" else "Hiệu ứng gốc / Liquid Glass (iOS 27)",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = palette.titleText,
@@ -119,35 +130,53 @@ fun VisualEffectPickerDialog(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Tự thích ứng nền Sáng/Tối theo thiết bị. Đổi lại bất kỳ lúc nào trong Cài đặt.",
-                    fontSize = 12.sp,
-                    color = palette.mutedText,
+                    text = "Thiết bị: $hwSummary",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = emeraldBright,
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Option 0: Auto hardware-aware mode (recommended)
+                EffectChoiceCard(
+                    title = "Tự động theo phần cứng (Khuyên dùng)",
+                    subtitle = if (hwSupportsLiquid) {
+                        "Máy đủ mạnh — tự bật Liquid Glass iOS 27 (tán sắc 7 dải cầu vồng & cảm biến nghiêng)."
+                    } else {
+                        "Tự tắt Liquid Glass để chống giật lag, ưu tiên mượt 60-120 FPS."
+                    },
+                    selected = isAuto,
+                    isLiquidPreview = hwSupportsLiquid,
+                    refract = refract,
+                    dispersion = dispersion,
+                    fresnel = fresnel,
+                    onClick = { pickAndSaveRaw("", closeAfter = false) },
+                )
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Option 1: Original Frosted
                 EffectChoiceCard(
-                    title = "Hiệu ứng gốc",
-                    subtitle = "Kính mờ tối giản quen thuộc, nhẹ nhất và giữ đúng phong cách ban đầu.",
-                    selected = !isLiquid,
+                    title = "Hiệu ứng gốc (Siêu mượt)",
+                    subtitle = "Kính mờ tối giản thuần khiết, tiêu thụ GPU tối thiểu trên mọi máy.",
+                    selected = !isAuto && !isLiquid,
                     isLiquidPreview = false,
                     refract = refract,
                     dispersion = dispersion,
                     fresnel = fresnel,
-                    onClick = { pickAndSave(VisualEffectMode.ORIGINAL, closeAfter = false) },
+                    onClick = { pickAndSaveRaw(VisualEffectMode.ORIGINAL.name, closeAfter = false) },
                 )
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Option 2: iOS Liquid Glass (AGSL optical Snell refraction + RGB dispersion + Fresnel)
+                // Option 2: iOS Liquid Glass (AGSL optical Snell refraction + 7-band rainbow dispersion + Gyro Fresnel)
                 EffectChoiceCard(
-                    title = "Liquid Glass (iOS)",
-                    subtitle = "Mô phỏng quang học kính lỏng iOS: khúc xạ Snell (IOR 1.52), tán sắc RGB quang phổ & phản chiếu viền Schlick Fresnel.",
-                    selected = isLiquid,
+                    title = "Liquid Glass (iOS 27 — Luôn bật)",
+                    subtitle = "Khúc xạ thấu kính Snell (IOR 1.52), tán sắc cầu vồng 7 dải quang phổ & phản chiếu nghiêng theo con quay hồi chuyển.",
+                    selected = !isAuto && isLiquid,
                     isLiquidPreview = true,
                     refract = refract,
                     dispersion = dispersion,
                     fresnel = fresnel,
-                    onClick = { pickAndSave(VisualEffectMode.LIQUID_GLASS, closeAfter = false) },
+                    onClick = { pickAndSaveRaw(VisualEffectMode.LIQUID_GLASS.name, closeAfter = false) },
                 )
 
                 // Fine-tuning optical sliders when Liquid Glass is active
@@ -197,19 +226,12 @@ fun VisualEffectPickerDialog(
                             ),
                         )
                         .clickable {
-                            pickAndSave(
-                                if (isLiquid) VisualEffectMode.LIQUID_GLASS else VisualEffectMode.ORIGINAL,
-                                closeAfter = true,
-                            )
+                            pickAndSaveRaw(modeRaw, closeAfter = true)
                         }
                         .padding(vertical = 13.dp),
                 ) {
                     Text(
-                        text = if (firstTimeTitle) {
-                            if (isLiquid) "Áp dụng Liquid Glass (iOS 26)" else "Giữ Hiệu ứng gốc"
-                        } else {
-                            "Xong & Áp dụng"
-                        },
+                        text = "Xong & Áp dụng",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = palette.onAccent,

@@ -8,6 +8,7 @@ import com.mochyy.mochymusic.db.MusicDatabase
 import com.mochyy.mochymusic.db.entities.Artist
 import com.mochyy.mochymusic.db.entities.Song
 import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.utils.FreshTasteFilter
 import com.mochyy.mochymusic.utils.ListeningGenres
 import com.mochyy.mochymusic.utils.NotRecommended
 import com.mochyy.mochymusic.backend.CatalogBackend
@@ -307,6 +308,7 @@ class HomeRecommender(
             .filterExplicit(hideExplicit)
             .filter { song ->
                 !song.isVideoSong && song.id !in profile.avoidSongs &&
+                    !FreshTasteFilter.isUnwanted(song) &&
                     song.artists.none { it.name.lowercase() in profile.avoidArtists }
             }
             .distinctBy { it.id }

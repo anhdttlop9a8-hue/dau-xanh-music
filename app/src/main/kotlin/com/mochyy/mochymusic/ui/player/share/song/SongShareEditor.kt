@@ -137,7 +137,38 @@ private fun ColumnScope.EditorContent(session: SongShareSession, popup: PopupShe
         }
     }
     if (hasCard) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+        ) {
+            ShareCardPreset.entries.forEach { preset ->
+                val active = session.cardPreset == preset
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) Color.White else MenuRowSurface)
+                        .border(
+                            width = 1.dp,
+                            color = if (active) Color.White else Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(50),
+                        )
+                        .clickable { session.applyPreset(preset) }
+                        .padding(horizontal = 13.dp, vertical = 7.dp),
+                ) {
+                    Text(
+                        text = preset.label,
+                        fontFamily = InterFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
         ShareSwitchRow(
             title = stringResource(R.string.song_share_card_only),
             hint = stringResource(R.string.song_share_card_only_hint),

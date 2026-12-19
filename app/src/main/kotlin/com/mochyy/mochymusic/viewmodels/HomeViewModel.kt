@@ -49,6 +49,8 @@ import com.mochyy.mochymusic.utils.ArtistVideos
 import com.mochyy.mochymusic.utils.FeedVideoKind
 import com.mochyy.mochymusic.utils.HomeVideo
 import com.mochyy.mochymusic.utils.AiMusicFilter
+import com.mochyy.mochymusic.utils.FreshTasteFilter
+import com.mochyy.mochymusic.utils.FreshTasteFilter.filterFreshTaste
 import com.mochyy.mochymusic.utils.NotRecommended
 import com.mochyy.mochymusic.utils.isAiMusic
 import com.mochyy.mochymusic.utils.withoutAi
@@ -383,6 +385,7 @@ class HomeViewModel @Inject constructor(
                         CatalogBackend.related(endpoint).onSuccess { page ->
                             val candidates = page.songs.filter { item ->
                                 item.id != seed.id && item.id !in hidden &&
+                                    !FreshTasteFilter.isUnwanted(item) &&
                                     !(hideVideoSongs && item.isVideoSong) &&
                                     !(hideExplicit && item.explicit) &&
                                     !(hideAi && item.isAiMusic())
@@ -578,7 +581,7 @@ class HomeViewModel @Inject constructor(
             ?.flatMap { it.items }
             .orEmpty()
         val rawHits = if (trendItems.isNotEmpty()) trendItems else section?.items.orEmpty()
-        val hits = rawHits.distinctBy { it.id }.withoutAi(hidesAi()).take(24).let { SongVersions.preferSongs(it) }
+        val hits = rawHits.distinctBy { it.id }.withoutAi(hidesAi()).filterFreshTaste().take(24).let { SongVersions.preferSongs(it) }
         if (hits.isNotEmpty()) {
             allTimeHits.value = hits
             homeFeedCache.saveAllTimeHits(hits)
@@ -948,7 +951,9 @@ class HomeViewModel @Inject constructor(
                             .filterExplicit(hideExplicit)
                             .filterVideoSongs(hideVideoSongs)
                             .filterYoutubeShorts(hideYoutubeShorts)
-                            .withoutAi(hideAi).distinctBy { it.id }
+                            .withoutAi(hideAi)
+                            .filterFreshTaste()
+                            .distinctBy { it.id }
                             .filterNot { it.id in hidden }
                         if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
                     }
@@ -959,7 +964,7 @@ class HomeViewModel @Inject constructor(
             }
             launchSafely {
                 CatalogBackend.explore().onSuccess { page ->
-                    val filteredAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit)
+                    val filteredAlbums = page.newReleaseAlbums.filterExplicit(hideExplicit).filterFreshTaste()
                     explorePage.value = page.copy(
                         newReleaseAlbums = filteredAlbums
                     )
@@ -970,7 +975,7 @@ class HomeViewModel @Inject constructor(
                 }.onFailure { reportException(it) }
                 if (newReleasesForHome.value.isNullOrEmpty()) {
                     CatalogBackend.newReleaseAlbums().onSuccess { albums ->
-                        val filtered = albums.filterExplicit(hideExplicit).take(20)
+                        val filtered = albums.filterExplicit(hideExplicit).filterFreshTaste().take(20)
                         if (filtered.isNotEmpty()) newReleasesForHome.value = filtered
                     }
                 }
@@ -1191,7 +1196,7 @@ class HomeViewModel @Inject constructor(
             val filteredNext = songVersionsOf(nextSections.sections).mapNotNull { section ->
                 if (isCommunityOrTrendingSection(section.title)) return@mapNotNull null
                 val filteredItems = section.items.filterExplicit(hideExplicit).filterVideoSongs(hideVideoSongs).filterYoutubeShorts(hideYoutubeShorts)
-                    .withoutAi(hideAi).distinctBy { it.id }
+                    .withoutAi(hideAi).filterFreshTaste().distinctBy { it.id }
                 if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
             }
             homePage.value = nextSections.copy(

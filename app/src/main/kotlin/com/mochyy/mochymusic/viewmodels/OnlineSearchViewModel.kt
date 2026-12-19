@@ -18,7 +18,10 @@ import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
 import com.mochyy.mochymusic.extensions.toMediaItem
 import com.mochyy.mochymusic.importer.ImportMatches
 import com.mochyy.mochymusic.importer.ImportSource
+import com.mochyy.mochymusic.importer.SoundCloudLink
 import com.mochyy.mochymusic.importer.TrackMatcher
+import com.mochyy.mochymusic.importer.ZingMp3Link
+import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.models.ItemsPage
 import com.mochyy.mochymusic.models.toMediaMetadata
 import com.mochyy.mochymusic.module.IntegrationArtist
@@ -79,13 +82,38 @@ constructor(
     var serviceBusyTrackKey by mutableStateOf<String?>(null)
         private set
 
-    /** every source search can switch between, from the app graph's search stack, the first one being where it opens */
-    val sources: List<Pair<String, String>> = AppRoutes.searchSources().map { id -> id to sourceName(id) }
+    /** every source search can switch between: prioritized Spotify -> YouTube Music -> SoundCloud -> Zing MP3 */
+    val sources: List<Pair<String, String>> = buildList {
+        add(SOURCE_ALL to "Tất cả")
+        add(ServiceIds.SPOTIFY to "Spotify")
+        add(SlotItems.Catalog to "YouTube Music")
+        add(SOURCE_SOUNDCLOUD to "SoundCloud")
+        add(SOURCE_ZINGMP3 to "Zing MP3")
+        AppRoutes.searchSources().forEach { id ->
+            if (none { it.first == id }) add(id to sourceName(id))
+        }
+    }
 
-    var selectedSource by mutableStateOf(sources.firstOrNull()?.first ?: SlotItems.Catalog)
+    var selectedSource by mutableStateOf(SOURCE_ALL)
+        private set
+
+    var soundCloudResults by mutableStateOf<List<SongItem>>(emptyList())
+        private set
+    var soundCloudSearching by mutableStateOf(false)
+        private set
+
+    var zingResults by mutableStateOf<List<SongItem>>(emptyList())
+        private set
+    var zingSearching by mutableStateOf(false)
+        private set
+
+    var spotifyConnected by mutableStateOf(false)
+        private set
+    var spotifyQuickTracks by mutableStateOf<List<IntegrationTrack>>(emptyList())
         private set
 
     private var searchJob: Job? = null
+    private var auxSearchJob: Job? = null
 
     init {
         start(selectedSource)
@@ -96,19 +124,71 @@ constructor(
         if (id == selectedSource) return
         selectedSource = id
         serviceResult = null
-        summaryPage = null
-        viewStateMap.clear()
         start(id)
     }
 
-    private fun sourceName(id: String): String =
-        if (AppRoutes.isService(id)) ServiceIntegrationBackend.module(id)?.info?.name ?: id
+    private fun sourceName(id: String): String = when (id) {
+        SOURCE_ALL -> "Tất cả"
+        SOURCE_SOUNDCLOUD -> "SoundCloud"
+        SOURCE_ZINGMP3 -> "Zing MP3"
+        ServiceIds.SPOTIFY -> "Spotify"
+        else -> if (AppRoutes.isService(id)) ServiceIntegrationBackend.module(id)?.info?.name ?: id
         else CatalogBackend.activeProviderName.value ?: "YouTube Music"
+    }
+
+    private fun launchAuxSourcesIfNeeded() {
+        if (auxSearchJob != null) return
+        auxSearchJob = viewModelScope.launch {
+            launch(Dispatchers.IO) {
+                val spMod = ServiceIntegrationBackend.module(ServiceIds.SPOTIFY)
+                val spOk = spMod != null && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)
+                withContext(Dispatchers.Main) { spotifyConnected = spOk }
+                if (spOk && spMod != null) {
+                    val res = runCatching { spMod.search(query, limit = 8) }.getOrNull()
+                    if (res != null) {
+                        withContext(Dispatchers.Main) { spotifyQuickTracks = res.tracks.take(6) }
+                    }
+                }
+            }
+            launch(Dispatchers.IO) {
+                withContext(Dispatchers.Main) { soundCloudSearching = true }
+                val tracks = runCatching { SoundCloudLink.searchTracks(query, limit = 20) }.getOrDefault(emptyList())
+                withContext(Dispatchers.Main) {
+                    soundCloudResults = tracks
+                    soundCloudSearching = false
+                }
+            }
+            launch(Dispatchers.IO) {
+                withContext(Dispatchers.Main) { zingSearching = true }
+                val tracks = runCatching { ZingMp3Link.searchTracks(query, limit = 20) }.getOrDefault(emptyList())
+                withContext(Dispatchers.Main) {
+                    zingResults = tracks
+                    zingSearching = false
+                }
+            }
+        }
+    }
 
     private fun start(source: String) {
         searchJob?.cancel()
+        launchAuxSourcesIfNeeded()
         searchJob = viewModelScope.launch {
-            val activeMod = if (AppRoutes.isService(source)) ServiceIntegrationBackend.module(source) else null
+            if (source == SOURCE_SOUNDCLOUD || source == SOURCE_ZINGMP3) {
+                activeServiceId = null
+                activeServiceName = null
+                return@launch
+            }
+            val activeMod = if (source != SOURCE_ALL && source != SlotItems.Catalog) {
+                ServiceIntegrationBackend.module(source)
+            } else null
+            if (source == ServiceIds.SPOTIFY && (activeMod == null || !ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY))) {
+                activeServiceId = ServiceIds.SPOTIFY
+                activeServiceName = "Spotify"
+                spotifyConnected = false
+                serviceSearching = false
+                serviceResult = IntegrationSearchResult()
+                return@launch
+            }
             if (activeMod != null) {
                 activeServiceId = activeMod.serviceId
                 activeServiceName = activeMod.info.name
@@ -127,6 +207,49 @@ constructor(
                 loadFilter(activeFilter)
             }
         }
+    }
+
+    fun playDirectSourceTrack(song: SongItem, playerConnection: PlayerConnection) {
+        playerConnection.playQueue(
+            ListQueue(
+                title = song.title,
+                items = listOf(song.toMediaItem()),
+            ),
+        )
+    }
+
+    fun playSpotifyQuickTrack(track: IntegrationTrack, playerConnection: PlayerConnection) {
+        val key = trackKey(track)
+        viewModelScope.launch(Dispatchers.IO) {
+            withContext(Dispatchers.Main) { serviceBusyTrackKey = key }
+            try {
+                val matcher = if (CatalogBackend.isAvailable.value) TrackMatcher(ImportMatches.get(context), ImportSource.SPOTIFY) else null
+                val songItem = try {
+                    ServiceHomeProvider.toPlayableSongItem(track, ServiceIds.SPOTIFY, matcher)
+                } finally {
+                    matcher?.flush()
+                }
+                withContext(Dispatchers.Main) {
+                    if (CatalogBackend.isAvailable.value && !songItem.id.startsWith("svc:")) {
+                        playerConnection.playQueue(YouTubeQueue.radio(songItem.toMediaMetadata()))
+                    } else {
+                        playerConnection.playQueue(
+                            ListQueue(title = track.title, items = listOf(songItem.toMediaItem())),
+                        )
+                    }
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    if (serviceBusyTrackKey == key) serviceBusyTrackKey = null
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val SOURCE_ALL = "dauxanh_all"
+        const val SOURCE_SOUNDCLOUD = "dauxanh_soundcloud"
+        const val SOURCE_ZINGMP3 = "dauxanh_zingmp3"
     }
 
     fun retry() {

@@ -5,7 +5,7 @@ import com.music.shazamkit.models.ShazamRequestJson
 import com.music.shazamkit.models.ShazamResponseJson
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.cio.CIO
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -61,7 +61,7 @@ object Shazam {
     private var isProcessingQueue = false
 
     private val client by lazy {
-        HttpClient(CIO) {
+        HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json(
                     Json {
@@ -74,7 +74,11 @@ object Shazam {
             expectSuccess = false
 
             engine {
-                requestTimeout = 30000
+                config {
+                    connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                    readTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
+                    writeTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                }
             }
         }
     }
@@ -120,23 +124,26 @@ object Shazam {
     private suspend fun enqueueRequest(
         signature: String,
         sampleDurationMs: Long
-    ): Result<RecognitionResult> = requestMutex.withLock {
-        if (requestQueue.size >= MAX_QUEUE_SIZE) {
-            return Result.failure(Exception("Request queue is full. Please wait."))
-        }
+    ): Result<RecognitionResult> {
+        val request = requestMutex.withLock {
+            if (requestQueue.size >= MAX_QUEUE_SIZE) {
+                return Result.failure(Exception("Request queue is full. Please wait."))
+            }
 
-        val requestId = nextRequestId++
-        val request = PendingRequest(
-            id = requestId,
-            signature = signature,
-            sampleDurationMs = sampleDurationMs
-        )
+            val requestId = nextRequestId++
+            val pending = PendingRequest(
+                id = requestId,
+                signature = signature,
+                sampleDurationMs = sampleDurationMs
+            )
 
-        requestQueue.offer(request)
+            requestQueue.offer(pending)
 
-        if (!isProcessingQueue) {
-            isProcessingQueue = true
-            processQueue()
+            if (!isProcessingQueue) {
+                isProcessingQueue = true
+                scope.launch { processQueue() }
+            }
+            pending
         }
 
         return request.awaitResult()
@@ -209,9 +216,9 @@ object Shazam {
         signature: String,
         sampleDurationMs: Long
     ): RecognitionResult {
-        val timestamp = System.currentTimeMillis() / 1000
+        val timestamp = System.currentTimeMillis()
         val uuid1 = UUID.randomUUID().toString().uppercase()
-        val uuid2 = UUID.randomUUID().toString()
+        val uuid2 = UUID.randomUUID().toString().uppercase()
 
         val request = ShazamRequestJson(
             geolocation = ShazamRequestJson.Geolocation(

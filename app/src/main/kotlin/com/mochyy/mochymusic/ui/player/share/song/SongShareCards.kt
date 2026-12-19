@@ -4,17 +4,26 @@ package com.mochyy.mochymusic.ui.player.share.song
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.abs
+import kotlin.math.sin
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -78,12 +87,71 @@ internal fun cardCornerOf(kind: SongShareKind): Dp = when (kind) {
 private fun cardText(size: Float, weight: FontWeight, color: Color, tracking: Float = -0.4f) =
     TextStyle(fontFamily = InterFontFamily, fontWeight = weight, fontSize = size.sp, letterSpacing = tracking.sp, color = color)
 
-// the tall card: the cover on top, the song under it, and a line that fills as the clip plays
+private val PrismRimColors = listOf(
+    Color(0xD9FFFFFF),
+    Color(0x997DF9FF),
+    Color(0x99A58BFF),
+    Color(0x99FF82C4),
+    Color(0x99FFE07D),
+    Color(0xCCFFFFFF),
+)
+
+// the tall card: supports 4 lively 1-tap share styles (Liquid Prism, Vinyl Spin, Editorial Poster, Pure Polaroid)
 @Composable
 internal fun MusicOnlyCard(session: SongShareSession, positionMs: () -> Long, moving: Boolean) {
-    val ink = session.cardInk
-    Column(Modifier.width(MusicCardWidth).padding(14.dp)) {
-        CardCover(session.art.cover, ink, corner = 14.dp, modifier = Modifier.fillMaxWidth().aspectRatio(1f))
+    val preset = session.cardPreset
+    val ink = if (preset == ShareCardPreset.PURE_POLAROID) Color(0xFF101714) else session.cardInk
+    val cardMod = Modifier
+        .width(MusicCardWidth)
+        .then(
+            when (preset) {
+                ShareCardPreset.LIQUID_PRISM -> Modifier.border(
+                    width = 1.4.dp,
+                    brush = Brush.sweepGradient(PrismRimColors),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.MusicOnly)),
+                )
+                ShareCardPreset.EDITORIAL_POSTER -> Modifier.border(
+                    width = 1.2.dp,
+                    color = ink.copy(alpha = 0.28f),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.MusicOnly)),
+                )
+                ShareCardPreset.PURE_POLAROID -> Modifier.background(Color(0xFFFAFBF9))
+                ShareCardPreset.VINYL_SPIN -> Modifier.border(
+                    width = 1.dp,
+                    color = Color.White.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.MusicOnly)),
+                )
+            },
+        )
+        .padding(if (preset == ShareCardPreset.PURE_POLAROID) 12.dp else 14.dp)
+
+    Column(cardMod) {
+        if (preset == ShareCardPreset.EDITORIAL_POSTER) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) {
+                Spacer(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF1DB954)))
+                Text("NOW PLAYING", style = cardText(8.5f, FontWeight.ExtraBold, ink.copy(alpha = 0.78f), 1.0f))
+            }
+        }
+        if (preset == ShareCardPreset.VINYL_SPIN) {
+            VinylSpinCover(
+                cover = session.art.cover,
+                ink = ink,
+                positionMs = positionMs,
+                moving = moving,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            )
+        } else {
+            CardCover(
+                session.art.cover,
+                ink,
+                corner = if (preset == ShareCardPreset.PURE_POLAROID) 6.dp else 14.dp,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            )
+        }
         Spacer(Modifier.height(12.dp))
         Text(session.share.title, style = cardText(15f, FontWeight.Bold, ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
@@ -93,22 +161,73 @@ internal fun MusicOnlyCard(session: SongShareSession, positionMs: () -> Long, mo
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        Spacer(Modifier.height(10.dp))
         if (moving) {
-            Spacer(Modifier.height(10.dp))
             ClipProgress(session, positionMs, ink)
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        MochyMark(ink, size = 12f)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            MochyMark(ink, size = 11.5f)
+            LiveShareWaveform(
+                positionMs = positionMs,
+                moving = moving,
+                color = if (preset == ShareCardPreset.PURE_POLAROID) Color(0xFF15803D) else ink.copy(alpha = 0.85f),
+            )
+        }
     }
 }
 
 // the wide card: the song on top, then its lyrics, each line sung as the song plays in a video
 @Composable
 internal fun LyricsCard(session: SongShareSession, positionMs: () -> Long, moving: Boolean) {
-    val ink = session.cardInk
-    Column(Modifier.width(LyricsCardWidth).padding(18.dp)) {
+    val preset = session.cardPreset
+    val ink = if (preset == ShareCardPreset.PURE_POLAROID) Color(0xFF101714) else session.cardInk
+    val cardMod = Modifier
+        .width(LyricsCardWidth)
+        .then(
+            when (preset) {
+                ShareCardPreset.LIQUID_PRISM -> Modifier.border(
+                    width = 1.4.dp,
+                    brush = Brush.sweepGradient(PrismRimColors),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.Lyrics)),
+                )
+                ShareCardPreset.EDITORIAL_POSTER -> Modifier.border(
+                    width = 1.2.dp,
+                    color = ink.copy(alpha = 0.28f),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.Lyrics)),
+                )
+                ShareCardPreset.PURE_POLAROID -> Modifier.background(Color(0xFFFAFBF9))
+                ShareCardPreset.VINYL_SPIN -> Modifier.border(
+                    width = 1.dp,
+                    color = Color.White.copy(alpha = 0.16f),
+                    shape = RoundedCornerShape(cardCornerOf(SongShareKind.Lyrics)),
+                )
+            },
+        )
+        .padding(18.dp)
+
+    Column(cardMod) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CardCover(session.art.cover, ink, corner = 10.dp, modifier = Modifier.size(46.dp))
+            if (preset == ShareCardPreset.VINYL_SPIN) {
+                VinylSpinCover(
+                    cover = session.art.cover,
+                    ink = ink,
+                    positionMs = positionMs,
+                    moving = moving,
+                    modifier = Modifier.size(48.dp),
+                )
+            } else {
+                CardCover(
+                    session.art.cover,
+                    ink,
+                    corner = if (preset == ShareCardPreset.PURE_POLAROID) 6.dp else 10.dp,
+                    modifier = Modifier.size(46.dp),
+                )
+            }
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(session.share.title, style = cardText(15f, FontWeight.Bold, ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -119,12 +238,121 @@ internal fun LyricsCard(session: SongShareSession, positionMs: () -> Long, movin
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            LiveShareWaveform(
+                positionMs = positionMs,
+                moving = moving,
+                color = if (preset == ShareCardPreset.PURE_POLAROID) Color(0xFF15803D) else ink.copy(alpha = 0.85f),
+            )
         }
         Spacer(Modifier.height(14.dp))
         CardLyrics(session, ink, sung = moving && session.lyricsSynced, positionMs)
         Spacer(Modifier.height(16.dp))
-        MochyMark(ink, size = 12f)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            MochyMark(ink, size = 12f)
+            if (preset == ShareCardPreset.EDITORIAL_POSTER) {
+                Text("LYRIC EDITION", style = cardText(9f, FontWeight.ExtraBold, ink.copy(alpha = 0.65f), 1.1f))
+            }
+        }
     }
+}
+
+@Composable
+private fun VinylSpinCover(
+    cover: ImageBitmap?,
+    ink: Color,
+    positionMs: () -> Long,
+    moving: Boolean,
+    modifier: Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .graphicsLayer {
+                rotationZ = if (moving) (positionMs() % 12_000L) / 12_000f * 360f else 18f
+            }
+            .clip(CircleShape)
+            .background(Color(0xFF0C0E10))
+            .drawBehind {
+                val r = size.minDimension * 0.5f
+                val c = Offset(size.width * 0.5f, size.height * 0.5f)
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.12f),
+                            Color.Transparent,
+                            Color.White.copy(alpha = 0.16f),
+                        ),
+                    ),
+                    radius = r,
+                    center = c,
+                )
+                for (ring in listOf(0.92f, 0.84f, 0.76f)) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.08f),
+                        radius = r * ring,
+                        center = c,
+                        style = Stroke(width = 0.8.dp.toPx()),
+                    )
+                }
+            }
+            .padding(8.dp),
+    ) {
+        if (cover != null) {
+            Image(
+                cover,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+            )
+        } else {
+            Spacer(Modifier.fillMaxSize().clip(CircleShape).background(ink.copy(alpha = 0.2f)))
+        }
+        // Vinyl center spindle hole
+        Spacer(
+            Modifier
+                .size(14.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF101315))
+                .border(1.5.dp, Color.White.copy(alpha = 0.45f), CircleShape),
+        )
+    }
+}
+
+@Composable
+private fun LiveShareWaveform(
+    positionMs: () -> Long,
+    moving: Boolean,
+    color: Color,
+) {
+    Spacer(
+        Modifier
+            .width(26.dp)
+            .height(14.dp)
+            .drawBehind {
+                val bars = 5
+                val gap = 2.dp.toPx()
+                val barW = ((size.width - gap * (bars - 1)) / bars).coerceAtLeast(1.5f)
+                val t = if (moving) positionMs() / 160f else 1.4f
+                for (i in 0 until bars) {
+                    val wave = 0.30f + 0.70f * abs(sin(t + i * 0.95f))
+                    val bh = (size.height * wave).coerceAtLeast(3.dp.toPx())
+                    val x = i * (barW + gap)
+                    val y = (size.height - bh) * 0.5f
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(x, y),
+                        size = Size(barW, bh),
+                        cornerRadius = CornerRadius(barW * 0.5f),
+                    )
+                }
+            },
+    )
 }
 
 @Composable

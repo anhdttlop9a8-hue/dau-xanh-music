@@ -1,10 +1,10 @@
 {
-  "tag": "v2.4.0",
-  "version": "2.4.0",
-  "title": "Dau xanh 2.4.0",
-  "publishedAt": "2026-12-19T07:05:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.4.0",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.4.0/dauxanh-2.4.0-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.4.0/dauxanh-2.4.0-universal.apk",
-  "body": "Đậu xanh Music v2.4.0: Đồng bộ Sáng/Tối toàn hệ thống (Theme M3 đầy đủ, Home, Search, Shazam, Settings, NavBar, system bars), nâng cấp Liquid Glass iOS 26 trong suốt thật (pre-blur 3-4.5dp khúc xạ Snell + tán sắc 5 bước sóng + phóng đại giọt nước), sửa triệt để nhập playlist SoundCloud (tách lô đệ quy 25->5->1 + hỗ trợ likes/track/on.soundcloud + bóc tên ca sĩ Việt Nam), nâng cấp hiệu ứng Lyric ánh sáng chảy (kể cả LRC dòng) & thanh bar ánh trăng 2 dải sáng + hạt sao."
+  "tag": "v2.5.0",
+  "version": "2.5.0",
+  "title": "Đậu xanh Music 2.5.0 — Pure Glass Final",
+  "publishedAt": "2026-12-19T16:00:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.0",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.0/dauxanh-2.5.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.0/dauxanh-2.5.0-universal.apk",
+  "body": "Đậu xanh Music v2.5.0 (Pure Glass Final): Sửa triệt để nhận diện nhạc Shazam (TLV + timestamp + Resampler + 2-pass probe), tự nhận diện Chip/RAM để tự tắt Liquid Glass chống giật trên máy yếu, nâng cấp Liquid Glass iOS 27 tán sắc cầu vồng 7 dải + cảm biến nghiêng Gyro, đồng bộ Sáng/Tối Pure Minimal toàn hệ thống (Home, Cài đặt, Tìm kiếm, Sub-settings), lọc sạch Bolero/Nhạc vàng/Karaoke, đồng bộ ảnh đại diện Google tự động, tìm kiếm đa nguồn có nhãn nguồn rõ ràng (Tất cả · Spotify · YouTube Music · SoundCloud · Zing MP3), nhập nhạc & đồng bộ trực tiếp Zing MP3 (#zingchart + playlist + phát 320/128kbps) & SoundCloud 2 tầng, nâng cấp Lyric quét mượt theo dòng + Thanh bar Pure Prism theo màu bìa, và 4 mẫu Card chia sẻ FB/IG sống động (Kính lỏng iOS · Đĩa Vinyl · Tạp chí · Polaroid)."
 }

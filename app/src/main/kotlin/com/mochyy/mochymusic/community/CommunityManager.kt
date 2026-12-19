@@ -2,8 +2,15 @@ package com.mochyy.mochymusic.community
 
 import android.content.Context
 import androidx.core.content.edit
+import androidx.datastore.preferences.core.edit as dsEdit
+import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.utils.dataStore
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,7 +52,7 @@ class CommunityManager @Inject constructor(
     private val _remoteConfig = MutableStateFlow<AppRemoteConfig?>(null)
     val remoteConfig: StateFlow<AppRemoteConfig?> = _remoteConfig.asStateFlow()
 
-    private val _googleEnabled = MutableStateFlow(false)
+    private val _googleEnabled = MutableStateFlow(true)
     val googleEnabled: StateFlow<Boolean> = _googleEnabled.asStateFlow()
 
     private val _unreadBanner = MutableStateFlow<AdminAnnouncement?>(null)
@@ -71,6 +78,7 @@ class CommunityManager @Inject constructor(
                     role = profile?.role ?: refreshed.role,
                     isBanned = profile?.isBanned ?: refreshed.isBanned,
                     banReason = profile?.banReason ?: refreshed.banReason,
+                    avatarUrl = profile?.avatarUrl?.ifBlank { refreshed.avatarUrl } ?: refreshed.avatarUrl,
                 )
                 saveSession(synced)
             }
@@ -179,7 +187,8 @@ class CommunityManager @Inject constructor(
                         latestProfile.role != cur.role ||
                             latestProfile.username != cur.username ||
                             latestProfile.isBanned != cur.isBanned ||
-                            latestProfile.banReason != cur.banReason
+                            latestProfile.banReason != cur.banReason ||
+                            (latestProfile.avatarUrl.isNotBlank() && latestProfile.avatarUrl != cur.avatarUrl)
                         )
                 ) {
                     saveSession(
@@ -188,6 +197,7 @@ class CommunityManager @Inject constructor(
                             username = latestProfile.username.ifBlank { cur.username },
                             isBanned = latestProfile.isBanned,
                             banReason = latestProfile.banReason,
+                            avatarUrl = latestProfile.avatarUrl.ifBlank { cur.avatarUrl },
                         ),
                     )
                 }
@@ -430,6 +440,21 @@ class CommunityManager @Inject constructor(
             putString("role", session.role)
             putBoolean("is_banned", session.isBanned)
             putString("ban_reason", session.banReason)
+            putString("avatar_url", session.avatarUrl)
+        }
+        // Automatically mirror Google OAuth avatar to app profile picture if unset or previously synced from Google
+        val avatar = session.avatarUrl
+        if (avatar.isNotBlank()) {
+            scope.launch {
+                runCatching {
+                    context.dataStore.dsEdit { ds ->
+                        val current = ds[ProfilePicUriKey].orEmpty()
+                        if (current.isBlank() || current.startsWith("https://lh3.googleusercontent.com/")) {
+                            ds[ProfilePicUriKey] = avatar
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -445,6 +470,18 @@ class CommunityManager @Inject constructor(
             role = prefs.getString("role", "user").orEmpty(),
             isBanned = prefs.getBoolean("is_banned", false),
             banReason = prefs.getString("ban_reason", "").orEmpty(),
+            avatarUrl = prefs.getString("avatar_url", "").orEmpty(),
         )
+    }
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface Accessor {
+        fun communityManager(): CommunityManager
+    }
+
+    companion object {
+        fun get(context: Context): CommunityManager =
+            EntryPointAccessors.fromApplication(context.applicationContext, Accessor::class.java).communityManager()
     }
 }

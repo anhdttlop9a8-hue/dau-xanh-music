@@ -247,7 +247,7 @@ private fun DrawScope.drawDefaultTrack(
     val startX = h / 2f
     val end = (startX + (size.width - h) * fraction).coerceAtLeast(startX)
 
-    // Glass groove track with faint luminous top highlight
+    // Frosted glass track groove with delicate upper glass rim
     drawLine(
         color = inactiveColor,
         start = Offset(startX, y),
@@ -256,35 +256,42 @@ private fun DrawScope.drawDefaultTrack(
         cap = StrokeCap.Round,
     )
     drawLine(
-        color = Color.White.copy(alpha = 0.14f),
+        color = Color.White.copy(alpha = 0.18f),
         start = Offset(startX, y - h * 0.28f),
         end = Offset(size.width - startX, y - h * 0.28f),
-        strokeWidth = 1.dp.toPx(),
+        strokeWidth = 0.9.dp.toPx(),
         cap = StrokeCap.Round,
     )
-    // Layered ambient moonlight mist hugging the filled liquid bar
-    if (fraction > 0.01f) {
+
+    // Soft album-tinted prism halo hugging the played span
+    if (fraction > 0.008f) {
         drawLine(
             brush = Brush.horizontalGradient(
-                0f to activeColor.copy(alpha = 0.06f),
-                0.55f to activeColor.copy(alpha = 0.22f),
-                1f to Color.White.copy(alpha = 0.44f),
+                0f to activeColor.copy(alpha = 0.12f),
+                0.62f to activeColor.copy(alpha = 0.34f),
+                1f to Color.White.copy(alpha = 0.42f),
                 startX = startX,
                 endX = end.coerceAtLeast(startX + 1f),
             ),
             start = Offset(startX, y),
             end = Offset(end, y),
-            strokeWidth = h + 11.dp.toPx(),
+            strokeWidth = h + 9.dp.toPx(),
             cap = StrokeCap.Round,
         )
     }
-    // Pearlescent aurora-white gradient body (soft tail -> pure luminous white crest)
+
+    // Pure Prism Liquid body: album accent -> luminous pearl -> crisp white crest
     if (end > startX + 1f) {
         drawLine(
             brush = Brush.horizontalGradient(
-                0f to activeColor.copy(alpha = 0.32f),
-                0.52f to activeColor.copy(alpha = 0.72f),
-                0.86f to Color.White.copy(alpha = 0.94f),
+                0f to activeColor.copy(alpha = 0.88f),
+                0.55f to Color(
+                    red = (activeColor.red * 0.55f + 0.45f).coerceIn(0f, 1f),
+                    green = (activeColor.green * 0.55f + 0.45f).coerceIn(0f, 1f),
+                    blue = (activeColor.blue * 0.55f + 0.45f).coerceIn(0f, 1f),
+                    alpha = 0.96f,
+                ),
+                0.88f to Color.White.copy(alpha = 0.97f),
                 1f to Color.White,
                 startX = startX,
                 endX = end,
@@ -294,90 +301,74 @@ private fun DrawScope.drawDefaultTrack(
             strokeWidth = h,
             cap = StrokeCap.Round,
         )
+        // Specular top caustic ribbon inside the liquid fill
+        drawLine(
+            color = Color.White.copy(alpha = 0.42f),
+            start = Offset(startX, y - h * 0.22f),
+            end = Offset(end, y - h * 0.22f),
+            strokeWidth = (h * 0.20f).coerceAtLeast(1.dp.toPx()),
+            cap = StrokeCap.Round,
+        )
     } else {
         drawLine(
-            color = activeColor.copy(alpha = 0.9f),
+            color = activeColor,
             start = Offset(startX, y),
             end = Offset(end, y),
             strokeWidth = h,
             cap = StrokeCap.Round,
         )
     }
-    // Dual liquid-light comets + trailing micro shimmer sparks + double-halo breathing glass bead
+
+    // Flowing glass light pulse + breathing Liquid Prism orb at the playhead
     if (sheenProgress >= 0f && end > startX + 8f) {
         val barLen = (end - startX).coerceAtLeast(1f)
-        // Comet 1: broad luminous pearl mist
-        val band1W = (barLen * 0.50f).coerceIn(32.dp.toPx(), 138.dp.toPx())
-        val cx1 = startX - band1W * 0.5f + (barLen + band1W) * sheenProgress
-        val sx1 = (cx1 - band1W * 0.5f).coerceAtLeast(startX)
-        val ex1 = (cx1 + band1W * 0.5f).coerceAtMost(end)
-        if (ex1 > sx1) {
+        val bandW = (barLen * 0.36f).coerceIn(28.dp.toPx(), 110.dp.toPx())
+        val cx = startX - bandW * 0.5f + (barLen + bandW) * sheenProgress
+        val sx = (cx - bandW * 0.5f).coerceAtLeast(startX)
+        val ex = (cx + bandW * 0.5f).coerceAtMost(end)
+        if (ex > sx) {
             drawLine(
                 brush = Brush.horizontalGradient(
                     0f to Color.Transparent,
-                    0.45f to Color.White.copy(alpha = 0.72f),
-                    0.75f to Color.White,
+                    0.5f to Color.White.copy(alpha = 0.85f),
                     1f to Color.Transparent,
-                    startX = cx1 - band1W * 0.5f,
-                    endX = cx1 + band1W * 0.5f,
+                    startX = cx - bandW * 0.5f,
+                    endX = cx + bandW * 0.5f,
                 ),
-                start = Offset(sx1, y),
-                end = Offset(ex1, y),
-                strokeWidth = h * 1.15f,
+                start = Offset(sx, y),
+                end = Offset(ex, y),
+                strokeWidth = h * 0.90f,
                 cap = StrokeCap.Round,
             )
         }
-        // Comet 2: sharp specular highlight racing half a cycle behind
-        val p2 = (sheenProgress + 0.5f) % 1f
-        val band2W = (barLen * 0.24f).coerceIn(18.dp.toPx(), 64.dp.toPx())
-        val cx2 = startX - band2W * 0.5f + (barLen + band2W) * p2
-        val sx2 = (cx2 - band2W * 0.5f).coerceAtLeast(startX)
-        val ex2 = (cx2 + band2W * 0.5f).coerceAtMost(end)
-        if (ex2 > sx2) {
-            drawLine(
-                brush = Brush.horizontalGradient(
-                    0f to Color.Transparent,
-                    0.5f to Color.White.copy(alpha = 0.96f),
-                    1f to Color.Transparent,
-                    startX = cx2 - band2W * 0.5f,
-                    endX = cx2 + band2W * 0.5f,
-                ),
-                start = Offset(sx2, y),
-                end = Offset(ex2, y),
-                strokeWidth = (h * 0.52f).coerceAtLeast(2.dp.toPx()),
-                cap = StrokeCap.Round,
-            )
-        }
-        // 3 delicate starlight shimmer dots drifting gently along the played span
-        for (i in 0..2) {
-            val sp = ((sheenProgress + i * 0.33f) % 1f)
-            val dx = startX + barLen * sp
-            val dy = y + sin(sp * Math.PI.toFloat() * 4f + i * 1.9f) * (h * 0.72f)
-            val twinkle = sin(sp * Math.PI.toFloat()).coerceIn(0f, 1f)
-            drawCircle(
-                color = Color.White.copy(alpha = 0.65f * twinkle),
-                radius = (1.6f + 1.4f * twinkle).dp.toPx(),
-                center = Offset(dx, dy),
-            )
-        }
-        val breath = 0.55f + 0.45f * sin(sheenProgress * Math.PI.toFloat() * 2f)
-        drawCircle(
-            brush = Brush.radialGradient(
-                0f to Color.White.copy(alpha = 0.58f * breath),
-                0.55f to activeColor.copy(alpha = 0.24f * breath),
-                1f to Color.Transparent,
-                center = Offset(end, y),
-                radius = (h * 1.65f + 5.dp.toPx() * breath).coerceAtLeast(1f),
-            ),
-            radius = h * 1.65f + 5.dp.toPx() * breath,
-            center = Offset(end, y),
-        )
-        drawCircle(
-            color = Color.White,
-            radius = (h * 0.64f).coerceAtLeast(4.dp.toPx()),
-            center = Offset(end, y),
-        )
     }
+
+    // Liquid Glass playhead orb (always crisp, breathes subtly while playing, expands smoothly on scrub)
+    val breath = if (sheenProgress >= 0f) 0.65f + 0.35f * sin(sheenProgress * Math.PI.toFloat() * 2f) else 0.7f
+    val haloRadius = (h * 1.45f + (3.5f + 3f * open).dp.toPx() * breath).coerceAtLeast(2f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            0f to Color.White.copy(alpha = 0.55f * breath),
+            0.45f to activeColor.copy(alpha = 0.42f * breath),
+            1f to Color.Transparent,
+            center = Offset(end, y),
+            radius = haloRadius,
+        ),
+        radius = haloRadius,
+        center = Offset(end, y),
+    )
+    val orbRadius = (h * 0.68f).coerceAtLeast(4.5.dp.toPx())
+    drawCircle(
+        color = Color.White,
+        radius = orbRadius,
+        center = Offset(end, y),
+    )
+    drawCircle(
+        color = activeColor.copy(alpha = 0.35f),
+        radius = orbRadius,
+        center = Offset(end, y),
+        style = Stroke(width = 1.dp.toPx()),
+    )
 }
 
 private fun DrawScope.drawPlainTrack(

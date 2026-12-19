@@ -88,13 +88,19 @@ fun FrostedChromeGlass(
         return
     }
     val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
-    val (visualModeRaw) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectModeKey, defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val autoLiquidCapable = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.supportsLiquidGlass(context) }
+    val (visualModeRaw) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectModeKey, defaultValue = "")
     val (refractStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
-    val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
+    val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.15f)
     val (fresnelStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassFresnelKey, defaultValue = 1.0f)
-    val isLiquidGlass = visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name
+    // Auto-tiering by SoC + RAM + API: strong API 33+ chips get Liquid Glass out of the box; weak/low-RAM auto-disable to prevent lag
+    val isLiquidGlass = when (visualModeRaw) {
+        com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name -> true
+        com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> false
+        else -> autoLiquidCapable
+    }
     if (isLiquidGlass) {
-        val context = androidx.compose.ui.platform.LocalContext.current
         val lowEnd = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
         val liquidGlass = remember(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength) {
             LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)
@@ -204,18 +210,22 @@ fun FrostedChromeGlass(
 internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.ActiveGlass? {
     val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     if (blurOff || LookTheme.noBlur) return null
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val autoLiquidCapable = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.supportsLiquidGlass(context) }
     val (visualModeRaw) = rememberPreference(
         com.mochyy.mochymusic.constants.VisualEffectModeKey,
-        defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name,
+        defaultValue = "",
     )
-    if (visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name &&
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    ) {
-        val context = androidx.compose.ui.platform.LocalContext.current
+    val useLiquid = when (visualModeRaw) {
+        com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name -> true
+        com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> false
+        else -> autoLiquidCapable
+    }
+    if (useLiquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val lowEnd = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
         val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
         val (refractStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
-        val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
+        val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.15f)
         val (fresnelStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassFresnelKey, defaultValue = 1.0f)
         return remember(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength) {
             LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)

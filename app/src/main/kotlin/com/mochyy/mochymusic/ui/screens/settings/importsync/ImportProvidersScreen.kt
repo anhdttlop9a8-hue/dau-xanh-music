@@ -77,7 +77,14 @@ fun ImportProvidersScreen(
                         iconShape = CircleShape,
                         onClick = { linkSource = source },
                     )
-                },
+                } + SettingsItem(
+                    title = { Text("Đồng bộ #zingchart Realtime (Zing MP3)") },
+                    descriptionText = "Nhập & đồng bộ nhanh Top bài hát hot nhất từ Zing MP3",
+                    highlightKey = "zingchart",
+                    icon = painterResource(R.drawable.trending_up),
+                    iconShape = CircleShape,
+                    onClick = { viewModel.loadLink("https://zingmp3.vn/zing-chart") },
+                ),
         )
 
         Spacer(Modifier.height(16.dp))

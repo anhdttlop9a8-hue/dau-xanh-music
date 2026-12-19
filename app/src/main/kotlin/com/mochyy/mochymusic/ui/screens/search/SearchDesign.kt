@@ -127,9 +127,9 @@ object SearchColors {
     val Placeholder: Color get() = LookTheme.muted ?: if (LookTheme.systemIsDark) Color(0xFF77777D) else Color(0xFF6B7B73)
 
     fun page(pureBlack: Boolean): Color = LookTheme.background ?: when {
-        !LookTheme.systemIsDark -> Color(0xFFF3F6F4)
+        !LookTheme.systemIsDark -> Color(0xFFF7F9F8)
         pureBlack -> Color.Black
-        else -> Color(0xFF080C0A)
+        else -> Color(0xFF070A09)
     }
 }
 

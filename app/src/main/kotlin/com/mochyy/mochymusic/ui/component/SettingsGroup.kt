@@ -172,7 +172,9 @@ private fun ClusterRows(cluster: ItemCluster) {
     }
     val hasVisibleSubs = cluster.subs.any { it.isVisible }
     val pillProgress = animateFloatOnChange(if (hasVisibleSubs) 1f else 0f, ClusterPillSpec)
-    val pillBase = LookTheme.cardFill(Color(0xFF282830))
+    val pillBase = LookTheme.cardFill(
+        if (LookTheme.systemIsDark) Color(0xFF1A221E) else Color(0xFFEAF2ED)
+    )
 
     Box(
         modifier = Modifier

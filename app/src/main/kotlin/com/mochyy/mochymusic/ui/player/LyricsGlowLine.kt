@@ -225,6 +225,8 @@ fun LyricsGlowLine(
     suppressEffectsProvider: () -> Boolean = { suppressEffects },
     // only the blur steps aside, for as long as someone is reading around the page
     holdSharpProvider: () -> Boolean = { false },
+    // timestamp of the following line, used to drive progressive liquid sweep on line-synced LRC tracks
+    nextEntryTimeMs: Long? = null,
 ) {
     val wordMotion = motionStyle.risesWords
     val targetAlpha = restingAlphaOf(state)
@@ -302,9 +304,9 @@ fun LyricsGlowLine(
         textAlign = textAlign,
         shadow = if (state == LyricsLineState.ACTIVE && !lowEndDevice) {
             androidx.compose.ui.graphics.Shadow(
-                color = Color.White.copy(alpha = 0.56f),
+                color = lerpColor(accentColor, Color.White, 0.35f).copy(alpha = 0.68f),
                 offset = Offset.Zero,
-                blurRadius = 28f,
+                blurRadius = 26f,
             )
         } else null,
     ).withLetterMotionFeatures(wordMotion)
@@ -456,60 +458,132 @@ fun LyricsGlowLine(
                 rubyColor = readingColor,
             )
         } else if (leadText.isNotEmpty()) {
-            // Line-synced songs (most Vietnamese LRC tracks) now receive a flowing pearl shimmer wave & soft aura when active
-            val activeShimmer = if (state == LyricsLineState.ACTIVE && !suppressEffectsProvider()) {
-                val shimmerClock = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+            // Line-synced LRC tracks (most Vietnamese & international songs):
+            // Zero-offscreen progressive liquid sweep across each wrapped line with album-colored prism crest
+            val plainLayout = remember(leadText) { arrayOfNulls<TextLayoutResult>(1) }
+            val rubyMod = rememberRubyOverlay(
+                layoutHolder = plainLayout,
+                ruby = ruby,
+                textLength = leadText.length,
+                placement = rubyPlacement,
+                dimColor = readingColor,
+                litColor = readingColor,
+                headProvider = { 0f },
+            )
+            if (state == LyricsLineState.ACTIVE && !suppressEffectsProvider()) {
+                val sweepClock = remember(entry.time) { androidx.compose.runtime.mutableLongStateOf(positionProvider()) }
                 LaunchedEffect(entry.time, state) {
-                    val start = System.nanoTime() / 1_000_000L
                     while (true) {
-                        withFrameMillis { shimmerClock.longValue = it - start }
+                        withFrameMillis { sweepClock.longValue = positionProvider() }
                     }
                 }
-                Modifier
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    .drawWithContent {
-                        drawContent()
-                        val phase = (shimmerClock.longValue % 2400L) / 2400f
-                        val bandW = (size.width * 0.42f).coerceAtLeast(60f)
-                        val cx = -bandW * 0.5f + (size.width + bandW) * phase
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                0f to Color.Transparent,
-                                0.5f to lerpColor(accentColor, Color.White, 0.55f).copy(alpha = 0.62f),
-                                1f to Color.Transparent,
-                                start = Offset(cx - bandW * 0.5f, 0f),
-                                end = Offset(cx + bandW * 0.5f, size.height),
-                            ),
-                            blendMode = BlendMode.SrcAtop,
-                        )
+                val estimatedSpanMs = remember(entry.time, nextEntryTimeMs, leadText.length) {
+                    val gap = nextEntryTimeMs?.let { it - entry.time }
+                    when {
+                        gap != null && gap in 650L..12_000L -> (gap * 0.88f).toLong().coerceAtLeast(600L)
+                        else -> (leadText.length * 72L).coerceIn(1_600L, 5_800L)
                     }
-            } else {
-                Modifier
-            }
-            val plainLayout = remember(leadText) { arrayOfNulls<TextLayoutResult>(1) }
-            BasicText(
-                // same characters as the lead text, with a line break wherever the bold line wraps
-                text = steadyWrap.text,
-                style = leadStyle.copy(
-                    fontWeight = if (state == LyricsLineState.ACTIVE) LyricsSungWeight else LyricsRestingWeight,
-                ),
-                color = textColor,
-                // no maxlines cap, a capped line turned into dots and lost the rest of its words
-                overflow = TextOverflow.Clip,
-                onTextLayout = { plainLayout[0] = it },
-                // no karaoke head on an inactive line, so the readings stay as dim as the words above them
-                modifier = activeShimmer.then(
-                    rememberRubyOverlay(
-                        layoutHolder = plainLayout,
-                        ruby = ruby,
-                        textLength = leadText.length,
-                        placement = rubyPlacement,
-                        dimColor = readingColor,
-                        litColor = readingColor,
-                        headProvider = { 0f },
+                }
+                val baseUnsungColor = remember(lineColor) { ColorProducer { lineColor.value.copy(alpha = 0.36f) } }
+                val activeSweepStyle = leadStyle.copy(fontWeight = LyricsSungWeight)
+                val basePlainStyle = leadStyle.copy(fontWeight = LyricsSungWeight, shadow = null)
+                val glowTint = remember(accentColor) { lerpColor(accentColor, Color.White, 0.42f) }
+
+                Box {
+                    // Base crystal layer (waiting words in current active line)
+                    BasicText(
+                        text = steadyWrap.text,
+                        style = basePlainStyle,
+                        color = baseUnsungColor,
+                        overflow = TextOverflow.Clip,
+                        onTextLayout = { plainLayout[0] = it },
+                        modifier = rubyMod,
                     )
-                ),
-            )
+                    // Progressive sung layer: clips smoothly left-to-right across each wrapped visual line
+                    BasicText(
+                        text = steadyWrap.text,
+                        style = activeSweepStyle,
+                        color = textColor,
+                        overflow = TextOverflow.Clip,
+                        modifier = Modifier.drawWithContent {
+                            val now = sweepClock.longValue
+                            val linearP = ((now - entry.time).toFloat() / estimatedSpanMs.toFloat()).coerceIn(0f, 1f)
+                            // Gentle S-curve easing so the sweep feels vocal & organic
+                            val easedP = linearP * linearP * (3f - 2f * linearP)
+                            val layout = plainLayout[0]
+                            val lineCount = (layout?.lineCount ?: 1).coerceAtLeast(1)
+                            val totalCharWidth = if (layout != null) {
+                                var sum = 0f
+                                for (i in 0 until lineCount) {
+                                    sum += (layout.getLineRight(i) - layout.getLineLeft(i)).coerceAtLeast(1f)
+                                }
+                                sum.coerceAtLeast(1f)
+                            } else {
+                                size.width.coerceAtLeast(1f)
+                            }
+                            var remaining = easedP * totalCharWidth
+                            if (layout != null) {
+                                for (i in 0 until lineCount) {
+                                    val l = layout.getLineLeft(i)
+                                    val r = layout.getLineRight(i)
+                                    val t = layout.getLineTop(i)
+                                    val b = layout.getLineBottom(i)
+                                    val lineW = (r - l).coerceAtLeast(1f)
+                                    val fillW = remaining.coerceIn(0f, lineW)
+                                    remaining -= lineW
+                                    if (fillW > 0.5f) {
+                                        val rightEdge = if (onLeft) (l + fillW).coerceAtMost(size.width) else r
+                                        val leftEdge = if (onLeft) 0f else (r - fillW).coerceAtLeast(0f)
+                                        clipRect(
+                                            left = leftEdge,
+                                            top = (t - 8f).coerceAtLeast(0f),
+                                            right = rightEdge,
+                                            bottom = (b + 10f).coerceAtMost(size.height),
+                                        ) {
+                                            this@drawWithContent.drawContent()
+                                        }
+                                        // Luminous vocal head spark right at the advancing word boundary
+                                        if (fillW < lineW - 1f && !lowEndDevice) {
+                                            val headX = if (onLeft) rightEdge else leftEdge
+                                            val midY = (t + b) * 0.5f
+                                            val haloR = ((b - t) * 0.72f).coerceAtLeast(18f)
+                                            drawCircle(
+                                                brush = Brush.radialGradient(
+                                                    0f to glowTint.copy(alpha = 0.55f),
+                                                    0.55f to accentColor.copy(alpha = 0.22f),
+                                                    1f to Color.Transparent,
+                                                    center = Offset(headX, midY),
+                                                    radius = haloR,
+                                                ),
+                                                radius = haloR,
+                                                center = Offset(headX, midY),
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                clipRect(left = 0f, top = 0f, right = size.width * easedP, bottom = size.height) {
+                                    this@drawWithContent.drawContent()
+                                }
+                            }
+                        },
+                    )
+                }
+            } else {
+                BasicText(
+                    // same characters as the lead text, with a line break wherever the bold line wraps
+                    text = steadyWrap.text,
+                    style = leadStyle.copy(
+                        fontWeight = if (state == LyricsLineState.ACTIVE) LyricsSungWeight else LyricsRestingWeight,
+                    ),
+                    color = textColor,
+                    // no maxlines cap, a capped line turned into dots and lost the rest of its words
+                    overflow = TextOverflow.Clip,
+                    onTextLayout = { plainLayout[0] = it },
+                    // no karaoke head on an inactive line, so the readings stay as dim as the words above them
+                    modifier = rubyMod,
+                )
+            }
         }
 
         FadingSubText(

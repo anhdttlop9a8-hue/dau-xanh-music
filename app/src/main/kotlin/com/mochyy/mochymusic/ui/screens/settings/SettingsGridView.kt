@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,9 +87,12 @@ import kotlin.math.sin
 
 internal val SettingsGridCardCornerRadius = 20.dp
 private val SettingsGridCardShape by squarable { RoundedCornerShape(SettingsGridCardCornerRadius) }
-private val SettingsGridCardColor = Color(0xFF171718)
-private val SettingsGridCardSelectedColor = Color(0xFF2B2B2F)
-private val SettingsSectionLabelColor = Color(0xFFAEAEB2)
+private val SettingsGridCardColor: Color
+    get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF121815) else Color(0xFFFFFFFF)
+private val SettingsGridCardSelectedColor: Color
+    get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF1E2B24) else Color(0xFFE7F0EB)
+private val SettingsSectionLabelColor: Color
+    get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF9FB2A7) else Color(0xFF4B5D53)
 private val SettingsCardHeight = 108.dp
 private val SettingsGridGap = 10.dp
 
@@ -262,13 +266,20 @@ internal fun LazyListScope.settingsGridItems(
             modifier = itemModifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
         ) {
             val showVisualEffectDialog = remember { androidx.compose.runtime.mutableStateOf(false) }
+            val hwCtx = androidx.compose.ui.platform.LocalContext.current
             val (visualModeRaw) = com.mochyy.mochymusic.utils.rememberPreference(
                 com.mochyy.mochymusic.constants.VisualEffectModeKey,
-                defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name,
+                defaultValue = "",
             )
-            val isLiquid = visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name
+            val isLiquid = com.mochyy.mochymusic.ui.component.rememberIsLiquidGlassMode()
+            val modeLabel = when (visualModeRaw) {
+                com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name -> "Liquid Glass (Thủ công)"
+                com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> "Gốc siêu nhẹ (Thủ công)"
+                else -> if (isLiquid) "Tự động · Liquid Glass iOS 27" else "Tự động · Siêu mượt (Tối ưu máy)"
+            }
+            val hwHint = remember(hwCtx) { com.mochyy.mochymusic.utils.LowRamGuard.deviceHardwareSummary(hwCtx) }
             CategoryBubble(
-                title = if (isLiquid) "Hiệu ứng: Liquid Glass (iOS) — Bấm tinh chỉnh" else "Hiệu ứng: Gốc — Đổi sang Liquid Glass (iOS)",
+                title = "Hiệu ứng: $modeLabel\n$hwHint",
                 iconRes = R.drawable.sparks,
                 selected = isLiquid,
                 onClick = { showVisualEffectDialog.value = true },
@@ -655,11 +666,19 @@ private fun GridRecommendationsCard(
     recommendations: List<RecommendedSetting>,
     open: (String) -> Unit,
 ) {
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceSub = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(SettingsGridCardShape)
-            .background(SettingsGridCardColor),
+            .background(SettingsGridCardColor)
+            .border(
+                width = 0.8.dp,
+                color = if (isDark) Color.White.copy(alpha = 0.06f) else MaterialTheme.colorScheme.outlineVariant,
+                shape = SettingsGridCardShape,
+            ),
     ) {
         recommendations.forEachIndexed { index, recommendation ->
             if (index > 0) {
@@ -668,7 +687,7 @@ private fun GridRecommendationsCard(
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp)
                         .height(0.8.dp)
-                        .background(Color.White.copy(alpha = 0.08f)),
+                        .background(MaterialTheme.colorScheme.outlineVariant),
                 )
             }
             Column(
@@ -683,7 +702,7 @@ private fun GridRecommendationsCard(
                 Icon(
                     painter = recommendation.icon(),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = onSurface,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(modifier = Modifier.height(7.dp))
@@ -693,7 +712,7 @@ private fun GridRecommendationsCard(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     lineHeight = 19.sp,
-                    color = Color.White,
+                    color = onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -707,7 +726,7 @@ private fun GridRecommendationsCard(
                     fontWeight = FontWeight.Normal,
                     fontSize = 11.5.sp,
                     lineHeight = 14.sp,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = onSurfaceSub,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -727,7 +746,14 @@ internal fun SettingsGridCard(
     artwork: @Composable BoxScope.() -> Unit,
 ) {
     val haptics = com.mochyy.mochymusic.ui.component.LocalMochyHaptics.current
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
+    val onSurface = MaterialTheme.colorScheme.onSurface
     val bgColor = if (selected) SettingsGridCardSelectedColor else SettingsGridCardColor
+    val borderColor = when {
+        selected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+        isDark -> Color.White.copy(alpha = 0.06f)
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
     Box(
         modifier = modifier
             .height(SettingsCardHeight)
@@ -743,13 +769,7 @@ internal fun SettingsGridCard(
             )
             .clip(SettingsGridCardShape)
             .background(bgColor)
-            .then(
-                if (selected) {
-                    Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), SettingsGridCardShape)
-                } else {
-                    Modifier
-                },
-            )
+            .border(0.8.dp, borderColor, SettingsGridCardShape)
             .clickable {
                 haptics.play(com.mochyy.mochymusic.ui.component.HapticCue.TAP)
                 onClick()
@@ -764,7 +784,7 @@ internal fun SettingsGridCard(
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                tint = Color.White,
+                tint = if (selected) MaterialTheme.colorScheme.primary else onSurface,
                 modifier = Modifier.size(19.dp),
             )
             Spacer(modifier = Modifier.height(7.dp))
@@ -774,7 +794,7 @@ internal fun SettingsGridCard(
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.5.sp,
                 lineHeight = 18.sp,
-                color = Color.White.copy(alpha = 0.94f),
+                color = onSurface.copy(alpha = 0.94f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -818,11 +838,13 @@ internal fun SettingsViewSwitcher(
             text = stringResource(R.string.settings_view_label),
             topPadding = 24.dp,
         )
+        val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
+        val onSurface = MaterialTheme.colorScheme.onSurface
         Box(
             modifier = Modifier
                 .size(width = pillWidth, height = pillHeight)
                 .clip(pillShape)
-                .background(Color(0xFF232325)),
+                .background(if (isDark) Color(0xFF1A221E) else Color(0xFFE5EEE9)),
         ) {
             // Sliding active pill indicator
             Box(
@@ -833,7 +855,7 @@ internal fun SettingsViewSwitcher(
                         translationX = slideFraction.value * size.width
                     }
                     .clip(thumbShape)
-                    .background(Color(0xFF3E3E42)),
+                    .background(if (isDark) Color(0xFF2D3C34) else Color(0xFFFFFFFF)),
             )
 
             // Subtle vertical center divider matching the mockup
@@ -842,7 +864,7 @@ internal fun SettingsViewSwitcher(
                     .align(Alignment.Center)
                     .width(1.dp)
                     .height(16.dp)
-                    .background(Color.White.copy(alpha = 0.22f)),
+                    .background(onSurface.copy(alpha = 0.18f)),
             )
 
             Row(modifier = Modifier.fillMaxSize()) {
@@ -867,7 +889,7 @@ internal fun SettingsViewSwitcher(
                     Icon(
                         imageVector = Icons.Rounded.GridView,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = if (isGridView) 0.95f else 0.55f),
+                        tint = onSurface.copy(alpha = if (isGridView) 0.95f else 0.45f),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -893,7 +915,7 @@ internal fun SettingsViewSwitcher(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = if (!isGridView) 0.95f else 0.55f),
+                        tint = onSurface.copy(alpha = if (!isGridView) 0.95f else 0.45f),
                         modifier = Modifier.size(18.dp),
                     )
                 }

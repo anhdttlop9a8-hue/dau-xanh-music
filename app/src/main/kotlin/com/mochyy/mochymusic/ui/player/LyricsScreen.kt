@@ -856,6 +856,7 @@ fun LyricsScreen(
                                     motionStyle = motionStyle,
                                     highBloom = lyricsHighBloom,
                                     blend = blend,
+                                    nextEntryTimeMs = if (unsynced) null else lines.getOrNull(index + 1)?.time,
                                     onClick = {
                                         // Untimed lines have nowhere to seek to.
                                         if (!unsynced) {

@@ -6257,6 +6257,30 @@ class MusicService :
             // the picked provider doesn't have it any more: the usual order takes over
             forcedRoutes.remove(mediaId)
         }
+        // Direct SoundCloud HLS/progressive stream for imported or searched SoundCloud tracks (`sc:<trackId>`)
+        if (mediaId.startsWith("sc:")) {
+            val resolved = com.mochyy.mochymusic.importer.SoundCloudLink.resolveStreamUrl(mediaId)
+            if (resolved != null) {
+                return com.mochyy.mochymusic.playback.custom.CustomStreamResult(
+                    streamUrl = resolved.first,
+                    isHls = resolved.second,
+                    source = "SoundCloud",
+                )
+            }
+            throw com.mochyy.mochymusic.playback.custom.NoProviderException("Không lấy được luồng phát từ SoundCloud")
+        }
+        // Direct Zing MP3 320/128 kbps stream for imported or searched Zing MP3 tracks (`zmp3:<encodeId>`)
+        if (mediaId.startsWith("zmp3:")) {
+            val resolved = com.mochyy.mochymusic.importer.ZingMp3Link.resolveStreamUrl(mediaId)
+            if (resolved != null) {
+                return com.mochyy.mochymusic.playback.custom.CustomStreamResult(
+                    streamUrl = resolved.first,
+                    isHls = resolved.second,
+                    source = "Zing MP3",
+                )
+            }
+            throw com.mochyy.mochymusic.playback.custom.NoProviderException("Bài hát này yêu cầu VIP trên Zing MP3 hoặc không khả dụng")
+        }
         // imported files are never looked for online unless explicitly forced by the user
         if (mediaId.startsWith("LOCAL_")) return null
         val skip = recentFailures(mediaId)

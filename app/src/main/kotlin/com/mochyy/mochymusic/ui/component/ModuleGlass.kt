@@ -81,6 +81,8 @@ private class GlassEffectCache {
     var pillRect: androidx.compose.ui.geometry.Rect? = null
     var pillShown = 0f
     var pillLift = 0f
+    var tiltX = 0f
+    var tiltY = 0f
     var kind = -1f
     var density = -1f
     var blur = -1f
@@ -132,6 +134,8 @@ internal fun ModuleChromeGlass(
     // each surface owns a cached RuntimeShader so nav and mini never overwrite each other or recompile on remount
     val shader = remember(glass, surface) { ModuleGlassShaderCache.shaderFor(glass, surface) }
     val declared = remember(glass) { ModuleGlassShaderCache.declaredUniforms(glass) }
+    val wantsTilt = remember(declared) { declared == null || "tilt" in declared }
+    val tilt = rememberDeviceTilt(maxDegrees = 16f, active = wantsTilt && !low)
 
     Box(
         modifier = modifier
@@ -153,14 +157,21 @@ internal fun ModuleChromeGlass(
                     clip = true
                     // read here, so the pill's slide and lift only rebuild the effect while they move and never recompose
                     val lit = if (glass.drawsPill) pill?.invoke(Size(size.width - margin * 2f, size.height - margin * 2f)) else null
+                    // Quantize gyro tilt to ~0.25° steps so idle/micro-jitter never rebuilds RenderEffect
+                    val qTiltX = if (wantsTilt && !low) ((tilt.rotationY / 16f) * 32f).toInt() / 32f else 0f
+                    val qTiltY = if (wantsTilt && !low) ((tilt.rotationX / 16f) * 32f).toInt() / 32f else 0f
                     if (cache.effect == null || cache.glass !== glass || cache.width != size.width || cache.height != size.height ||
                         cache.margin != margin || cache.low != low || cache.chrome != chrome || cache.accent != accent ||
-                        cache.pillRect != lit?.rect || cache.pillShown != (lit?.shown ?: 0f) || cache.pillLift != (lit?.lift ?: 0f) || cache.kind != surface.kind || cache.density != density.density || cache.blur != blurPx
+                        cache.pillRect != lit?.rect || cache.pillShown != (lit?.shown ?: 0f) || cache.pillLift != (lit?.lift ?: 0f) ||
+                        cache.tiltX != qTiltX || cache.tiltY != qTiltY ||
+                        cache.kind != surface.kind || cache.density != density.density || cache.blur != blurPx
                     ) {
-                        cache.effect = glassEffect(glass, shader, declared, size, margin.toFloat(), density.density, low, chrome, accent, surface.kind, blurPx, lit)
+                        cache.effect = glassEffect(glass, shader, declared, size, margin.toFloat(), density.density, low, chrome, accent, surface.kind, blurPx, lit, qTiltX, qTiltY)
                         cache.pillRect = lit?.rect
                         cache.pillShown = lit?.shown ?: 0f
                         cache.pillLift = lit?.lift ?: 0f
+                        cache.tiltX = qTiltX
+                        cache.tiltY = qTiltY
                         cache.glass = glass
                         cache.width = size.width
                         cache.height = size.height
@@ -208,6 +219,8 @@ private fun glassEffect(
     kind: Float,
     blur: Float,
     pill: ChromePill?,
+    tiltX: Float = 0f,
+    tiltY: Float = 0f,
 ): RenderEffect {
     val shader = surfaceShader ?: return android.graphics.RenderEffect.createOffsetEffect(0f, 0f).asComposeRenderEffect()
     fun set(name: String, block: () -> Unit) {
@@ -226,6 +239,7 @@ private fun glassEffect(
     set("pill") { shader.setAgslUniform("pill", rect?.left ?: 0f, rect?.top ?: 0f, rect?.right ?: 0f, rect?.bottom ?: 0f) }
     set("pillShown") { shader.setAgslUniform("pillShown", pill?.shown ?: 0f) }
     set("pillLift") { shader.setAgslUniform("pillLift", pill?.lift ?: 0f) }
+    set("tilt") { shader.setAgslUniform("tilt", tiltX, tiltY) }
     glass.uniforms.forEach { (name, value) -> set(name) { shader.setAgslUniform(name, value) } }
     val lens = agslRenderEffect(shader, "content")
     // the blur goes first, then the shader works on the blurred picture

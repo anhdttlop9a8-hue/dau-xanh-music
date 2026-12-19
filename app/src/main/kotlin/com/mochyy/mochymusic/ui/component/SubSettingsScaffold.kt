@@ -234,7 +234,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
     backLabel: String?,
     titleBadge: (@Composable () -> Unit)?,
 ) {
-    val headerFoundationColor = Color.Black
+    val headerFoundationColor = MaterialTheme.colorScheme.background
     val obscured = com.mochyy.mochymusic.LocalAppContentObscured.current
     // only ever read in layout, draw or a snapshot flow, so the 900 ms morph doesn't recompose the scaffold every frame
     val collapseProgress by collapse
@@ -371,6 +371,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                     text = title,
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
+                    color = LookTheme.ink ?: MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -452,7 +453,7 @@ private fun androidx.compose.foundation.layout.BoxScope.SubSettingsHeaderChrome(
                     Icon(
                         painter = painterResource(if (searchOverlayVisible) R.drawable.close else R.drawable.search_outline),
                         contentDescription = stringResource(if (searchOverlayVisible) R.string.pc_hide_search else R.string.search),
-                        tint = Color.White,
+                        tint = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(if (searchOverlayVisible) 18.dp else 16.dp)
                     )
                 }
@@ -485,12 +486,14 @@ fun SubSettingsSearchBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onSurface = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface
+    val onSurfaceSub = MaterialTheme.colorScheme.onSurfaceVariant
         Box(
             modifier = modifier
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(SearchPillShape)
-                .lookFill(Color(0xFF1C1C1E), SearchPillShape)
+                .lookFill(MaterialTheme.colorScheme.surfaceContainerHigh, SearchPillShape)
                 .padding(horizontal = 20.dp),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -505,10 +508,10 @@ fun SubSettingsSearchBar(
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = com.mochyy.mochymusic.ui.theme.InterFontFamily,
                     fontSize = 16.sp,
-                    color = LookTheme.ink ?: MaterialTheme.colorScheme.onSurface,
+                    color = onSurface,
                     fontWeight = FontWeight.Normal
                 ),
-                cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                 modifier = Modifier.weight(1f),
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
@@ -516,7 +519,7 @@ fun SubSettingsSearchBar(
                             text = stringResource(R.string.settings_search_placeholder),
                             fontFamily = com.mochyy.mochymusic.ui.theme.InterFontFamily,
                             fontSize = 16.sp,
-                            color = Color.White.copy(alpha = 0.5f)
+                            color = onSurfaceSub
                         )
                     }
                     innerTextField()
@@ -534,7 +537,7 @@ fun SubSettingsSearchBar(
                     Icon(
                         painter = painterResource(R.drawable.close),
                         contentDescription = stringResource(R.string.settings_clear_search),
-                        tint = Color.White.copy(alpha = 0.7f),
+                        tint = onSurfaceSub,
                         modifier = Modifier.size(20.dp)
                     )
                 }

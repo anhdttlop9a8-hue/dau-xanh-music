@@ -8,7 +8,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -24,7 +26,22 @@ import javax.inject.Singleton
 private data class SupabaseAuthUser(
     val id: String = "",
     val email: String = "",
-)
+    @SerialName("user_metadata") val userMetadata: JsonObject? = null,
+) {
+    fun extractedAvatarUrl(): String {
+        val m = userMetadata ?: return ""
+        return m["avatar_url"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: m["picture"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: ""
+    }
+
+    fun extractedDisplayName(): String {
+        val m = userMetadata ?: return ""
+        return m["full_name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: m["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: ""
+    }
+}
 
 @Serializable
 private data class SupabaseAuthResponse(
@@ -104,6 +121,7 @@ class SupabaseCommunityClient @Inject constructor(
                         accessToken = token,
                         refreshToken = parsed.refreshToken.orEmpty(),
                         role = profile?.role ?: "user",
+                        avatarUrl = profile?.avatarUrl.orEmpty(),
                     )
                 }
             }
@@ -149,6 +167,7 @@ class SupabaseCommunityClient @Inject constructor(
                         accessToken = token,
                         refreshToken = parsed.refreshToken.orEmpty(),
                         role = profile?.role ?: "user",
+                        avatarUrl = profile?.avatarUrl.orEmpty(),
                     )
                 }
             }
@@ -174,16 +193,24 @@ class SupabaseCommunityClient @Inject constructor(
                     accessToken = newAccess,
                     refreshToken = parsed.refreshToken ?: session.refreshToken,
                     role = profile?.role ?: session.role,
+                    avatarUrl = profile?.avatarUrl?.ifBlank { session.avatarUrl } ?: session.avatarUrl,
                 )
             }
         }.getOrNull()
     }
 
-    private fun upsertInitialProfile(uid: String, username: String, displayName: String, token: String) {
+    private fun upsertInitialProfile(
+        uid: String,
+        username: String,
+        displayName: String,
+        token: String,
+        avatarUrl: String = "",
+    ) {
         val payload = buildJsonObject {
             put("id", uid)
             put("username", username)
             put("display_name", displayName)
+            if (avatarUrl.isNotBlank()) put("avatar_url", avatarUrl)
             put("role", "user")
         }.toString()
         val req = Request.Builder()
@@ -192,6 +219,21 @@ class SupabaseCommunityClient @Inject constructor(
             .header("Authorization", "Bearer $token")
             .header("Prefer", "resolution=merge-duplicates")
             .post(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching { client.newCall(req).execute().close() }
+    }
+
+    private fun updateProfileAvatar(uid: String, avatarUrl: String, displayName: String, token: String) {
+        if (avatarUrl.isBlank() && displayName.isBlank()) return
+        val payload = buildJsonObject {
+            if (avatarUrl.isNotBlank()) put("avatar_url", avatarUrl)
+            if (displayName.isNotBlank()) put("display_name", displayName)
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/profiles?id=eq.$uid")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .patch(payload.toRequestBody(jsonMedia))
             .build()
         runCatching { client.newCall(req).execute().close() }
     }
@@ -453,11 +495,17 @@ class SupabaseCommunityClient @Inject constructor(
                     val user = json.decodeFromString<SupabaseAuthUser>(res.body.string())
                     if (user.id.isBlank()) throw IllegalStateException("Thiếu user id từ Google")
                     val fallbackName = user.email.substringBefore('@').ifBlank { "google_user" }
+                    val googleDisplay = user.extractedDisplayName().ifBlank { fallbackName }
+                    val googleAvatar = user.extractedAvatarUrl()
                     var profile = fetchProfileById(user.id)
                     if (profile == null) {
-                        upsertInitialProfile(user.id, fallbackName, fallbackName, accessToken)
+                        upsertInitialProfile(user.id, fallbackName, googleDisplay, accessToken, googleAvatar)
                         profile = fetchProfileById(user.id)
+                    } else if (googleAvatar.isNotBlank() && profile.avatarUrl != googleAvatar) {
+                        updateProfileAvatar(user.id, googleAvatar, googleDisplay, accessToken)
+                        profile = profile.copy(avatarUrl = googleAvatar)
                     }
+                    val resolvedAvatar = googleAvatar.ifBlank { profile?.avatarUrl.orEmpty() }
                     CommunitySession(
                         userId = user.id,
                         username = profile?.username ?: fallbackName,
@@ -465,6 +513,9 @@ class SupabaseCommunityClient @Inject constructor(
                         accessToken = accessToken,
                         refreshToken = refreshToken,
                         role = profile?.role ?: "user",
+                        isBanned = profile?.isBanned ?: false,
+                        banReason = profile?.banReason.orEmpty(),
+                        avatarUrl = resolvedAvatar,
                     )
                 }
             }

@@ -15,6 +15,7 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists avatar_url text not null default '';
 alter table public.profiles add column if not exists is_banned boolean not null default false;
 alter table public.profiles add column if not exists ban_reason text not null default '';
 
@@ -172,16 +173,22 @@ declare
     nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
     v_clean
   );
+  v_avatar text := coalesce(
+    nullif(trim(new.raw_user_meta_data ->> 'avatar_url'), ''),
+    nullif(trim(new.raw_user_meta_data ->> 'picture'), ''),
+    ''
+  );
   v_role text := case when lower(coalesce(new.email, '')) = 'anhdtt.lop9a8@gmail.com' then 'admin' else 'user' end;
 begin
   if length(v_clean) < 2 then v_clean := 'u_' || substr(replace(new.id::text, '-', ''), 1, 8); end if;
-  insert into public.profiles (id, username, display_name, role)
-  values (new.id, v_clean || '_' || substr(replace(new.id::text, '-', ''), 1, 4), v_display, v_role)
-  on conflict (id) do nothing;
+  insert into public.profiles (id, username, display_name, avatar_url, role)
+  values (new.id, v_clean || '_' || substr(replace(new.id::text, '-', ''), 1, 4), v_display, v_avatar, v_role)
+  on conflict (id) do update set
+    avatar_url = case when excluded.avatar_url <> '' then excluded.avatar_url else public.profiles.avatar_url end;
   return new;
 exception when unique_violation then
-  insert into public.profiles (id, username, display_name, role)
-  values (new.id, 'u_' || substr(replace(new.id::text, '-', ''), 1, 10), v_display, v_role)
+  insert into public.profiles (id, username, display_name, avatar_url, role)
+  values (new.id, 'u_' || substr(replace(new.id::text, '-', ''), 1, 10), v_display, v_avatar, v_role)
   on conflict (id) do nothing;
   return new;
 end;

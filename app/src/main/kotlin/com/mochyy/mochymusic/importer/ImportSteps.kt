@@ -286,13 +286,44 @@ internal class ImportSteps(
         tracks.map { track ->
             async {
                 semaphore.withPermit {
-                    val item = try {
+                    val matchedItem = try {
                         matcher.match(track)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         Timber.w(e, "Match failed for ${track.title}")
                         null
+                    }
+                    // Tier 2 direct fallback: if a SoundCloud or Zing MP3 exclusive track isn't on YouTube Music,
+                    // import it directly as `sc:<id>` or `zmp3:<id>` so MusicService streams it straight from source!
+                    val item = matchedItem ?: run {
+                        val scId = track.sourceId?.takeIf { source == ImportSource.SOUNDCLOUD && it.startsWith("soundcloud:track:") }
+                            ?.removePrefix("soundcloud:track:")
+                        val zingId = track.sourceId?.takeIf { source == ImportSource.ZING_MP3 && it.startsWith("zingmp3:track:") }
+                            ?.removePrefix("zingmp3:track:")
+                        when {
+                            !scId.isNullOrBlank() -> SongItem(
+                                id = "sc:$scId",
+                                title = track.title,
+                                artists = TrackMatcher.splitArtists(track.artist)
+                                    .ifEmpty { listOf("SoundCloud") }
+                                    .map { com.mochyy.mochymusic.module.catalog.CatalogArtistRef(name = it, id = null) },
+                                album = null,
+                                duration = track.durationMs?.let { (it / 1000L).toInt() }?.takeIf { it > 0 },
+                                thumbnail = track.thumbnailUrl.orEmpty(),
+                            )
+                            !zingId.isNullOrBlank() -> SongItem(
+                                id = "zmp3:$zingId",
+                                title = track.title,
+                                artists = TrackMatcher.splitArtists(track.artist)
+                                    .ifEmpty { listOf("Zing MP3") }
+                                    .map { com.mochyy.mochymusic.module.catalog.CatalogArtistRef(name = it, id = null) },
+                                album = null,
+                                duration = track.durationMs?.let { (it / 1000L).toInt() }?.takeIf { it > 0 },
+                                thumbnail = track.thumbnailUrl.orEmpty(),
+                            )
+                            else -> null
+                        }
                     }
                     progress.update { p ->
                         p.copy(

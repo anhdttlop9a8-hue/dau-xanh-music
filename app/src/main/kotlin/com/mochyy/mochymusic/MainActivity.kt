@@ -1994,14 +1994,10 @@ private fun ArtworkColorProvider(
 private fun VisualEffectChoiceDialogHost(
     communityManager: com.mochyy.mochymusic.community.CommunityManager,
 ) {
-    val session by communityManager.session.collectAsState()
-    if (session == null) return
-    val (chosen) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectChosenKey, defaultValue = false)
-    if (chosen) return
-    com.mochyy.mochymusic.ui.component.VisualEffectPickerDialog(
-        firstTimeTitle = true,
-        onDismiss = {},
-    )
+    // Oneshot zero-friction launch: hardware SoC/RAM guard (LowRamGuard.supportsLiquidGlass)
+    // automatically enables Liquid Glass iOS 27 on capable phones and Original lightweight mode on weaker ones.
+    // Users can still override manually anytime inside Settings.
+    return
 }
 
 @Composable

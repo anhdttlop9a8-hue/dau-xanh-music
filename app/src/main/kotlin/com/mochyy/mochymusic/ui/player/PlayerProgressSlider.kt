@@ -170,14 +170,10 @@ fun PlayerProgressSlider(
         com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
     )
 
-    // only subscribe to artwork color when using a material 3 seek bar style
-    val isM3Bar = seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE ||
-        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE
-    val barActiveColor = if (isM3Bar) {
-        val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
-        remember(artworkColor) { com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(artworkColor).accent }
-    } else {
-        Color.White
+    // Drive Pure Prism SeekBar tint from live album artwork palette across all styles
+    val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
+    val barActiveColor = remember(artworkColor) {
+        com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(artworkColor).accent
     }
 
     val failureProgress = rememberStreamFailureProgress()

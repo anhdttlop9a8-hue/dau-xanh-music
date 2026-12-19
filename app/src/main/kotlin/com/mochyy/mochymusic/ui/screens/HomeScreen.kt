@@ -220,7 +220,7 @@ sealed class HomeSection(val id: String) {
     data class HomePageSection(val index: Int, val title: String) : HomeSection("home_page_section_${index}_$title")
 }
 
-/** a Home row that fades and slides up the first time it scrolls into view */
+/** a Home row rendered directly without per-item entrance animation overhead for 60-120fps scroll */
 private fun LazyListScope.homeItem(
     key: String,
     revealSeen: RevealSeenState,
@@ -228,9 +228,7 @@ private fun LazyListScope.homeItem(
     content: @Composable () -> Unit,
 ) {
     item(key = key, contentType = contentType) {
-        Box(modifier = Modifier.revealOnAppear(key, revealSeen, cascade = true)) {
-            content()
-        }
+        content()
     }
 }
 
@@ -246,7 +244,7 @@ private fun rememberCardRowState(): LazyListState =
 private fun rememberTrackGridState(): LazyGridState =
     rememberLazyGridState(prefetchStrategy = remember { LazyGridPrefetchStrategy(nestedPrefetchItemCount = 6) })
 
-/** a horizontally scrolling row of cards, lined up with the section title. cards cascade in once. */
+/** a horizontally scrolling row of cards, lined up with the section title. Zero per-card reveal allocations for smooth 120fps scrolling. */
 @Composable
 private fun <T> HomeCardRow(
     rowKey: String,
@@ -264,16 +262,8 @@ private fun <T> HomeCardRow(
             items = items,
             key = { _, item -> key(item) },
             contentType = { _, _ -> rowKey },
-        ) { index, item ->
-            Box(
-                modifier = Modifier.revealOnAppear(
-                    key = "$rowKey/${key(item)}",
-                    seenState = revealSeen,
-                    delayMillis = min(index, 4) * 60,
-                )
-            ) {
-                content(item)
-            }
+        ) { _, item ->
+            content(item)
         }
     }
 }
@@ -559,8 +549,8 @@ private fun HomeShell() {
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_mochy_mark),
-                contentDescription = "Mochy",
-                tint = Color.White,
+                contentDescription = "Đậu xanh Music",
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .launchMarkTarget()
                     .size(HomeMarkWidth, HomeMarkHeight)
@@ -774,11 +764,15 @@ fun HomeScreen(
     val homeSectionOrder by rememberPreference(HomeSectionOrderKey, "")
     val homeHiddenSections by rememberPreference(HomeHiddenSectionsKey, "")
 
+    val context = LocalContext.current
+    val communitySession by remember(context) {
+        com.mochyy.mochymusic.community.CommunityManager.get(context).session
+    }.collectAsState()
+    val googleAvatarUrl = communitySession?.avatarUrl?.takeIf { it.isNotBlank() }
     val localProfileImageUrl = profilePicUri
         .takeIf { it.isNotBlank() }
         ?.let { if (it.contains("://")) it else "file://$it" }
-    val profileImageUrl = localProfileImageUrl ?: accountImageUrl
-    val context = LocalContext.current
+    val profileImageUrl = localProfileImageUrl ?: googleAvatarUrl ?: accountImageUrl
     val profileImageRequest = remember(context, profileImageUrl) {
         profileImageUrl?.let { imageUrl ->
             ImageRequest.Builder(context)
@@ -1947,39 +1941,18 @@ fun HomeScreen(
                 com.mochyy.mochymusic.ui.utils.OwnScope {
                 val showHeroOverlay by remember(heroScrollProgressProvider) { derivedStateOf { heroScrollProgressProvider() > 0.01f } }
                 if (showHeroOverlay) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer {
-                                alpha = heroScrollProgressProvider().coerceIn(0f, 1f)
-                            }
-                    ) {
-                        ProgressiveGlassBackground(
-                            state = homeGlassState,
-                            maxBlurRadius = { 50f },
-                            foundationColor = backgroundColor,
-                            direction = BlurDirection.BottomToTop,
-                            steps = 3,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-
-                    val progressiveBar = com.mochyy.mochymusic.ui.component.rememberProgressiveBlur()
+                    // Single-pass lightweight vertical scrim (replaces expensive 3-pass real-time blur on Home scroll)
                     val scrimColor = MaterialTheme.colorScheme.background
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .drawWithCache {
-                                val fade = if (progressiveBar) {
-                                    Brush.verticalGradient(
-                                        0f to scrimColor.copy(alpha = 0.92f),
-                                        0.3f to scrimColor.copy(alpha = 0.62f),
-                                        0.6f to scrimColor.copy(alpha = 0.30f),
-                                        1f to Color.Transparent
-                                    )
-                                } else {
-                                    androidx.compose.ui.graphics.SolidColor(scrimColor.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha))
-                                }
+                                val fade = Brush.verticalGradient(
+                                    0f to scrimColor.copy(alpha = 0.96f),
+                                    0.55f to scrimColor.copy(alpha = 0.84f),
+                                    0.85f to scrimColor.copy(alpha = 0.42f),
+                                    1f to Color.Transparent
+                                )
                                 onDrawBehind {
                                     drawRect(brush = fade, alpha = heroScrollProgressProvider().coerceIn(0f, 1f))
                                 }
