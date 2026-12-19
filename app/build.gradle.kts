@@ -33,8 +33,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.dauxanh.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 270
-        versionName = "2.7.0"
+        versionCode = 271
+        versionName = "2.7.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -148,6 +148,8 @@ extensions.configure<ApplicationExtension> {
 //add nightly build label support
         val isNightly = project.hasProperty("nightly") && project.property("nightly") == "true"
         buildConfigField("Boolean", "IS_NIGHTLY", isNightly.toString())
+        val isRustCore = project.hasProperty("IS_RUST_CORE") && project.property("IS_RUST_CORE") == "true"
+        buildConfigField("Boolean", "IS_RUST_CORE", isRustCore.toString())
 
         // when this build's code was made, its commit and not the wall clock so it only changes with the code, the developer space counts issues, commits and releases since then
         val buildTimeMillis = runCatching {

@@ -4,32 +4,60 @@ package com.mochyy.mochymusic.rust
  * Native JNI bridge to the compiled Rust engine (`libdauxanh_core.so`).
  * Active automatically in the `rust` Android build (`dauxanh-*-rust.apk`),
  * and gracefully inactive in standard Kotlin-only `arm64` / `universal` APKs.
+ *
+ * Performs a one-time JNI handshake (`nativeVersion()`) at initialization so a missing or
+ * incompatible library disables the bridge permanently instead of throwing repeated
+ * `UnsatisfiedLinkError` exceptions on hot UI/filter paths.
  */
 object RustCoreBridge {
     @Volatile
     var isLoaded: Boolean = false
         private set
 
+    @Volatile
+    var loadedVersion: String? = null
+        private set
+
     init {
-        isLoaded = runCatching {
+        try {
             System.loadLibrary("dauxanh_core")
-            true
-        }.getOrDefault(false)
+            val ver = nativeVersion()
+            if (ver.isNotBlank()) {
+                loadedVersion = ver
+                isLoaded = true
+            }
+        } catch (_: Throwable) {
+            loadedVersion = null
+            isLoaded = false
+        }
     }
 
-    fun versionOrNull(): String? = if (isLoaded) runCatching { nativeVersion() }.getOrNull() else null
+    private inline fun <T> safeCall(block: () -> T): T? {
+        if (!isLoaded) return null
+        return try {
+            block()
+        } catch (_: UnsatisfiedLinkError) {
+            isLoaded = false
+            loadedVersion = null
+            null
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun versionOrNull(): String? = loadedVersion
 
     fun isUnwantedText(title: String, subtitle: String): Boolean? =
-        if (isLoaded) runCatching { nativeIsUnwantedText(title, subtitle) }.getOrNull() else null
+        safeCall { nativeIsUnwantedText(title, subtitle) }
 
     fun signZingPath(path: String, ctime: String, id: String?): String? =
-        if (isLoaded) runCatching { nativeSignZingPath(path, ctime, id.orEmpty()) }.getOrNull() else null
+        safeCall { nativeSignZingPath(path, ctime, id.orEmpty()) }?.takeIf { it.length == 128 }
 
     fun tiktokPunch(samples: FloatArray, drive: Float = 1.28f): Boolean =
-        if (isLoaded) runCatching { nativeTiktokPunch(samples, drive); true }.getOrDefault(false) else false
+        safeCall { nativeTiktokPunch(samples, drive); true } ?: false
 
     fun analyzeSpectrum24(samples: FloatArray, sampleRate: Int, outBands: FloatArray): Boolean =
-        if (isLoaded) runCatching { nativeAnalyzeSpectrum24(samples, sampleRate, outBands); true }.getOrDefault(false) else false
+        safeCall { nativeAnalyzeSpectrum24(samples, sampleRate, outBands); true } ?: false
 
     @JvmStatic private external fun nativeVersion(): String
     @JvmStatic private external fun nativeIsUnwantedText(title: String, subtitle: String): Boolean

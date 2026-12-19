@@ -1,6 +1,6 @@
 [package]
 name = "dauxanh-android-ffi"
-version = "2.7.0"
+version = "2.7.1"
 edition = "2021"
 
 [lib]
@@ -8,5 +8,6 @@ name = "dauxanh_core"
 crate-type = ["cdylib"]
 
 [dependencies]
-dauxanh-core = { path = "../dauxanh-core" }
+dauxanh-core = { path = "../dauxanh-core", default-features = false }
 jni = "0.21"
+once_cell = "1"

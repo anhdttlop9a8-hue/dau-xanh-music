@@ -1,29 +1,43 @@
 use std::collections::BTreeMap;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use hmac::{Hmac, Mac};
-use once_cell::sync::Lazy;
-use regex::Regex;
-use serde_json::Value;
 use sha2::{Digest, Sha256, Sha512};
+
+#[cfg(feature = "network")]
+use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(feature = "network")]
+use once_cell::sync::Lazy;
+#[cfg(feature = "network")]
+use regex::Regex;
+#[cfg(feature = "network")]
+use serde_json::Value;
+#[cfg(feature = "network")]
 use tokio::sync::RwLock;
 
+#[cfg(feature = "network")]
 use crate::{bolero, shared_http, PlaylistResult, StreamResolved, Track};
 
+#[cfg(feature = "network")]
 const API_KEY: &str = "88265e23d4284f25963e6eedac8fbfa3";
 const SECRET_KEY: &str = "2aa2d1c561e809b267f3638c4a307aab";
 const API_VERSION: &str = "1.11.1";
+#[cfg(feature = "network")]
 const BASE_URL: &str = "https://zingmp3.vn";
 
+#[cfg(feature = "network")]
 static COOKIE_CACHE: Lazy<RwLock<(String, u64)>> = Lazy::new(|| RwLock::new((String::new(), 0)));
+#[cfg(feature = "network")]
 static PLAYLIST_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)(?:m\.)?(?:zingmp3\.vn|mp3\.zing\.vn)/(?:album|playlist)/[^/?#]+/([A-Za-z0-9]+)\.html").unwrap()
 });
+#[cfg(feature = "network")]
 static SONG_RE: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r"(?i)(?:m\.)?(?:zingmp3\.vn|mp3\.zing\.vn)/bai-hat/[^/?#]+/([A-Za-z0-9]+)\.html").unwrap()
 });
+#[cfg(feature = "network")]
 static ANY_ID_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)/([A-Za-z0-9]{8,14})\.html").unwrap());
 
+#[cfg(feature = "network")]
 fn now_secs() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -57,6 +71,7 @@ pub fn sign_path(path: &str, ctime: &str, id: Option<&str>) -> String {
     hmac_sha512_hex(SECRET_KEY, &payload)
 }
 
+#[cfg(feature = "network")]
 async fn ensure_cookie(force: bool) -> String {
     let now = now_secs();
     if !force {
@@ -88,6 +103,7 @@ async fn ensure_cookie(force: bool) -> String {
     COOKIE_CACHE.read().await.0.clone()
 }
 
+#[cfg(feature = "network")]
 async fn api_get(path: &str, id: Option<&str>, extra: &[(&str, &str)]) -> Option<Value> {
     let client = shared_http();
     for attempt in 0..2 {
@@ -124,6 +140,7 @@ async fn api_get(path: &str, id: Option<&str>, extra: &[(&str, &str)]) -> Option
     None
 }
 
+#[cfg(feature = "network")]
 fn parse_track(obj: &Value) -> Option<Track> {
     let id = obj.get("encodeId")?.as_str()?.trim();
     if id.is_empty() {
@@ -158,6 +175,7 @@ fn parse_track(obj: &Value) -> Option<Track> {
     })
 }
 
+#[cfg(feature = "network")]
 pub async fn chart_realtime(filter_bolero: bool) -> Vec<Track> {
     let Some(data) = api_get("/api/v2/page/get/chart-home", None, &[]).await else {
         return Vec::new();
@@ -174,6 +192,7 @@ pub async fn chart_realtime(filter_bolero: bool) -> Vec<Track> {
         .collect()
 }
 
+#[cfg(feature = "network")]
 pub async fn new_releases(filter_bolero: bool) -> Vec<Track> {
     let Some(data) = api_get("/api/v2/page/get/newrelease-chart", None, &[]).await else {
         return chart_realtime(filter_bolero).await.into_iter().take(20).collect();
@@ -190,6 +209,7 @@ pub async fn new_releases(filter_bolero: bool) -> Vec<Track> {
         .collect()
 }
 
+#[cfg(feature = "network")]
 pub async fn search_tracks(query: &str, limit: usize) -> Vec<Track> {
     let q = query.trim();
     if q.is_empty() {
@@ -204,6 +224,7 @@ pub async fn search_tracks(query: &str, limit: usize) -> Vec<Track> {
         .unwrap_or_default()
 }
 
+#[cfg(feature = "network")]
 pub async fn resolve_stream(raw_id: &str) -> Option<StreamResolved> {
     let clean = raw_id.trim().trim_start_matches("zmp3:");
     if clean.is_empty() {
@@ -224,6 +245,7 @@ pub async fn resolve_stream(raw_id: &str) -> Option<StreamResolved> {
     None
 }
 
+#[cfg(feature = "network")]
 pub async fn import_url(url: &str) -> Result<PlaylistResult, String> {
     let clean = url.trim();
     if clean.to_lowercase().contains("zing-chart") {

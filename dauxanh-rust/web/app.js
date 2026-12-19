@@ -1,4 +1,4 @@
-// Đậu xanh Music — Unified Rust Desktop (.exe) & Web Engine v2.7.0
+// Đậu xanh Music — Unified Rust Desktop (.exe) & Web Engine v2.7.1 (Liquid Glass Studio)
 // Shares the EXACT same Supabase server, 10 VIP Avatar Frames, Admin Center, Lyrics & Multi-Source Playback as Android!
 (function () {
   const SUPABASE_URL = 'https://kqpfhbyieqrkgdppndyt.supabase.co';
@@ -35,6 +35,7 @@
     tiktokPunch: LS.get('tiktokPunch', true),
     theme: LS.get('theme', 'auto'),
     glass: LS.get('glass', 'on'),
+    volume: LS.get('volume', 0.9),
     favorites: LS.get('favorites', []),
     playlists: LS.get('playlists', []),
     profile: LS.get('profile', { name: '', photo: '', frame: 'vip_supreme' }),
@@ -47,9 +48,20 @@
     hls: null,
     lastTickMs: 0,
     countedId: '',
+    seeking: false,
   };
 
+  function proxyAssetUrl(url) {
+    if (!url) return '';
+    if (IS_DESKTOP && url.startsWith('http')) {
+      return `/api/proxy?url=${encodeURIComponent(url)}`;
+    }
+    return url;
+  }
+
   window.DauXanhState = {
+    isDesktop: IS_DESKTOP,
+    proxyAssetUrl,
     getStoryContext: () => ({
       track: state.queue[state.index] || null,
       lyrics: state.lyrics || [],
@@ -57,14 +69,15 @@
   };
 
   const audio = document.getElementById('audio-el');
+  audio.volume = state.volume;
 
   function toast(msg) {
     const el = document.getElementById('toast');
     if (!el) return;
     el.textContent = msg;
-    el.classList.remove('hidden');
+    el.classList.remove('is-hidden');
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    toast._t = setTimeout(() => el.classList.add('is-hidden'), 3000);
   }
 
   function fmtTime(sec) {
@@ -89,18 +102,144 @@
     return { label: 'YouTube Music', cls: 'src-youtube' };
   }
 
+  function sendWinIpc(cmd) {
+    try {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(cmd);
+      }
+    } catch {}
+  }
+
+  // ---- Dynamic Album Cover Color Extraction (tints living ambient mesh + visualizer) ----
+  function extractDynamicAccent(coverUrl) {
+    if (!coverUrl) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 16; c.height = 16;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, 16, 16);
+        const data = ctx.getImageData(0, 0, 16, 16).data;
+        let bestR = 30, bestG = 215, bestB = 96, bestScore = -1;
+        let avgR = 0, avgG = 0, avgB = 0, cnt = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          avgR += r; avgG += g; avgB += b; cnt++;
+          const max = Math.max(r, g, b), min = Math.min(r, g, b);
+          const sat = max === 0 ? 0 : (max - min) / max;
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          const score = sat * 2.2 - Math.abs(lum - 0.58);
+          if (score > bestScore && max > 85) {
+            bestScore = score;
+            bestR = r; bestG = g; bestB = b;
+          }
+        }
+        if (cnt > 0) {
+          avgR = Math.round(avgR / cnt);
+          avgG = Math.round(avgG / cnt);
+          avgB = Math.round(avgB / cnt);
+        }
+        // Boost vibrancy slightly so dark glass surfaces stay luminous
+        const boost = (v) => Math.min(245, Math.max(48, Math.round(v * 1.12)));
+        const r1 = boost(bestR), g1 = boost(bestG), b1 = boost(bestB);
+        const root = document.documentElement.style;
+        root.setProperty('--art-c1', `rgba(${r1}, ${g1}, ${b1}, 0.30)`);
+        root.setProperty('--art-c2', `rgba(${boost(avgB)}, ${boost(avgR)}, ${boost(avgG)}, 0.22)`);
+        root.setProperty('--art-c3', `rgba(${boost(avgG)}, ${boost(avgB)}, ${boost(avgR)}, 0.16)`);
+        const hex = '#' + [r1, g1, b1].map((v) => v.toString(16).padStart(2, '0')).join('');
+        window.DAUXANH_ACCENT = hex;
+      } catch {}
+    };
+    img.src = proxyAssetUrl(coverUrl);
+  }
+
+  // ---- Cursor-Tracking iOS 27 Liquid Glass Caustic Sheen (rAF-throttled) ----
+  function initLiquidGlassCursor() {
+    let lastEl = null;
+    let pending = null;
+    window.addEventListener('pointermove', (e) => {
+      if (document.documentElement.getAttribute('data-glass') === 'off') return;
+      pending = e;
+      if (initLiquidGlassCursor._raf) return;
+      initLiquidGlassCursor._raf = requestAnimationFrame(() => {
+        initLiquidGlassCursor._raf = 0;
+        const ev = pending;
+        if (!ev) return;
+        const el = ev.target && ev.target.closest ? ev.target.closest('.glass-surface') : null;
+        if (lastEl && lastEl !== el) {
+          lastEl.style.setProperty('--glint', '0');
+        }
+        if (el) {
+          const r = el.getBoundingClientRect();
+          el.style.setProperty('--mx', `${(ev.clientX - r.left).toFixed(1)}px`);
+          el.style.setProperty('--my', `${(ev.clientY - r.top).toFixed(1)}px`);
+          el.style.setProperty('--glint', '1');
+        }
+        lastEl = el;
+      });
+    }, { passive: true });
+  }
+
   // ---- Theme / Glass / DSP Toggles ----
   function applyAppearance() {
     document.documentElement.setAttribute('data-theme', state.theme);
     document.documentElement.setAttribute('data-glass', state.glass);
-    const tBtn = document.getElementById('btn-theme-toggle');
-    if (tBtn) tBtn.textContent = state.theme === 'dark' ? '🌙 Tối' : state.theme === 'light' ? '☀️ Sáng' : '🌗 Tự động';
+    const tLabel = document.getElementById('theme-label');
+    if (tLabel) tLabel.textContent = state.theme === 'dark' ? 'Nền Tối' : state.theme === 'light' ? 'Nền Sáng' : 'Tự động';
     document.getElementById('btn-glass-toggle')?.classList.toggle('active', state.glass === 'on');
     document.getElementById('btn-tiktok-toggle')?.classList.toggle('active', state.tiktokPunch);
     if (window.DauXanhAudioDsp) window.DauXanhAudioDsp.setTikTokPunch(state.tiktokPunch);
   }
 
-  // ---- Backend API (Rust Local Engine on Desktop .exe | Direct Public CORS Mirrors on Web) ----
+  // ---- Custom Prism Slider Helper ----
+  function bindPrismSlider(el, { onInput, onHover }) {
+    if (!el) return;
+    const fill = el.querySelector('.prism-fill');
+    const thumb = el.querySelector('.prism-thumb');
+    let dragging = false;
+
+    const fracFromEvent = (e) => {
+      const r = el.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width)));
+    };
+    const paint = (f) => {
+      const pct = `${(f * 100).toFixed(2)}%`;
+      if (fill) fill.style.width = pct;
+      if (thumb) thumb.style.left = pct;
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      el.classList.add('dragging');
+      el.setPointerCapture(e.pointerId);
+      const f = fracFromEvent(e);
+      paint(f);
+      if (onInput) onInput(f, true);
+    });
+    el.addEventListener('pointermove', (e) => {
+      const f = fracFromEvent(e);
+      if (onHover) onHover(f);
+      if (dragging) {
+        paint(f);
+        if (onInput) onInput(f, true);
+      }
+    });
+    const end = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      const f = fracFromEvent(e);
+      paint(f);
+      if (onInput) onInput(f, false);
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    return { setFraction: paint, isDragging: () => dragging };
+  }
+
+  // ---- Backend API ----
   async function fetchJsonSafe(url, opts) {
     const res = await fetch(url, opts);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -108,10 +247,7 @@
   }
 
   async function apiHome() {
-    if (IS_DESKTOP) {
-      return await fetchJsonSafe('/api/home');
-    }
-    // Web mode: query Piped music trending + V-Pop hot chart directly (CORS-enabled!)
+    if (IS_DESKTOP) return await fetchJsonSafe('/api/home');
     const [chart, fresh] = await Promise.all([
       webSearchPiped('V-Pop Top Hit 2026', 14),
       webSearchPiped('Nhạc trẻ mới phát hành 2026', 14),
@@ -155,7 +291,6 @@
         `/api/stream?id=${encodeURIComponent(track.id)}&title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}`
       );
     }
-    // Web mode: resolve stream directly via Piped audioStreams
     let vid = track.id;
     if (vid.startsWith('zmp3:') || vid.startsWith('sc:')) {
       const found = await webSearchPiped(`${track.title} ${track.artist}`, 2);
@@ -170,7 +305,7 @@
         if (data.hls) return { ok: true, url: data.hls, isHls: true, source: 'youtube' };
       } catch {}
     }
-    return { ok: false, error: 'Không lấy được luồng phát trên trình duyệt (tải bản Windows .exe Rust để phát 100% không giới hạn!).' };
+    return { ok: false, error: 'Không lấy được luồng phát trên trình duyệt (dùng bản Windows .exe Rust để phát 100% không giới hạn).' };
   }
 
   async function apiRelated(track) {
@@ -189,7 +324,6 @@
         `/api/lyrics?title=${encodeURIComponent(track.title)}&artist=${encodeURIComponent(track.artist)}&duration=${track.duration_sec || 0}&translate=${state.autoTranslate ? 1 : 0}`
       );
     }
-    // Web mode: direct LRCLIB (CORS-enabled!) + auto translate Vietnamese
     try {
       const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(track.title + ' ' + track.artist)}`);
       const arr = await res.json();
@@ -217,15 +351,50 @@
     return { synced: false, lines: [] };
   }
 
-  // ---- Playback Engine ----
-  function renderCard(track, onClick) {
+  // ---- Track Cards & Rows with Floating Play FAB & Live EQ Indicator ----
+  function renderSkeletonGrid(container, count = 8) {
+    container.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('div');
+      s.className = 'skel-card';
+      s.innerHTML = `<div class="skel-box"></div><div class="skel-line"></div><div class="skel-line short"></div>`;
+      container.appendChild(s);
+    }
+  }
+
+  function currentTrackId() {
+    return state.queue[state.index]?.id || '';
+  }
+
+  function refreshActiveTrackBadges() {
+    const curId = currentTrackId();
+    document.querySelectorAll('[data-track-id]').forEach((el) => {
+      const isCur = el.dataset.trackId === curId;
+      el.classList.toggle('is-playing', isCur);
+      const fab = el.querySelector('.card-play-fab');
+      if (fab) {
+        fab.innerHTML = isCur
+          ? `<div class="eq-bars"><span></span><span></span><span></span></div>`
+          : `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.2v13.6L19.5 12 8 5.2z"/></svg>`;
+      }
+    });
+  }
+
+  function renderCard(track, onClick, staggerIdx = 0) {
     const sm = sourceMeta(track.source, track.id);
+    const isCur = track.id === currentTrackId();
     const div = document.createElement('div');
-    div.className = 'track-card glass-surface';
+    div.className = 'track-card glass-surface' + (isCur ? ' is-playing' : '');
+    div.dataset.trackId = track.id;
+    div.style.setProperty('--stagger', String(Math.min(staggerIdx, 14)));
     div.innerHTML = `
       <div class="track-cover-wrap">
         <img class="track-cover" src="${escapeHtml(track.thumbnail)}" loading="lazy" alt="" />
         <span class="src-badge ${sm.cls}">${sm.label}</span>
+        <div class="card-play-fab">${isCur
+          ? `<div class="eq-bars"><span></span><span></span><span></span></div>`
+          : `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.2v13.6L19.5 12 8 5.2z"/></svg>`
+        }</div>
       </div>
       <div class="track-title">${escapeHtml(track.title)}</div>
       <div class="track-artist">${escapeHtml(track.artist)}</div>
@@ -234,15 +403,18 @@
     return div;
   }
 
-  function renderRow(track, onClick) {
+  function renderRow(track, onClick, staggerIdx = 0) {
     const sm = sourceMeta(track.source, track.id);
+    const isCur = track.id === currentTrackId();
     const div = document.createElement('div');
-    div.className = 'track-row glass-surface';
+    div.className = 'track-row glass-surface' + (isCur ? ' is-playing' : '');
+    div.dataset.trackId = track.id;
+    div.style.setProperty('--stagger', String(Math.min(staggerIdx, 18)));
     div.innerHTML = `
       <img src="${escapeHtml(track.thumbnail)}" loading="lazy" alt="" />
       <div class="track-row-meta">
         <div class="t">${escapeHtml(track.title)}</div>
-        <div class="a">${escapeHtml(track.artist)} · ${fmtTime(track.duration_sec)}</div>
+        <div class="a">${escapeHtml(track.artist)}${track.duration_sec ? ` · ${fmtTime(track.duration_sec)}` : ''}</div>
       </div>
       <span class="inline-badge ${sm.cls}">${sm.label}</span>
     `;
@@ -250,6 +422,7 @@
     return div;
   }
 
+  // ---- Playback Engine ----
   async function playQueue(tracks, startIdx = 0) {
     if (!tracks || !tracks.length) return;
     state.queue = tracks.slice();
@@ -262,8 +435,10 @@
     if (!track) return;
 
     updateNowPlayingUi(track);
+    refreshActiveTrackBadges();
     renderQueuePane();
     state.lyrics = [];
+    lastActiveLyric = -1;
     renderLyricsPane();
 
     const [streamRes, lyrRes] = await Promise.all([
@@ -271,34 +446,42 @@
       apiLyrics(track),
     ]);
 
+    // Bail if user skipped to another song while awaiting
+    if (state.queue[state.index]?.id !== track.id) return;
+
     state.lyrics = lyrRes.lines || [];
     state.lyricsSynced = !!lyrRes.synced;
     renderLyricsPane();
 
     if (!streamRes || !streamRes.ok || !streamRes.url) {
-      toast(streamRes?.error || 'Không phát được bài này, chuyển bài kế tiếp...');
+      toast(streamRes?.error || 'Không phát được bài này.');
       return;
     }
 
     if (state.hls) { state.hls.destroy(); state.hls = null; }
     if (window.DauXanhAudioDsp) window.DauXanhAudioDsp.attach(audio);
 
+    const startPlayback = () => {
+      if (state.crossfade && window.DauXanhAudioDsp) {
+        window.DauXanhAudioDsp.fadeIn(1.2);
+      }
+      audio.play().catch(() => {});
+    };
+
     if (streamRes.isHls && window.Hls && window.Hls.isSupported()) {
       state.hls = new window.Hls();
       state.hls.loadSource(streamRes.url);
       state.hls.attachMedia(audio);
-      state.hls.on(window.Hls.Events.MANIFEST_PARSED, () => audio.play().catch(() => {}));
+      state.hls.on(window.Hls.Events.MANIFEST_PARSED, startPlayback);
     } else {
       audio.src = streamRes.url;
-      audio.play().catch(() => {});
+      startPlayback();
     }
 
-    // Record listening tick on Supabase so Community sees what you're listening to!
     recordListeningTick(track, true, 0, track.id !== state.countedId);
     state.countedId = track.id;
     state.lastTickMs = Date.now();
 
-    // Auto-queue recommendations if near the end of the queue (including SoundCloud & Zing MP3!)
     if (state.queue.length - state.index <= 2) {
       apiRelated(track).then((more) => {
         if (!more || !more.length) return;
@@ -312,28 +495,41 @@
     }
   }
 
+  function setPlayPauseIcons(playing) {
+    document.querySelectorAll('#mini-play .ico-play, #btn-play .ico-play').forEach((el) => el.classList.toggle('hidden', playing));
+    document.querySelectorAll('#mini-play .ico-pause, #btn-play .ico-pause').forEach((el) => el.classList.toggle('hidden', !playing));
+    document.getElementById('cover-stage')?.classList.toggle('is-playing', playing);
+  }
+
   function updateNowPlayingUi(track) {
-    document.getElementById('mini-player').classList.remove('hidden');
+    document.getElementById('mini-player').classList.remove('is-hidden');
     document.getElementById('mini-cover').src = track.thumbnail || '';
     document.getElementById('mini-title').textContent = track.title;
     document.getElementById('mini-artist').textContent = track.artist;
 
     document.getElementById('player-cover').src = track.thumbnail || '';
-    document.getElementById('player-backdrop').style.backgroundImage = track.thumbnail ? `url("${track.thumbnail}")` : '';
+    const bgCss = track.thumbnail ? `url("${track.thumbnail}")` : '';
+    const bgA = document.getElementById('player-backdrop-a');
+    const bgB = document.getElementById('player-backdrop-b');
+    if (bgA) bgA.style.backgroundImage = bgCss;
+    if (bgB) bgB.style.backgroundImage = bgCss;
     document.getElementById('player-title').textContent = track.title;
     document.getElementById('player-artist').textContent = track.artist;
     document.getElementById('player-source-badge').textContent = sourceMeta(track.source, track.id).label.toUpperCase();
 
     const liked = state.favorites.some((f) => f.id === track.id);
-    document.getElementById('mini-like').textContent = liked ? '♥' : '♡';
-    document.getElementById('player-like').textContent = liked ? '♥' : '♡';
+    document.getElementById('mini-like')?.classList.toggle('liked', liked);
+    document.getElementById('player-like')?.classList.toggle('liked', liked);
+
+    extractDynamicAccent(track.thumbnail);
   }
 
+  // ---- Apple Music Depth-Blurred Kinetic Lyrics ----
   function renderLyricsPane() {
     const pane = document.getElementById('lyrics-pane');
     if (!pane) return;
     if (!state.lyrics.length) {
-      pane.innerHTML = `<div class="muted-note" style="padding:20px">Chưa tìm thấy lời đồng bộ cho bài hát này.</div>`;
+      pane.innerHTML = `<div class="muted-note" style="padding:24px;text-align:center">Đang tìm hoặc chưa có lời đồng bộ cho bài hát này.</div>`;
       return;
     }
     pane.innerHTML = '';
@@ -341,6 +537,7 @@
       const div = document.createElement('div');
       div.className = 'lyric-line';
       div.dataset.idx = String(idx);
+      div.dataset.dist = idx === 0 ? '0' : idx === 1 ? '1' : 'far';
       div.innerHTML = `<div class="lyric-main">${escapeHtml(line.text)}</div>` +
         (line.vi ? `<div class="lyric-vi">${escapeHtml(line.vi)}</div>` : '');
       div.addEventListener('click', () => {
@@ -362,8 +559,10 @@
     lastActiveLyric = active;
     const pane = document.getElementById('lyrics-pane');
     pane.querySelectorAll('.lyric-line').forEach((el, i) => {
-      el.classList.toggle('active', i === active);
-      if (i === active) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const dist = Math.abs(i - active);
+      el.classList.toggle('active', dist === 0);
+      el.dataset.dist = dist === 0 ? '0' : dist === 1 ? '1' : dist === 2 ? '2' : 'far';
+      if (dist === 0) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }
 
@@ -372,8 +571,7 @@
     document.getElementById('queue-count').textContent = String(state.queue.length);
     pane.innerHTML = '';
     state.queue.forEach((t, idx) => {
-      const row = renderRow(t, () => { state.index = idx; loadAndPlayCurrent(); });
-      if (idx === state.index) row.style.borderColor = 'var(--accent)';
+      const row = renderRow(t, () => { state.index = idx; loadAndPlayCurrent(); }, idx);
       pane.appendChild(row);
     });
   }
@@ -383,7 +581,7 @@
     if (!t) return;
     const i = state.favorites.findIndex((f) => f.id === t.id);
     if (i >= 0) { state.favorites.splice(i, 1); toast('Đã bỏ thích'); }
-    else { state.favorites.unshift(t); toast('Đã thêm vào Yêu thích ♥'); }
+    else { state.favorites.unshift(t); toast('Đã thêm vào Yêu thích'); }
     LS.set('favorites', state.favorites);
     updateNowPlayingUi(t);
     renderLibrary();
@@ -527,7 +725,7 @@
       if (anns && anns[0]) {
         const latest = anns.find((a) => a.pinned) || anns[0];
         if (LS.get('dismissed_ann', 0) !== latest.id || latest.pinned) {
-          document.getElementById('ann-title').textContent = `📢 ${latest.title}`;
+          document.getElementById('ann-title').textContent = latest.title;
           document.getElementById('ann-msg').textContent = latest.message;
           document.getElementById('announcement-banner').classList.remove('hidden');
           document.getElementById('ann-close').onclick = () => {
@@ -547,18 +745,19 @@
     const isAdmin = state.session && (state.session.role === 'admin' || state.session.email === ADMIN_EMAIL);
     document.getElementById('comm-tab-admin').textContent = isAdmin ? 'Quản trị Admin' : 'Thông báo';
     document.getElementById('btn-comm-login').textContent = state.session ? 'Đăng xuất' : 'Đăng nhập';
-    document.getElementById('btn-open-auth-top').textContent = state.session ? `✨ ${state.profile.name || state.session.username}` : '👤 Đăng nhập';
+    const topAuthLabel = document.getElementById('auth-top-label');
+    if (topAuthLabel) topAuthLabel.textContent = state.session ? (state.profile.name || state.session.username) : 'Đăng nhập';
 
     const banner = document.getElementById('comm-account-banner');
     if (state.session) {
       banner.classList.remove('hidden');
       banner.innerHTML = `
-        <canvas id="comm-my-avatar" width="112" height="112" style="width:56px;height:56px"></canvas>
+        <canvas id="comm-my-avatar" width="116" height="116" style="width:58px;height:58px"></canvas>
         <div style="flex:1;min-width:160px">
-          <div style="font-weight:800;font-size:15px">${isAdmin ? '👑 Admin: ' : ''}${escapeHtml(state.profile.name || state.session.username)}</div>
+          <div style="font-weight:800;font-size:15px">${isAdmin ? 'Admin · ' : ''}${escapeHtml(state.profile.name || state.session.username)}</div>
           <div class="muted-note" style="margin:2px 0 0">Đang đồng bộ công khai với Cộng đồng Android &amp; Windows</div>
         </div>
-        <button class="pill-btn accent" id="btn-comm-edit-prof">✨ Sửa hồ sơ &amp; Khung VIP</button>
+        <button class="pill-btn accent" id="btn-comm-edit-prof">Sửa hồ sơ &amp; Khung VIP</button>
       `;
       window.bindFramedAvatar(document.getElementById('comm-my-avatar'), state.profile.photo || state.session.avatarUrl, state.profile.frame || state.session.avatarFrame, state.profile.name || state.session.username);
       document.getElementById('btn-comm-edit-prof').onclick = () => switchView('profile');
@@ -566,18 +765,18 @@
       banner.classList.add('hidden');
     }
 
-    // Users pane
     const uPane = document.getElementById('comm-pane-users');
     uPane.innerHTML = '';
-    state.users.forEach((u) => {
+    state.users.forEach((u, idx) => {
       const card = document.createElement('div');
       card.className = 'user-card glass-surface';
+      card.style.setProperty('--stagger', String(Math.min(idx, 16)));
       const tier = window.DAUXANH_FRAMES.find((f) => f.id === (u.avatar_frame || 'none')) || window.DAUXANH_FRAMES[0];
       const songText = u.current_song_title
-        ? `${u.is_playing ? '▶ Đang phát: ' : 'Vừa nghe: '}${u.current_song_title} — ${u.current_song_artist || ''}`
+        ? `${u.is_playing ? 'Đang phát: ' : 'Vừa nghe: '}${u.current_song_title} — ${u.current_song_artist || ''}`
         : 'Chưa phát bài nào';
       card.innerHTML = `
-        <canvas width="116" height="116"></canvas>
+        <canvas width="120" height="120"></canvas>
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <strong style="font-size:14px">${escapeHtml(u.display_name || u.username)}</strong>
@@ -597,10 +796,9 @@
       uPane.appendChild(card);
     });
 
-    // Top songs pane
     const tPane = document.getElementById('comm-pane-top');
     tPane.innerHTML = '';
-    state.topSongs.forEach((s) => {
+    state.topSongs.forEach((s, idx) => {
       const tr = {
         id: s.song_id,
         title: s.title,
@@ -609,21 +807,20 @@
         duration_sec: 0,
         source: s.song_id?.startsWith('zmp3:') ? 'zing' : s.song_id?.startsWith('sc:') ? 'soundcloud' : 'youtube',
       };
-      tPane.appendChild(renderRow(tr, () => playQueue([tr], 0)));
+      tPane.appendChild(renderRow(tr, () => playQueue([tr], 0), idx));
     });
 
-    // Announcements + Admin Broadcast Pane
     const aPane = document.getElementById('comm-pane-announce');
     aPane.innerHTML = '';
     if (isAdmin) {
       const box = document.createElement('div');
       box.className = 'admin-box glass-surface';
       box.innerHTML = `
-        <strong style="color:var(--accent);font-size:15px">👑 Trung tâm Quản trị Admin — Gửi thông báo toàn app (Android + Windows + Web)</strong>
+        <strong style="color:var(--accent);font-size:15px">Trung tâm Quản trị Admin — Gửi thông báo toàn app (Android · Windows · Web)</strong>
         <input id="adm-title" class="text-input" placeholder="Tiêu đề thông báo..." />
         <textarea id="adm-body" placeholder="Nội dung gửi tới tất cả người dùng..."></textarea>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="pill-btn accent" id="btn-adm-send">📢 Gửi thông báo ngay</button>
+        <div style="display:flex;gap:10px;align-items:center">
+          <button class="pill-btn accent" id="btn-adm-send">Gửi thông báo ngay</button>
           <span id="adm-status" class="muted-note"></span>
         </div>
       `;
@@ -652,10 +849,10 @@
       c.className = 'admin-box glass-surface';
       c.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="color:var(--accent)">${ann.pinned ? '📌 ' : ''}${escapeHtml(ann.title)}</strong>
+          <strong style="color:var(--accent)">${ann.pinned ? '[Ghim] ' : ''}${escapeHtml(ann.title)}</strong>
           <span class="muted-note">${escapeHtml(ann.created_by || 'Admin')}</span>
         </div>
-        <div style="font-size:13.5px;line-height:1.5">${escapeHtml(ann.message)}</div>
+        <div style="font-size:13.5px;line-height:1.55">${escapeHtml(ann.message)}</div>
       `;
       aPane.appendChild(c);
     });
@@ -689,7 +886,7 @@
       card.className = 'frame-item glass-surface' + (f.id === tier.id ? ' picked' : '');
       if (f.id === tier.id) card.style.borderColor = f.accent;
       card.innerHTML = `
-        <canvas width="144" height="144"></canvas>
+        <canvas width="152" height="152"></canvas>
         <div class="frame-tier-tag" style="color:${f.accent}">${f.badge}</div>
         <div class="frame-tier-name">${f.title}</div>
       `;
@@ -724,10 +921,10 @@
         state.session.avatarFrame = body.avatar_frame;
         if (body.avatar_url) state.session.avatarUrl = body.avatar_url;
         LS.set('session', state.session);
-        st.textContent = 'Đã lưu & đồng bộ lên Cloud (Android/Windows/Web đều thấy khung mới)!';
+        st.textContent = 'Đã lưu & đồng bộ Cloud (Android · Windows · Web đều thấy khung mới)!';
         refreshCommunity();
       } else {
-        st.textContent = 'Đã lưu trên máy (hãy đăng nhập lại để đồng bộ Cloud).';
+        st.textContent = 'Đã lưu trên máy (đăng nhập lại để đồng bộ Cloud).';
       }
     } else {
       st.textContent = 'Đã lưu hồ sơ & khung động trên máy!';
@@ -759,7 +956,7 @@
     const fList = document.getElementById('library-favorites');
     fList.innerHTML = '';
     state.favorites.forEach((t, idx) => {
-      fList.appendChild(renderRow(t, () => playQueue(state.favorites, idx)));
+      fList.appendChild(renderRow(t, () => playQueue(state.favorites, idx), idx));
     });
   }
 
@@ -779,25 +976,54 @@
 
     const cGrid = document.getElementById('home-chart-grid');
     const nGrid = document.getElementById('home-new-grid');
-    cGrid.innerHTML = '<div class="muted-note">Đang tải bảng xếp hạng...</div>';
-    nGrid.innerHTML = '<div class="muted-note">Đang tải nhạc mới...</div>';
+    renderSkeletonGrid(cGrid, 6);
+    renderSkeletonGrid(nGrid, 6);
     try {
       const data = await apiHome();
       const chart = data.chart || [];
       const fresh = data.newReleases || [];
       cGrid.innerHTML = '';
       nGrid.innerHTML = '';
-      chart.slice(0, 12).forEach((t, i) => cGrid.appendChild(renderCard(t, () => playQueue(chart, i))));
-      fresh.slice(0, 12).forEach((t, i) => nGrid.appendChild(renderCard(t, () => playQueue(fresh, i))));
+      chart.slice(0, 12).forEach((t, i) => cGrid.appendChild(renderCard(t, () => playQueue(chart, i), i)));
+      fresh.slice(0, 12).forEach((t, i) => nGrid.appendChild(renderCard(t, () => playQueue(fresh, i), i)));
       document.getElementById('btn-play-all-chart').onclick = () => playQueue(chart, 0);
     } catch {
       cGrid.innerHTML = '<div class="muted-note">Không tải được bảng xếp hạng lúc này.</div>';
+      nGrid.innerHTML = '';
     }
   }
 
-  // ---- Event Wiring ----
+  // ---- Boot & Event Wiring ----
   window.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('engine-badge').textContent = IS_DESKTOP ? 'Rust Native .exe v2.7.0' : 'Web Live v2.7.0';
+    if (IS_DESKTOP) document.body.classList.add('is-desktop');
+    document.getElementById('engine-badge').textContent = IS_DESKTOP ? 'Rust Native .exe v2.7.1' : 'Web Live v2.7.1';
+
+    // Frameless Desktop Titlebar + Edge Resize IPC
+    if (IS_DESKTOP) {
+      const dragEl = document.getElementById('titlebar-drag');
+      dragEl?.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        sendWinIpc('drag');
+      });
+      dragEl?.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        sendWinIpc('max');
+      });
+      document.getElementById('win-min')?.addEventListener('click', () => sendWinIpc('min'));
+      document.getElementById('win-max')?.addEventListener('click', () => sendWinIpc('max'));
+      document.getElementById('win-close')?.addEventListener('click', () => sendWinIpc('close'));
+      document.querySelectorAll('.win-edge[data-resize]').forEach((edge) => {
+        edge.addEventListener('mousedown', (e) => {
+          if (e.button === 0) sendWinIpc('resize:' + edge.dataset.resize);
+        });
+      });
+      document.getElementById('tb-quick-search')?.addEventListener('click', () => {
+        switchView('search');
+        setTimeout(() => document.getElementById('search-input')?.focus(), 60);
+      });
+    }
+
+    initLiquidGlassCursor();
     applyAppearance();
     syncProfileUi();
     renderLibrary();
@@ -822,10 +1048,9 @@
       state.tiktokPunch = !state.tiktokPunch;
       LS.set('tiktokPunch', state.tiktokPunch);
       applyAppearance();
-      toast(state.tiktokPunch ? 'Đã bật âm thanh TikTok Punch ⚡' : 'Đã tắt TikTok Punch');
+      toast(state.tiktokPunch ? 'Đã bật TikTok Punch Mastering' : 'Đã tắt TikTok Punch');
     });
 
-    // Mood chips -> jump to Search
     document.querySelectorAll('.mood-chip').forEach((c) => {
       c.addEventListener('click', () => {
         switchView('search');
@@ -875,7 +1100,7 @@
       box.innerHTML = '';
       const list = await apiSearch(q, state.searchSource);
       st.textContent = list.length ? `Tìm thấy ${list.length} bài hát` : 'Không tìm thấy kết quả nào.';
-      list.forEach((t, idx) => box.appendChild(renderRow(t, () => playQueue(list, idx))));
+      list.forEach((t, idx) => box.appendChild(renderRow(t, () => playQueue(list, idx), idx)));
     });
 
     // Import playlist link
@@ -884,7 +1109,7 @@
       const st = document.getElementById('import-status');
       if (!url) return;
       if (!IS_DESKTOP) {
-        st.textContent = 'Nhập trực tiếp từ link Zing MP3 / SoundCloud không giới hạn CORS hoạt động đầy đủ nhất trên bản Windows .exe (Rust) & Android APK.';
+        st.textContent = 'Nhập trực tiếp từ link Zing MP3 / SoundCloud không giới hạn CORS hoạt động đầy đủ trên bản Windows .exe (Rust) & Android APK.';
         return;
       }
       st.textContent = 'Đang đọc danh sách nhạc bằng Rust engine...';
@@ -970,7 +1195,6 @@
       location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirect}`;
     });
 
-    // Handle Google OAuth hash redirect on Web
     if (location.hash.includes('access_token=')) {
       const hp = new URLSearchParams(location.hash.slice(1));
       const at = hp.get('access_token');
@@ -998,17 +1222,55 @@
     // Sleep timer & settings
     document.querySelectorAll('[data-sleep]').forEach((b) => {
       b.addEventListener('click', () => {
+        document.querySelectorAll('[data-sleep]').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active');
         const mins = Number(b.dataset.sleep);
         state.sleepEndMs = mins > 0 ? Date.now() + mins * 60000 : 0;
         document.getElementById('sleep-timer-status').textContent = mins > 0 ? `Tự giảm âm & tắt sau ${mins} phút` : 'Đang tắt';
         toast(mins > 0 ? `Hẹn giờ tắt sau ${mins} phút (Fade-out 10s)` : 'Đã tắt hẹn giờ');
       });
     });
-    document.getElementById('chk-crossfade')?.addEventListener('change', (e) => {
-      state.crossfade = e.target.checked; LS.set('crossfade', state.crossfade);
+    const chkCf = document.getElementById('chk-crossfade');
+    if (chkCf) { chkCf.checked = state.crossfade; chkCf.addEventListener('change', (e) => { state.crossfade = e.target.checked; LS.set('crossfade', state.crossfade); }); }
+    const chkTr = document.getElementById('chk-autotranslate');
+    if (chkTr) { chkTr.checked = state.autoTranslate; chkTr.addEventListener('change', (e) => { state.autoTranslate = e.target.checked; LS.set('autoTranslate', state.autoTranslate); }); }
+
+    // Custom Liquid Prism Seek & Volume Sliders
+    const tooltip = document.getElementById('seek-tooltip');
+    const seekCtrl = bindPrismSlider(document.getElementById('seek-slider'), {
+      onInput: (frac, isDragging) => {
+        state.seeking = isDragging;
+        if (audio.duration) {
+          const target = frac * audio.duration;
+          document.getElementById('time-cur').textContent = fmtTime(target);
+          if (!isDragging || Math.abs(audio.currentTime - target) > 0.35) {
+            audio.currentTime = target;
+          }
+        }
+      },
+      onHover: (frac) => {
+        if (tooltip && audio.duration) {
+          tooltip.style.left = `${(frac * 100).toFixed(2)}%`;
+          tooltip.textContent = fmtTime(frac * audio.duration);
+        }
+      },
     });
-    document.getElementById('chk-autotranslate')?.addEventListener('change', (e) => {
-      state.autoTranslate = e.target.checked; LS.set('autoTranslate', state.autoTranslate);
+
+    const volCtrl = bindPrismSlider(document.getElementById('vol-slider'), {
+      onInput: (frac) => {
+        state.volume = frac;
+        audio.volume = frac;
+        LS.set('volume', frac);
+      },
+    });
+    volCtrl?.setFraction(state.volume);
+
+    // Interactive Mini-Player Scrub Bar
+    document.getElementById('mini-scrub-bar')?.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      audio.currentTime = frac * audio.duration;
     });
 
     // Player Controls
@@ -1021,14 +1283,29 @@
     document.getElementById('btn-prev')?.addEventListener('click', prevTrack);
     document.getElementById('mini-like')?.addEventListener('click', toggleFavorite);
     document.getElementById('player-like')?.addEventListener('click', toggleFavorite);
-    document.getElementById('btn-shuffle')?.addEventListener('click', () => { state.shuffle = !state.shuffle; toast(state.shuffle ? 'Đã bật Trộn bài' : 'Tắt Trộn bài'); });
-    document.getElementById('btn-repeat')?.addEventListener('click', () => { state.repeat = !state.repeat; toast(state.repeat ? 'Đã bật Lặp danh sách' : 'Tắt Lặp'); });
-    document.getElementById('mini-vol')?.addEventListener('input', (e) => { audio.volume = Number(e.target.value); });
+    document.getElementById('btn-shuffle')?.addEventListener('click', (e) => {
+      state.shuffle = !state.shuffle;
+      e.currentTarget.classList.toggle('is-on', state.shuffle);
+      toast(state.shuffle ? 'Đã bật Trộn bài' : 'Tắt Trộn bài');
+    });
+    document.getElementById('btn-repeat')?.addEventListener('click', (e) => {
+      state.repeat = !state.repeat;
+      e.currentTarget.classList.toggle('is-on', state.repeat);
+      toast(state.repeat ? 'Đã bật Lặp danh sách' : 'Tắt Lặp');
+    });
 
-    const openFull = () => document.getElementById('player-overlay').classList.remove('hidden');
+    const overlay = document.getElementById('player-overlay');
+    const openFull = () => {
+      overlay.classList.remove('is-closed');
+      overlay.setAttribute('aria-hidden', 'false');
+    };
+    const closeFull = () => {
+      overlay.classList.add('is-closed');
+      overlay.setAttribute('aria-hidden', 'true');
+    };
     document.getElementById('mini-expand-trigger')?.addEventListener('click', openFull);
     document.getElementById('mini-open-full')?.addEventListener('click', openFull);
-    document.getElementById('player-close')?.addEventListener('click', () => document.getElementById('player-overlay').classList.add('hidden'));
+    document.getElementById('player-close')?.addEventListener('click', closeFull);
 
     document.getElementById('tab-lyrics')?.addEventListener('click', () => {
       document.getElementById('tab-lyrics').classList.add('active');
@@ -1056,46 +1333,76 @@
       }
     });
 
-    const seek = document.getElementById('player-seek');
-    seek?.addEventListener('input', () => {
-      if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+    // Global Desktop Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        closeFull();
+        switchView('search');
+        setTimeout(() => document.getElementById('search-input')?.focus(), 50);
+        return;
+      }
+      if (e.key === 'Escape') {
+        document.getElementById('story-modal')?.classList.add('hidden');
+        document.getElementById('auth-modal')?.classList.add('hidden');
+        closeFull();
+        return;
+      }
+      if (typing) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowRight' && audio.duration) {
+        audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+      } else if (e.key === 'ArrowLeft' && audio.duration) {
+        audio.currentTime = Math.max(0, audio.currentTime - 5);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.volume = Math.min(1, state.volume + 0.08);
+        audio.volume = state.volume;
+        volCtrl?.setFraction(state.volume);
+        LS.set('volume', state.volume);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.volume = Math.max(0, state.volume - 0.08);
+        audio.volume = state.volume;
+        volCtrl?.setFraction(state.volume);
+        LS.set('volume', state.volume);
+      } else if (e.key.toLowerCase() === 'l' && state.queue.length) {
+        if (overlay.classList.contains('is-closed')) openFull(); else closeFull();
+      }
     });
 
-    audio.addEventListener('play', () => {
-      document.getElementById('mini-play').textContent = '⏸';
-      document.getElementById('btn-play').textContent = '⏸';
-    });
-    audio.addEventListener('pause', () => {
-      document.getElementById('mini-play').textContent = '▶';
-      document.getElementById('btn-play').textContent = '▶';
-    });
+    audio.addEventListener('play', () => setPlayPauseIcons(true));
+    audio.addEventListener('pause', () => setPlayPauseIcons(false));
     audio.addEventListener('ended', nextTrack);
     audio.addEventListener('timeupdate', () => {
       const dur = audio.duration || 0;
       const cur = audio.currentTime || 0;
-      const pct = dur > 0 ? (cur / dur) * 100 : 0;
-      document.getElementById('mini-progress-fill').style.width = `${pct}%`;
-      if (seek) seek.value = String(pct);
+      const frac = dur > 0 ? cur / dur : 0;
+      document.getElementById('mini-progress-fill').style.width = `${(frac * 100).toFixed(2)}%`;
+      if (!state.seeking && seekCtrl && !seekCtrl.isDragging()) {
+        seekCtrl.setFraction(frac);
+      }
       document.getElementById('time-cur').textContent = fmtTime(cur);
       document.getElementById('time-dur').textContent = fmtTime(dur);
       syncLyricHighlight();
 
-      // Sleep timer 10s fade-out
       if (state.sleepEndMs > 0) {
         const rem = state.sleepEndMs - Date.now();
         if (rem <= 0) {
           audio.pause();
-          audio.volume = Number(document.getElementById('mini-vol').value || 0.9);
+          audio.volume = state.volume;
           state.sleepEndMs = 0;
           document.getElementById('sleep-timer-status').textContent = 'Đã tự tắt theo hẹn giờ';
         } else if (rem <= 10000) {
-          const baseV = Number(document.getElementById('mini-vol').value || 0.9);
-          audio.volume = Math.max(0.02, baseV * (rem / 10000));
+          audio.volume = Math.max(0.02, state.volume * (rem / 10000));
         }
       }
     });
 
-    // Periodic 30s Supabase listening heartbeat
     setInterval(() => {
       const cur = state.queue[state.index];
       if (!cur || audio.paused) return;

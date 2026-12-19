@@ -3,45 +3,120 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Đậu xanh Music — Rust Edition v2.7.0</title>
-  <meta name="theme-color" content="#070a09" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230b1410'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%231db954'/%3E%3Cpath d='M22 36v-8m6 12V24m6 14V20m6 14v-6' stroke='%2306120c' stroke-width='3.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>Đậu xanh Music — Rust Edition v2.7.1</title>
+  <meta name="theme-color" content="#050807" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230b1410'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%231ed760'/%3E%3Cpath d='M22 36v-8m6 12V24m6 14V20m6 14v-6' stroke='%2304130a' stroke-width='3.8' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
 </head>
 <body>
-  <div id="ambient-bg" class="ambient-bg"></div>
+  <!-- Frameless Window Edge Resize Handles (Desktop .exe) -->
+  <div class="win-edge win-n" data-resize="n"></div>
+  <div class="win-edge win-s" data-resize="s"></div>
+  <div class="win-edge win-e" data-resize="e"></div>
+  <div class="win-edge win-w" data-resize="w"></div>
+  <div class="win-edge win-ne" data-resize="ne"></div>
+  <div class="win-edge win-nw" data-resize="nw"></div>
+  <div class="win-edge win-se" data-resize="se"></div>
+  <div class="win-edge win-sw" data-resize="sw"></div>
+
+  <!-- Living 3-Orb Dynamic Fluid Ambient Mesh (auto-tints from playing album cover) -->
+  <div id="ambient-bg" class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Custom Frameless Glass Titlebar (Desktop .exe only) -->
+  <header id="desktop-titlebar" class="desktop-titlebar">
+    <div class="titlebar-drag" id="titlebar-drag">
+      <div class="tb-brand">
+        <svg viewBox="0 0 64 64" width="18" height="18"><rect width="64" height="64" rx="18" fill="currentColor" style="color:var(--accent)"/><path d="M21 37v-10m7 14V22m7 17V18m7 15v-7" stroke="#04130a" stroke-width="5" stroke-linecap="round"/></svg>
+        <span class="tb-name">Đậu xanh Music</span>
+        <span class="tb-pill" id="tb-engine-pill">RUST NATIVE v2.7.1</span>
+      </div>
+      <button class="tb-search-pill" id="tb-quick-search" type="button" title="Tìm kiếm nhanh (Ctrl + K)">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Tìm bài hát, ca sĩ hoặc dán link...</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+    </div>
+    <div class="win-controls">
+      <button class="win-btn" id="win-min" title="Thu nhỏ" aria-label="Thu nhỏ">
+        <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 6h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      </button>
+      <button class="win-btn" id="win-max" title="Phóng to / Khôi phục" aria-label="Phóng to">
+        <svg viewBox="0 0 12 12" width="10" height="10"><rect x="2" y="2" width="8" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.25"/></svg>
+      </button>
+      <button class="win-btn close" id="win-close" title="Đóng ứng dụng" aria-label="Đóng">
+        <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
 
   <div class="app-shell">
-    <!-- Sidebar (Desktop) / Bottom Dock (Mobile) -->
+    <!-- Sidebar (Desktop) / Floating Glass Dock (Mobile) -->
     <aside class="nav-rail glass-surface">
       <div class="brand">
         <div class="brand-logo">
-          <svg viewBox="0 0 64 64" width="32" height="32"><rect width="64" height="64" rx="18" fill="#1db954"/><path d="M21 37v-10m7 14V22m7 17V18m7 15v-7" stroke="#06120c" stroke-width="4.2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 64 64" width="34" height="34">
+            <defs>
+              <linearGradient id="dxLogoGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#34f57a"/>
+                <stop offset="100%" stop-color="#0ea84b"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="64" rx="19" fill="url(#dxLogoGrad)"/>
+            <path d="M20 37v-10m8 14V21m8 18V17m8 16v-7" stroke="#04150a" stroke-width="4.5" stroke-linecap="round"/>
+          </svg>
         </div>
         <div class="brand-text">
           <div class="brand-name">Đậu xanh Music</div>
-          <div class="brand-sub" id="engine-badge">Rust Core v2.7.0</div>
+          <div class="brand-sub" id="engine-badge">Rust Core v2.7.1</div>
         </div>
       </div>
 
       <nav class="nav-links" id="nav-links">
-        <button class="nav-btn active" data-view="home"><span class="nav-ico">🏠</span><span>Trang chủ</span></button>
-        <button class="nav-btn" data-view="search"><span class="nav-ico">🔍</span><span>Tìm kiếm</span></button>
-        <button class="nav-btn" data-view="library"><span class="nav-ico">📚</span><span>Thư viện</span></button>
-        <button class="nav-btn" data-view="community"><span class="nav-ico">🌐</span><span>Cộng đồng</span></button>
-        <button class="nav-btn" data-view="profile"><span class="nav-ico">✨</span><span>Hồ sơ &amp; VIP</span></button>
+        <button class="nav-btn active" data-view="home">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20a1 1 0 0 0 1 1h4v-6h3v6h4a1 1 0 0 0 1-1V9.5"/></svg></span>
+          <span>Trang chủ</span>
+        </button>
+        <button class="nav-btn" data-view="search">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.1-4.1"/></svg></span>
+          <span>Tìm kiếm</span>
+        </button>
+        <button class="nav-btn" data-view="library">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3h3A1.5 1.5 0 0 1 10 4.5v15"/><path d="M10 19.5V6.5A1.5 1.5 0 0 1 11.5 5h3A1.5 1.5 0 0 1 16 6.5v13"/><path d="m16 7 4.2 12.2"/><path d="M3 20h18"/></svg></span>
+          <span>Thư viện</span>
+        </button>
+        <button class="nav-btn" data-view="community">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.8-3.6 3.5-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.8 14.8c2.2.3 4 1.8 4.7 4.7"/></svg></span>
+          <span>Cộng đồng</span>
+        </button>
+        <button class="nav-btn" data-view="profile">
+          <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.2 5.8.8-4.2 4.1 1 5.8L12 16.2 6.8 18.9l1-5.8L3.6 9l5.8-.8z"/></svg></span>
+          <span>Hồ sơ &amp; VIP</span>
+        </button>
       </nav>
 
       <div class="nav-footer">
-        <button class="mini-chip" id="btn-theme-toggle" title="Đổi Sáng/Tối">🌗 Sáng / Tối</button>
-        <button class="mini-chip active" id="btn-glass-toggle" title="Kính lỏng iOS 27">🫧 Liquid Glass</button>
-        <button class="mini-chip active" id="btn-tiktok-toggle" title="Âm thanh chuẩn TikTok Punch">⚡ TikTok Punch</button>
+        <button class="toggle-pill" id="btn-theme-toggle" title="Đổi giao diện Sáng / Tối / Tự động">
+          <span class="tp-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+          <span id="theme-label">Tự động</span>
+        </button>
+        <button class="toggle-pill active" id="btn-glass-toggle" title="Kính lỏng quang học iOS 27">
+          <span class="tp-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 9.5 12 21.2 19.5 9.5 12 2.8Z"/><path d="M4.5 9.5h15"/><path d="m12 2.8-2.5 6.7L12 21.2l2.5-11.7Z"/></svg></span>
+          <span>Liquid Glass</span>
+        </button>
+        <button class="toggle-pill active" id="btn-tiktok-toggle" title="Âm thanh chuẩn TikTok Punch Mastering">
+          <span class="tp-ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12Z"/></svg></span>
+          <span>TikTok Punch</span>
+        </button>
       </div>
     </aside>
 
     <!-- Main Scroll Content -->
-    <main class="main-stage">
+    <main class="main-stage" id="main-stage">
       <!-- Floating Admin Announcement Banner -->
       <div id="announcement-banner" class="announcement-banner hidden glass-surface">
         <div class="ann-dot"></div>
@@ -49,7 +124,9 @@
           <div class="ann-title" id="ann-title">Thông báo Admin</div>
           <div class="ann-msg" id="ann-msg"></div>
         </div>
-        <button class="icon-btn" id="ann-close" title="Đóng">✕</button>
+        <button class="icon-btn sm" id="ann-close" title="Đóng">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <!-- VIEW: HOME -->
@@ -57,21 +134,27 @@
         <div class="view-header">
           <div>
             <h1 class="page-title" id="home-greeting">Chào buổi tối</h1>
-            <p class="page-sub">Nhạc đang Hot · Bài mới phát hành · Đã lọc sạch Bolero/Karaoke</p>
+            <p class="page-sub">Nhạc đang Hot · Bài mới phát hành · Đã lọc sạch Bolero &amp; Karaoke</p>
           </div>
           <div class="header-actions">
-            <button class="pill-btn accent" id="btn-sync-zingchart">⚡ Đồng bộ #zingchart</button>
-            <button class="pill-btn" id="btn-open-auth-top">👤 Đăng nhập</button>
+            <button class="pill-btn accent" id="btn-sync-zingchart">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12Z"/></svg>
+              <span>Đồng bộ #zingchart</span>
+            </button>
+            <button class="pill-btn glass-btn" id="btn-open-auth-top">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.4-4 4.4-5.5 7.5-5.5s6.1 1.5 7.5 5.5"/></svg>
+              <span id="auth-top-label">Đăng nhập</span>
+            </button>
           </div>
         </div>
 
         <div class="mood-row" id="mood-row">
-          <button class="mood-chip" data-q="V-Pop hit mới nhất 2026">🔥 V-Pop Hot</button>
-          <button class="mood-chip" data-q="Nhạc Chill Lofi Việt">🌙 Chill Đêm</button>
-          <button class="mood-chip" data-q="Rap Việt thịnh hành">🎤 Rap Việt</button>
-          <button class="mood-chip" data-q="US UK trending pop 2026">🌍 US-UK</button>
-          <button class="mood-chip" data-q="K-Pop new release 2026">💜 K-Pop</button>
-          <button class="mood-chip" data-q="Remix TikTok sôi động">🎧 TikTok Remix</button>
+          <button class="mood-chip glass-chip" data-q="V-Pop hit mới nhất 2026">V-Pop Hot</button>
+          <button class="mood-chip glass-chip" data-q="Nhạc Chill Lofi Việt">Chill Đêm</button>
+          <button class="mood-chip glass-chip" data-q="Rap Việt thịnh hành">Rap Việt</button>
+          <button class="mood-chip glass-chip" data-q="US UK trending pop 2026">US-UK Trending</button>
+          <button class="mood-chip glass-chip" data-q="K-Pop new release 2026">K-Pop Mới</button>
+          <button class="mood-chip glass-chip" data-q="Remix TikTok sôi động">TikTok Remix</button>
         </div>
 
         <div class="section-head">
@@ -92,11 +175,12 @@
         <div class="view-header">
           <div>
             <h1 class="page-title">Tìm kiếm đa nguồn</h1>
-            <p class="page-sub">Zing MP3 · SoundCloud · YouTube Music — có nhãn nguồn phân biệt rõ</p>
+            <p class="page-sub">Zing MP3 · SoundCloud · YouTube Music — có nhãn nguồn phân biệt rõ ràng</p>
           </div>
         </div>
 
         <form class="search-bar glass-surface" id="search-form">
+          <svg class="search-lead-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.1-4.1"/></svg>
           <input type="text" id="search-input" placeholder="Nhập tên bài hát, ca sĩ hoặc dán link Zing MP3 / SoundCloud..." autocomplete="off" />
           <button type="submit" class="pill-btn accent">Tìm kiếm</button>
         </form>
@@ -149,7 +233,10 @@
             <p class="page-sub" id="comm-stats-line">Đồng bộ chung máy chủ Supabase với bản Android</p>
           </div>
           <div class="header-actions">
-            <button class="pill-btn" id="btn-comm-refresh">🔄 Làm mới</button>
+            <button class="pill-btn glass-btn" id="btn-comm-refresh">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span>Làm mới</span>
+            </button>
             <button class="pill-btn accent" id="btn-comm-login">Đăng nhập</button>
           </div>
         </div>
@@ -178,27 +265,30 @@
 
         <div class="profile-hero glass-surface">
           <div class="profile-preview-col">
-            <canvas id="profile-hero-avatar" width="240" height="240" class="avatar-canvas-lg"></canvas>
+            <canvas id="profile-hero-avatar" width="260" height="260" class="avatar-canvas-lg"></canvas>
             <div class="frame-badge-pill" id="profile-active-badge">CƠ BẢN · Mặc định</div>
           </div>
           <div class="profile-form-col">
             <label class="field-label">Tên hiển thị</label>
             <input type="text" id="prof-name-input" class="text-input" placeholder="Nhập tên hiển thị..." maxlength="32" />
-            <label class="field-label" style="margin-top:10px">Link ảnh đại diện (hoặc chọn file từ máy)</label>
+            <label class="field-label" style="margin-top:12px">Link ảnh đại diện (hoặc chọn file từ máy)</label>
             <div class="import-row">
               <input type="text" id="prof-avatar-input" class="text-input" placeholder="https://... hoặc chọn ảnh bên cạnh" />
-              <label class="pill-btn" for="prof-avatar-file" style="cursor:pointer">📷 Chọn ảnh</label>
+              <label class="pill-btn glass-btn" for="prof-avatar-file" style="cursor:pointer">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="12" cy="12" r="3.2"/></svg>
+                <span>Chọn ảnh</span>
+              </label>
               <input type="file" id="prof-avatar-file" accept="image/*" class="hidden" />
             </div>
             <div class="profile-actions">
-              <button class="pill-btn accent" id="btn-save-profile">💾 Lưu hồ sơ &amp; Đồng bộ Cloud</button>
+              <button class="pill-btn accent" id="btn-save-profile">Lưu hồ sơ &amp; Đồng bộ Cloud</button>
               <span id="prof-save-status" class="muted-note"></span>
             </div>
           </div>
         </div>
 
         <div class="section-head">
-          <h2>Chọn Khung Động Avatar (10 Cấp: Cơ bản → VIP)</h2>
+          <h2>Khung Động Avatar (10 Cấp: Cơ bản → VIP Tối Thượng)</h2>
         </div>
         <div class="frame-grid" id="frame-picker-grid"></div>
 
@@ -211,8 +301,8 @@
               <div class="setting-title">Hẹn giờ tắt (Fade-out 10s cuối)</div>
               <div class="setting-sub" id="sleep-timer-status">Đang tắt</div>
             </div>
-            <div class="chip-row">
-              <button class="mini-chip" data-sleep="0">Tắt</button>
+            <div class="chip-row" style="margin:0">
+              <button class="mini-chip active" data-sleep="0">Tắt</button>
               <button class="mini-chip" data-sleep="15">15p</button>
               <button class="mini-chip" data-sleep="30">30p</button>
               <button class="mini-chip" data-sleep="60">60p</button>
@@ -221,86 +311,138 @@
           <div class="setting-card glass-surface">
             <div>
               <div class="setting-title">Chuyển bài gối đầu (Apple Crossfade)</div>
-              <div class="setting-sub">Làm mượt 4 giây chuyển tiếp giữa các bài</div>
+              <div class="setting-sub">Làm mượt chuyển tiếp giữa các bài hát</div>
             </div>
-            <input type="checkbox" id="chk-crossfade" checked />
+            <label class="ios-switch">
+              <input type="checkbox" id="chk-crossfade" checked />
+              <span class="ios-switch-track"></span>
+            </label>
           </div>
           <div class="setting-card glass-surface">
             <div>
               <div class="setting-title">Tự dịch Lời bài hát sang Tiếng Việt</div>
               <div class="setting-sub">Tự động dịch mọi ngoại ngữ (Anh/Hàn/Nhật/Trung...)</div>
             </div>
-            <input type="checkbox" id="chk-autotranslate" checked />
+            <label class="ios-switch">
+              <input type="checkbox" id="chk-autotranslate" checked />
+              <span class="ios-switch-track"></span>
+            </label>
           </div>
           <div class="setting-card glass-surface">
             <div>
               <div class="setting-title">Tải bản ứng dụng gốc</div>
               <div class="setting-sub">Android (Rust / ARM64 / Universal) &amp; Windows .exe</div>
             </div>
-            <a class="pill-btn accent" href="https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/latest" target="_blank" rel="noopener">⬇️ Tải Releases</a>
+            <a class="pill-btn accent" href="https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/latest" target="_blank" rel="noopener">Tải Releases</a>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- MINI PLAYER DOCK -->
-  <div id="mini-player" class="mini-player glass-surface hidden">
+  <!-- FLOATING LIQUID GLASS MINI PLAYER DOCK -->
+  <div id="mini-player" class="mini-player glass-surface is-hidden">
+    <div class="mini-scrub-bar" id="mini-scrub-bar" title="Kéo để tua nhanh">
+      <div class="mini-progress-fill" id="mini-progress-fill"></div>
+    </div>
     <div class="mini-left" id="mini-expand-trigger">
-      <img id="mini-cover" class="mini-cover" alt="" />
+      <div class="mini-cover-wrap">
+        <img id="mini-cover" class="mini-cover" alt="" />
+        <div class="mini-cover-ring"></div>
+      </div>
       <div class="mini-meta">
         <div class="mini-title" id="mini-title">Chưa phát bài nào</div>
         <div class="mini-artist" id="mini-artist">—</div>
       </div>
     </div>
     <div class="mini-center">
-      <canvas id="mini-wave-canvas" width="240" height="34" class="mini-wave"></canvas>
+      <canvas id="mini-wave-canvas" width="240" height="36" class="mini-wave"></canvas>
       <div class="mini-controls">
-        <button class="icon-btn" id="mini-prev" title="Bài trước">⏮</button>
-        <button class="play-circle" id="mini-play" title="Phát / Tạm dừng">▶</button>
-        <button class="icon-btn" id="mini-next" title="Bài kế tiếp">⏭</button>
+        <button class="icon-btn" id="mini-prev" title="Bài trước">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 5h2.2v14H6V5zm3.8 7 10.2 7V5l-10.2 7z"/></svg>
+        </button>
+        <button class="play-circle" id="mini-play" title="Phát / Tạm dừng (Space)">
+          <svg class="ico-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.2v13.6L19.5 12 8 5.2z"/></svg>
+          <svg class="ico-pause hidden" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.4"/><rect x="13.5" y="5" width="4" height="14" rx="1.4"/></svg>
+        </button>
+        <button class="icon-btn" id="mini-next" title="Bài kế tiếp">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M15.8 5H18v14h-2.2V5zM4 19l10.2-7L4 5v14z"/></svg>
+        </button>
       </div>
     </div>
     <div class="mini-right">
-      <button class="icon-btn" id="mini-like" title="Yêu thích">♡</button>
-      <button class="icon-btn" id="mini-story" title="Tạo Lyric Story Card">🎬</button>
-      <input type="range" id="mini-vol" min="0" max="1" step="0.02" value="0.9" class="vol-slider" title="Âm lượng" />
-      <button class="pill-btn" id="mini-open-full">Mở trình phát</button>
+      <button class="icon-btn" id="mini-like" title="Yêu thích">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+      </button>
+      <button class="icon-btn" id="mini-story" title="Tạo Lyric Story Card">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3.2"/><path d="M9 9h6M9 13h4"/></svg>
+      </button>
+      <div class="vol-wrap" title="Âm lượng">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.8a9 9 0 0 1 0 12.4"/></svg>
+        <div class="prism-slider vol-slider-custom" id="vol-slider" data-value="0.9">
+          <div class="prism-track"><div class="prism-fill" style="width:90%"></div></div>
+          <div class="prism-thumb" style="left:90%"></div>
+        </div>
+      </div>
+      <button class="pill-btn glass-btn sm-btn" id="mini-open-full" title="Mở trình phát toàn màn hình (L)">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+        <span>Toàn màn hình</span>
+      </button>
     </div>
-    <div class="mini-progress-bar"><div class="mini-progress-fill" id="mini-progress-fill"></div></div>
   </div>
 
-  <!-- FULLSCREEN NOW PLAYING OVERLAY -->
-  <div id="player-overlay" class="player-overlay hidden">
-    <div class="player-backdrop" id="player-backdrop"></div>
+  <!-- APPLE MUSIC / iOS 27 LIQUID GLASS FULLSCREEN NOW PLAYING OVERLAY -->
+  <div id="player-overlay" class="player-overlay is-closed" aria-hidden="true">
+    <div class="player-backdrop-a" id="player-backdrop-a"></div>
+    <div class="player-backdrop-b" id="player-backdrop-b"></div>
+    <div class="player-vignette"></div>
     <div class="player-inner">
       <div class="player-top">
-        <button class="icon-btn" id="player-close">⌄</button>
+        <button class="icon-btn glass-circle" id="player-close" title="Thu gọn (Esc)">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
         <div class="player-top-label">ĐANG PHÁT · <span id="player-source-badge">ZING MP3</span></div>
         <div class="player-top-actions">
-          <button class="pill-btn" id="btn-open-story">🎬 Tạo Lyric Card / Story</button>
-          <button class="pill-btn" id="btn-start-radio">📻 Đài phát gợi ý</button>
+          <button class="pill-btn glass-btn-dark" id="btn-open-story">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9 9h6M9 13h4"/></svg>
+            <span>Lyric Story 60s</span>
+          </button>
+          <button class="pill-btn glass-btn-dark" id="btn-start-radio">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <span>Đài phát cùng gu</span>
+          </button>
         </div>
       </div>
 
       <div class="player-grid">
-        <!-- Left: Cover + Live 24-Band Wave + Controls -->
+        <!-- Left: Living Breathing Cover + Live 24-Band Wave + Liquid Prism Seek + Transport -->
         <div class="player-left">
-          <div class="cover-stage">
-            <img id="player-cover" class="player-cover" alt="" />
+          <div class="cover-stage-outer">
+            <div class="cover-halo" id="cover-halo"></div>
+            <div class="cover-stage" id="cover-stage">
+              <img id="player-cover" class="player-cover" alt="" />
+              <div class="cover-gloss"></div>
+            </div>
           </div>
+
           <div class="song-heading">
-            <div>
+            <div style="min-width:0;flex:1">
               <div class="player-title" id="player-title">—</div>
               <div class="player-artist" id="player-artist">—</div>
             </div>
-            <button class="icon-btn lg" id="player-like">♡</button>
+            <button class="icon-btn lg glass-circle" id="player-like" title="Yêu thích">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12.6 12 20l-7.5-7.4a5 5 0 0 1 7.1-7.1l.4.4.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+            </button>
           </div>
 
-          <canvas id="live-wave-canvas" width="520" height="58" class="live-wave-canvas"></canvas>
+          <canvas id="live-wave-canvas" width="560" height="62" class="live-wave-canvas"></canvas>
 
           <div class="seek-wrap">
-            <input type="range" id="player-seek" min="0" max="100" value="0" step="0.1" class="prism-seek" />
+            <div class="prism-slider seek-slider-custom" id="seek-slider" data-value="0">
+              <div class="prism-tooltip" id="seek-tooltip">0:00</div>
+              <div class="prism-track"><div class="prism-fill" id="seek-fill" style="width:0%"></div></div>
+              <div class="prism-thumb" id="seek-thumb" style="left:0%"></div>
+            </div>
             <div class="time-row">
               <span id="time-cur">0:00</span>
               <span id="time-dur">0:00</span>
@@ -308,17 +450,28 @@
           </div>
 
           <div class="transport-row">
-            <button class="icon-btn" id="btn-shuffle" title="Trộn bài">🔀</button>
-            <button class="icon-btn lg" id="btn-prev" title="Bài trước">⏮</button>
-            <button class="play-circle lg" id="btn-play">▶</button>
-            <button class="icon-btn lg" id="btn-next" title="Bài tiếp">⏭</button>
-            <button class="icon-btn" id="btn-repeat" title="Lặp lại">🔁</button>
+            <button class="icon-btn glass-circle" id="btn-shuffle" title="Trộn bài">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+            <button class="icon-btn lg glass-circle" id="btn-prev" title="Bài trước">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h2.2v14H6V5zm3.8 7 10.2 7V5l-10.2 7z"/></svg>
+            </button>
+            <button class="play-circle lg" id="btn-play" title="Phát / Tạm dừng">
+              <svg class="ico-play" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.2v13.6L19.5 12 8 5.2z"/></svg>
+              <svg class="ico-pause hidden" viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>
+            </button>
+            <button class="icon-btn lg glass-circle" id="btn-next" title="Bài tiếp">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M15.8 5H18v14h-2.2V5zM4 19l10.2-7L4 5v14z"/></svg>
+            </button>
+            <button class="icon-btn glass-circle" id="btn-repeat" title="Lặp lại">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+            </button>
           </div>
         </div>
 
-        <!-- Right: Synced Lyrics (Auto VI) + Queue -->
+        <!-- Right: Apple Music Depth-Blurred Kinetic Lyrics + Queue -->
         <div class="player-right glass-surface">
-          <div class="source-tabs">
+          <div class="source-tabs" style="margin-bottom:10px">
             <button class="src-chip active" id="tab-lyrics">Lời bài hát (Tự dịch VI)</button>
             <button class="src-chip" id="tab-queue">Hàng chờ (<span id="queue-count">0</span>)</button>
           </div>
@@ -329,12 +482,14 @@
     </div>
   </div>
 
-  <!-- LYRIC STORY CARD STUDIO MODAL (60s + 4 Card Presets + 6 Lyric Effects + PNG/WebM Export) -->
+  <!-- LYRIC STORY CARD STUDIO MODAL -->
   <div id="story-modal" class="modal-backdrop hidden">
     <div class="story-dialog glass-surface">
       <div class="modal-head">
-        <h2>🎬 Lyric Story Studio (IG / FB / TikTok)</h2>
-        <button class="icon-btn" id="story-close">✕</button>
+        <h2>Lyric Story Studio (IG · FB · TikTok)</h2>
+        <button class="icon-btn" id="story-close" title="Đóng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
       <div class="story-body">
         <div class="story-preview-col">
@@ -359,15 +514,15 @@
             <button class="mini-chip" data-effect="wave">Sóng Điện Ảnh</button>
           </div>
 
-          <label class="field-label" style="margin-top:12px">Bắt đầu từ: <strong id="story-start-label">0:00</strong></label>
-          <input type="range" id="story-start-slider" min="0" max="180" value="0" step="1" class="prism-seek" />
+          <label class="field-label" style="margin-top:14px">Bắt đầu từ: <strong id="story-start-label">0:00</strong></label>
+          <input type="range" id="story-start-slider" min="0" max="180" value="0" step="1" class="styled-range" />
 
-          <label class="field-label" style="margin-top:10px">Thời lượng chạy lyric: <strong id="story-dur-label">20 giây</strong> (tối đa 60s — tự cuộn nhiều câu)</label>
-          <input type="range" id="story-dur-slider" min="5" max="60" value="20" step="1" class="prism-seek" />
+          <label class="field-label" style="margin-top:12px">Thời lượng chạy lyric: <strong id="story-dur-label">20 giây</strong> (tối đa 60s — tự cuộn nhiều câu)</label>
+          <input type="range" id="story-dur-slider" min="5" max="60" value="20" step="1" class="styled-range" />
 
           <div class="story-export-row">
-            <button class="pill-btn" id="btn-story-png">🖼️ Tải ảnh PNG HD</button>
-            <button class="pill-btn accent" id="btn-story-video">🎥 Xuất Video Story</button>
+            <button class="pill-btn glass-btn" id="btn-story-png">Tải ảnh PNG HD</button>
+            <button class="pill-btn accent" id="btn-story-video">Xuất Video Story</button>
           </div>
           <div id="story-status" class="muted-note"></div>
         </div>
@@ -375,27 +530,29 @@
     </div>
   </div>
 
-  <!-- AUTH MODAL (Supabase Email/Username + Password + Google OAuth) -->
+  <!-- AUTH MODAL -->
   <div id="auth-modal" class="modal-backdrop hidden">
     <div class="auth-dialog glass-surface">
       <div class="modal-head">
         <h2 id="auth-title">Đăng nhập Đậu xanh</h2>
-        <button class="icon-btn" id="auth-close">✕</button>
+        <button class="icon-btn" id="auth-close" title="Đóng">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <div class="source-tabs" style="margin-bottom:12px">
+      <div class="source-tabs" style="margin-bottom:14px">
         <button class="src-chip active" id="auth-mode-login">Đăng nhập</button>
         <button class="src-chip" id="auth-mode-signup">Đăng ký 1 chạm</button>
       </div>
       <input type="text" id="auth-user" class="text-input" placeholder="Email hoặc tên đăng nhập" />
-      <input type="text" id="auth-display" class="text-input hidden" placeholder="Tên hiển thị" style="margin-top:8px" />
-      <input type="password" id="auth-pass" class="text-input" placeholder="Mật khẩu" style="margin-top:8px" />
+      <input type="text" id="auth-display" class="text-input hidden" placeholder="Tên hiển thị" style="margin-top:10px" />
+      <input type="password" id="auth-pass" class="text-input" placeholder="Mật khẩu" style="margin-top:10px" />
       <div id="auth-msg" class="muted-note" style="margin-top:8px"></div>
-      <button class="pill-btn accent full" id="btn-auth-submit" style="margin-top:12px">Tiếp tục</button>
-      <button class="pill-btn full" id="btn-auth-google" style="margin-top:8px">🔐 Đăng nhập bằng Google</button>
+      <button class="pill-btn accent full" id="btn-auth-submit" style="margin-top:14px">Tiếp tục</button>
+      <button class="pill-btn glass-btn full" id="btn-auth-google" style="margin-top:9px">Đăng nhập bằng Google</button>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast is-hidden"></div>
   <audio id="audio-el" crossorigin="anonymous" preload="auto"></audio>
 
   <script src="./frames.js"></script>

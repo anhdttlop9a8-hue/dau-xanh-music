@@ -18,7 +18,9 @@
     coverUrl = url;
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.src = url;
+    img.src = (window.DauXanhState && window.DauXanhState.proxyAssetUrl)
+      ? window.DauXanhState.proxyAssetUrl(url)
+      : url;
     coverImg = img;
   }
 
@@ -40,7 +42,7 @@
   function drawStoryFrame(ctx, W, H, elapsedMs) {
     const { track, lyrics } = getTrackAndLyrics();
     const title = track ? track.title : 'Đậu xanh Music';
-    const artist = track ? track.artist : 'Rust Edition v2.7.0';
+    const artist = track ? track.artist : 'Rust Edition v2.7.1';
     if (track && track.thumbnail) ensureCover(track.thumbnail);
 
     const nowMs = startSec * 1000 + (elapsedMs % Math.max(1000, durationSec * 1000));

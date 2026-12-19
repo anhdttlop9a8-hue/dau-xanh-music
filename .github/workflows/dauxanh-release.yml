@@ -62,10 +62,13 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android24-clang"
           export CC_aarch64_linux_android="$TOOLCHAIN/aarch64-linux-android24-clang"
           export AR_aarch64_linux_android="$TOOLCHAIN/llvm-ar"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
           cargo build --release --manifest-path dauxanh-rust/Cargo.toml -p dauxanh-android-ffi --target aarch64-linux-android
           mkdir -p app/src/main/jniLibs/arm64-v8a
           cp dauxanh-rust/target/aarch64-linux-android/release/libdauxanh_core.so app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so
           ls -lh app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so
+          "$TOOLCHAIN/llvm-readelf" -l app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so | grep LOAD
+          "$TOOLCHAIN/llvm-nm" -D app/src/main/jniLibs/arm64-v8a/libdauxanh_core.so | grep Java_com_mochyy_mochymusic_rust_RustCoreBridge_nativeVersion
 
       - name: Decode release keystore
         env:
@@ -88,12 +91,16 @@ jobs:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
           chmod +x gradlew
+          EXTRA_ARGS=""
           if [ "${{ matrix.variant }}" = "universal" ]; then
             TASK=":app:assembleUniversalFossRelease"
+          elif [ "${{ matrix.variant }}" = "rust" ]; then
+            TASK=":app:assembleArm64FossRelease"
+            EXTRA_ARGS="-PIS_RUST_CORE=true"
           else
             TASK=":app:assembleArm64FossRelease"
           fi
-          ./gradlew "$TASK" \
+          ./gradlew "$TASK" $EXTRA_ARGS \
             --no-configuration-cache \
             --console=plain \
             -Dorg.gradle.jvmargs="-Xmx6144M -XX:+UseG1GC" \

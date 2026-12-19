@@ -12,8 +12,8 @@ use axum::{Json, Router};
 use serde_json::{json, Value};
 use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoop};
-use tao::window::WindowBuilder;
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
+use tao::window::{ResizeDirection, WindowBuilder};
 use wry::WebViewBuilder;
 
 const INDEX_HTML: &str = include_str!("../../../web/index.html");
@@ -22,6 +22,29 @@ const FRAMES_JS: &str = include_str!("../../../web/frames.js");
 const VISUALIZER_JS: &str = include_str!("../../../web/visualizer.js");
 const STORY_JS: &str = include_str!("../../../web/story.js");
 const APP_JS: &str = include_str!("../../../web/app.js");
+
+#[derive(Debug, Clone)]
+enum WinCmd {
+    Drag,
+    Minimize,
+    ToggleMaximize,
+    Close,
+    Resize(ResizeDirection),
+}
+
+fn parse_resize_dir(s: &str) -> Option<ResizeDirection> {
+    match s {
+        "n" => Some(ResizeDirection::North),
+        "s" => Some(ResizeDirection::South),
+        "e" => Some(ResizeDirection::East),
+        "w" => Some(ResizeDirection::West),
+        "ne" => Some(ResizeDirection::NorthEast),
+        "nw" => Some(ResizeDirection::NorthWest),
+        "se" => Some(ResizeDirection::SouthEast),
+        "sw" => Some(ResizeDirection::SouthWest),
+        _ => None,
+    }
+}
 
 fn main() {
     let rt = tokio::runtime::Builder::new_multi_thread()
@@ -71,28 +94,68 @@ fn main() {
     let port = rx.recv().expect("local server port");
     let url = format!("http://127.0.0.1:{port}/?desktop=1");
 
-    let event_loop = EventLoop::new();
+    let event_loop = EventLoopBuilder::<WinCmd>::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
     let window = WindowBuilder::new()
-        .with_title("Đậu xanh Music — Rust Edition v2.7.0")
-        .with_inner_size(LogicalSize::new(1240.0, 820.0))
-        .with_min_inner_size(LogicalSize::new(820.0, 600.0))
+        .with_title("Đậu xanh Music — Rust Edition v2.7.1")
+        .with_decorations(false)
+        .with_resizable(true)
+        .with_inner_size(LogicalSize::new(1280.0, 840.0))
+        .with_min_inner_size(LogicalSize::new(860.0, 600.0))
         .build(&event_loop)
         .expect("build window");
 
     let _webview = WebViewBuilder::new()
         .with_url(&url)
         .with_autoplay(true)
+        .with_background_color((7, 10, 9, 255))
+        .with_ipc_handler(move |req| {
+            let msg = req.body().trim();
+            let cmd = match msg {
+                "drag" => Some(WinCmd::Drag),
+                "min" => Some(WinCmd::Minimize),
+                "max" => Some(WinCmd::ToggleMaximize),
+                "close" => Some(WinCmd::Close),
+                other => other
+                    .strip_prefix("resize:")
+                    .and_then(parse_resize_dir)
+                    .map(WinCmd::Resize),
+            };
+            if let Some(c) = cmd {
+                let _ = proxy.send_event(c);
+            }
+        })
         .build(&window)
         .expect("build webview2");
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
-        if let Event::WindowEvent {
-            event: WindowEvent::CloseRequested,
-            ..
-        } = event
-        {
-            *control_flow = ControlFlow::Exit;
+        match event {
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                *control_flow = ControlFlow::Exit;
+            }
+            Event::UserEvent(cmd) => match cmd {
+                WinCmd::Drag => {
+                    let _ = window.drag_window();
+                }
+                WinCmd::Minimize => {
+                    window.set_minimized(true);
+                }
+                WinCmd::ToggleMaximize => {
+                    window.set_maximized(!window.is_maximized());
+                }
+                WinCmd::Close => {
+                    *control_flow = ControlFlow::Exit;
+                }
+                WinCmd::Resize(dir) => {
+                    let _ = window.drag_resize_window(dir);
+                }
+            },
+            _ => {}
         }
     });
 }
@@ -109,10 +172,16 @@ async fn api_health() -> Json<Value> {
 }
 
 async fn api_home() -> Json<Value> {
-    let (chart, fresh) = tokio::join!(
+    let (mut chart, mut fresh) = tokio::join!(
         dauxanh_core::zing::chart_realtime(true),
         dauxanh_core::zing::new_releases(true),
     );
+    if chart.is_empty() {
+        chart = dauxanh_core::soundcloud::search_tracks("V-Pop Top Hit 2026", 16).await;
+    }
+    if fresh.is_empty() {
+        fresh = dauxanh_core::soundcloud::search_tracks("Nhạc trẻ Việt Nam mới 2026", 16).await;
+    }
     Json(json!({
         "chart": chart,
         "newReleases": fresh,
@@ -161,7 +230,6 @@ async fn api_stream(Query(q): Query<HashMap<String, String>>) -> Json<Value> {
         dauxanh_core::youtube::resolve_stream(&id).await
     };
 
-    // Smart cross-source fallback if primary track is geo/VIP restricted
     let resolved = match resolved {
         Some(r) => Some(r),
         None if !title.is_empty() => {
@@ -254,7 +322,7 @@ async fn api_import(Query(q): Query<HashMap<String, String>>) -> Json<Value> {
     }
 }
 
-/// CORS-free streaming audio & HLS proxy with HTTP Range support so WebAudio AnalyserNode + TikTok Punch DSP work 100%.
+/// CORS-free streaming audio, artwork & HLS proxy with HTTP Range support so WebAudio AnalyserNode + TikTok Punch DSP + Canvas Story Export work 100%.
 async fn api_proxy(Query(q): Query<HashMap<String, String>>, req_headers: HeaderMap) -> Response {
     let Some(target) = q.get("url").filter(|u| u.starts_with("http")) else {
         return (StatusCode::BAD_REQUEST, "missing url").into_response();
@@ -279,7 +347,6 @@ async fn api_proxy(Query(q): Query<HashMap<String, String>>, req_headers: Header
         .unwrap_or("application/octet-stream")
         .to_string();
 
-    // Rewrite relative/absolute segment URLs inside HLS .m3u8 manifests to flow through /api/proxy too
     if content_type.contains("mpegurl") || target.contains(".m3u8") {
         let text = upstream.text().await.unwrap_or_default();
         let base_dir = target.rsplit_once('/').map(|(b, _)| b).unwrap_or(target);
@@ -314,7 +381,13 @@ async fn api_proxy(Query(q): Query<HashMap<String, String>>, req_headers: Header
     }
 
     let mut out_headers = HeaderMap::new();
-    for h in [header::CONTENT_TYPE, header::CONTENT_LENGTH, header::CONTENT_RANGE, header::ACCEPT_RANGES] {
+    for h in [
+        header::CONTENT_TYPE,
+        header::CONTENT_LENGTH,
+        header::CONTENT_RANGE,
+        header::ACCEPT_RANGES,
+        header::CACHE_CONTROL,
+    ] {
         if let Some(v) = upstream.headers().get(&h) {
             out_headers.insert(h, v.clone());
         }

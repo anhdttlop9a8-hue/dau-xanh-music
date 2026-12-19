@@ -148,7 +148,9 @@ suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): 
 
 private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(Dispatchers.IO) {
     runCatching {
-        val appArch = runCatching { BuildConfig.ARCHITECTURE }.getOrDefault("universal")
+        val isRustBuild = runCatching { BuildConfig.IS_RUST_CORE }.getOrDefault(false) ||
+            com.mochyy.mochymusic.rust.RustCoreBridge.isLoaded
+        val appArch = if (isRustBuild) "rust" else runCatching { BuildConfig.ARCHITECTURE }.getOrDefault("universal")
         val githubList = runCatching {
             val connection = (URL(ReleasesApi).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000
@@ -249,11 +251,12 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
         val obj = org.json.JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         val tag = obj.optString("tag").ifBlank { "v${obj.optString("version")}" }
         val ver = parseFullVersion(obj.optString("version").ifBlank { tag })
+        val preferRust = appArch.equals("rust", ignoreCase = true)
         val preferArm64 = appArch.contains("arm64", ignoreCase = true)
-        val apkUrl = if (preferArm64) {
-            obj.optString("arm64Url").ifBlank { obj.optString("universalUrl") }
-        } else {
-            obj.optString("universalUrl").ifBlank { obj.optString("arm64Url") }
+        val apkUrl = when {
+            preferRust -> obj.optString("rustUrl").ifBlank { obj.optString("arm64Url").ifBlank { obj.optString("universalUrl") } }
+            preferArm64 -> obj.optString("arm64Url").ifBlank { obj.optString("universalUrl") }
+            else -> obj.optString("universalUrl").ifBlank { obj.optString("arm64Url") }
         }.takeIf { it.isNotBlank() }
         val apkName = apkUrl?.substringAfterLast('/')
         listOf(

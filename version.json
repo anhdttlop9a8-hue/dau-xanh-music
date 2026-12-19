@@ -1,13 +1,13 @@
 {
-  "tag": "v2.7.0",
-  "version": "2.7.0",
-  "title": "Đậu xanh Music 2.7.0 — Multi-Platform Rust Suite (3 bản Android + Windows .exe + Web)",
-  "publishedAt": "2026-12-19T18:30:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.7.0",
-  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-rust.apk",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-universal.apk",
-  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.0/dauxanh-2.7.0-windows-x64.exe",
+  "tag": "v2.7.1",
+  "version": "2.7.1",
+  "title": "Đậu xanh Music 2.7.1 — Fix Android Rust JNI/16KB + Đập đi xây lại giao diện Liquid Glass Windows .exe",
+  "publishedAt": "2026-12-20T00:00:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.7.1",
+  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-rust.apk",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-universal.apk",
+  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-windows-x64.exe",
   "webUrl": "https://anhdttlop9a8-hue.github.io/dau-xanh-music/",
-  "body": "Đậu xanh Music v2.7.0 — Multi-Platform Rust Suite: (1) Android 3 bản riêng biệt: bản Rust (dauxanh-2.7.0-rust.apk nhúng lõi native Rust libdauxanh_core.so JNI + giữ nguyên 100% tính năng/hiệu ứng Liquid Glass iOS 27, 10 Khung Động VIP, Sóng Nhạc Live, Shazam, Lyric Story 60s), bản ARM64 và bản Universal. (2) App Windows .exe viết 100% bằng Rust (dauxanh-2.7.0-windows-x64.exe — lõi Axum + dauxanh-core + WebView2, 1 file duy nhất, chung Supabase với Android). (3) Trang Web miễn phí live tại https://anhdttlop9a8-hue.github.io/dau-xanh-music/ với đầy đủ Sáng/Tối, Liquid Glass, Sóng nhạc 24 cột, TikTok Punch, 10 Khung Động VIP, Lyric Story Studio 60s & Cộng đồng/Admin."
+  "body": "Đậu xanh Music v2.7.1: (1) Fix triệt để bản Android Rust APK: thêm quy tắc giữ ProGuard/R8 cho RustCoreBridge tránh UnsatisfiedLinkError gây lag/lỗi, biên dịch libdauxanh_core.so căn lề 16KB cho Android 15/16, tách bỏ bloat reqwest/tokio khỏi .so + bọc catch_unwind chống crash, và sửa Updater tự nhận đúng gói Rust khi cập nhật. (2) Lột xác 100% giao diện & animation cho Windows .exe + Web: cửa sổ không viền (frameless glass titlebar + kéo/resize tự do), thay sạch emoji bằng bộ icon vector SVG, kính lỏng quang học iOS 27 có viền tán sắc cầu vồng + ánh sáng bám chuột, nền fluid 3 khối đổi màu theo ảnh bìa bài hát, thanh tua & âm lượng Prism tùy chỉnh + switch iOS, trình phát toàn màn hình mở mượt theo lò xo với ảnh bìa thở theo bass & lời bài hát xóa phông chiều sâu chuẩn Apple Music."
 }

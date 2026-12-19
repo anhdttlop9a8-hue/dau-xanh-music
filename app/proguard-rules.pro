@@ -137,6 +137,12 @@
     native <methods>;
 }
 
+# Dau xanh Rust native JNI engine (libdauxanh_core.so)
+-keep class com.mochyy.mochymusic.rust.RustCoreBridge { *; }
+-keepclassmembers class com.mochyy.mochymusic.rust.RustCoreBridge {
+    native <methods>;
+}
+
 ## Modules from a zip and compiled .mochypck packs
 # a pack's code reaches mochy through the bridge and serializable catalog/pack wire types
 -keep class com.mochyy.mochymusic.module.bridge.shared.** { *; }
