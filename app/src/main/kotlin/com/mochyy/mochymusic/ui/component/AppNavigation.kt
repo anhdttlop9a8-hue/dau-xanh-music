@@ -344,11 +344,12 @@ private fun TabIcons(
     iconSize: androidx.compose.ui.unit.Dp,
     lit: () -> Float,
 ) {
+    val iconInk = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     Box(contentAlignment = Alignment.Center) {
         Icon(
             painter = unlitIcon,
             contentDescription = stringResource(screen.titleId),
-            tint = Color.White,
+            tint = iconInk,
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {
@@ -359,7 +360,7 @@ private fun TabIcons(
         Icon(
             painter = litIcon,
             contentDescription = null,
-            tint = Color.White,
+            tint = iconInk,
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {

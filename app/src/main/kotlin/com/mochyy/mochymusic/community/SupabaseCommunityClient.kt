@@ -276,8 +276,165 @@ class SupabaseCommunityClient @Inject constructor(
         }.getOrDefault(false)
     }
 
-    fun googleOAuthUrl(): String =
-        "${baseUrl()}/auth/v1/authorize?provider=google&redirect_to=dauxanhmusic%3A%2F%2Fauth%2Fcallback"
+    private val pkcePrefs by lazy { context.getSharedPreferences("dauxanh_oauth_pkce", Context.MODE_PRIVATE) }
+
+    fun googleOAuthUrl(): String {
+        val verifierBytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val verifier = android.util.Base64.encodeToString(
+            verifierBytes,
+            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+        )
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
+        val challenge = android.util.Base64.encodeToString(
+            digest,
+            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING,
+        )
+        pkcePrefs.edit().putString("code_verifier", verifier).apply()
+        val redirect = android.net.Uri.encode("dauxanhmusic://auth/callback")
+        return "${baseUrl()}/auth/v1/authorize?provider=google&redirect_to=$redirect&code_challenge=$challenge&code_challenge_method=S256"
+    }
+
+    suspend fun exchangePkceCode(code: String): Result<CommunitySession> = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) {
+            return@withContext Result.failure(IllegalStateException("Chưa kết nối máy chủ Cloud"))
+        }
+        val verifier = pkcePrefs.getString("code_verifier", "").orEmpty()
+        if (verifier.isBlank()) {
+            return@withContext Result.failure(IllegalStateException("Phiên PKCE đã hết hạn, vui lòng bấm Đăng nhập Google lại"))
+        }
+        val body = buildJsonObject {
+            put("auth_code", code)
+            put("code_verifier", verifier)
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/auth/v1/token?grant_type=pkce")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer ${anonKey()}")
+            .post(body.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                val raw = res.body.string()
+                if (!res.isSuccessful) {
+                    val errMsg = runCatching { json.parseToJsonElement(raw).jsonObject["msg"]?.jsonPrimitive?.content }.getOrNull()
+                        ?: runCatching { json.parseToJsonElement(raw).jsonObject["error_description"]?.jsonPrimitive?.content }.getOrNull()
+                        ?: "Đăng nhập Google thất bại (${res.code})"
+                    throw IllegalStateException(errMsg)
+                }
+                val parsed = json.decodeFromString<SupabaseAuthResponse>(raw)
+                val access = parsed.accessToken ?: throw IllegalStateException("Thiếu access_token từ Google OAuth")
+                val refresh = parsed.refreshToken.orEmpty()
+                pkcePrefs.edit().remove("code_verifier").apply()
+                completeOAuthSession(access, refresh).getOrThrow()
+            }
+        }
+    }
+
+    suspend fun isGoogleProviderEnabled(): Boolean = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) return@withContext false
+        val req = Request.Builder()
+            .url("${baseUrl()}/auth/v1/settings")
+            .header("apikey", anonKey())
+            .get()
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) return@use false
+                val root = json.parseToJsonElement(res.body.string()).jsonObject
+                root["external"]?.jsonObject?.get("google")?.jsonPrimitive?.content == "true"
+            }
+        }.getOrDefault(false)
+    }
+
+    suspend fun updateAnnouncement(token: String, id: Long, title: String, message: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val payload = buildJsonObject {
+                put("title", title.trim())
+                put("message", message.trim())
+            }.toString()
+            val req = Request.Builder()
+                .url("${baseUrl()}/rest/v1/announcements?id=eq.$id")
+                .header("apikey", anonKey())
+                .header("Authorization", "Bearer $token")
+                .patch(payload.toRequestBody(jsonMedia))
+                .build()
+            runCatching {
+                client.newCall(req).execute().use { res ->
+                    if (!res.isSuccessful) throw IllegalStateException("Không sửa được thông báo (${res.code})")
+                }
+            }
+        }
+
+    suspend fun adminUpdateUser(
+        token: String,
+        targetUserId: String,
+        role: String? = null,
+        isBanned: Boolean? = null,
+        banReason: String? = null,
+        resetListenMs: Boolean = false,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            role?.let { put("role", it) }
+            isBanned?.let { put("is_banned", it) }
+            banReason?.let { put("ban_reason", it) }
+            if (resetListenMs) put("total_listen_ms", 0L)
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/profiles?id=eq.$targetUserId")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .patch(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không cập nhật được user (${res.code})")
+            }
+        }
+    }
+
+    suspend fun fetchAppRemoteConfig(): AppRemoteConfig? = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) return@withContext null
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/app_config?id=eq.1&select=*")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer ${anonKey()}")
+            .get()
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) return@use null
+                json.decodeFromString<List<AppRemoteConfig>>(res.body.string()).firstOrNull()
+            }
+        }.getOrNull()
+    }
+
+    suspend fun saveAppRemoteConfig(
+        token: String,
+        minVersion: String,
+        forceUpdateUrl: String,
+        maintenanceMode: Boolean,
+        maintenanceMessage: String,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("id", 1)
+            put("min_version", minVersion.trim().ifBlank { "1.0.0" })
+            put("force_update_url", forceUpdateUrl.trim())
+            put("maintenance_mode", maintenanceMode)
+            put("maintenance_message", maintenanceMessage.trim())
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/app_config?id=eq.1")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .header("Prefer", "resolution=merge-duplicates")
+            .patch(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw IllegalStateException("Không lưu được cấu hình hệ thống (${res.code})")
+            }
+        }
+    }
 
     suspend fun completeOAuthSession(accessToken: String, refreshToken: String): Result<CommunitySession> =
         withContext(Dispatchers.IO) {

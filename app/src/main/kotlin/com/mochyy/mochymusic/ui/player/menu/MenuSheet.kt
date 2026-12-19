@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -480,6 +481,14 @@ fun MenuSheetSurface(
 
         val customCorner = activeSheet?.sheet?.corner
         val sheetShape = if (floating) RoundedCornerShape(customCorner ?: FloatingCorner) else RoundedCornerShape(topStart = customCorner ?: 30.dp, topEnd = customCorner ?: 30.dp)
+        val (sheetVisualMode) = com.mochyy.mochymusic.utils.rememberPreference(
+            com.mochyy.mochymusic.constants.VisualEffectModeKey,
+            defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name,
+        )
+        val sheetLiquidOn = sheetVisualMode == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name
+        val (sheetRefract) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
+        val (sheetDisp) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
+        val (sheetFresnel) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassFresnelKey, defaultValue = 1.0f)
 
         Column(
             modifier = Modifier
@@ -547,6 +556,21 @@ fun MenuSheetSurface(
                     // steps up to the row gray as it recedes so the strip peeking above the sheet in front reads as its own layer instead of melting into it
                     drawRect(surfaceColor())
                 }
+                .then(
+                    if (sheetLiquidOn) {
+                        Modifier.drawWithContent {
+                            drawContent()
+                            com.mochyy.mochymusic.ui.component.drawLiquidGlassOptics(
+                                cornerRadius = with(density) { (customCorner ?: if (floating) FloatingCorner else 30.dp).toPx() },
+                                refractStrength = sheetRefract,
+                                dispersionStrength = sheetDisp,
+                                fresnelStrength = sheetFresnel,
+                                isLightTheme = false,
+                                lowEnd = false,
+                            )
+                        }
+                    } else Modifier
+                )
                 .then(if (sheetStroke != null) Modifier.border(sheetStroke, sheetStrokeColor, sheetShape) else Modifier)
         ) {
             val dragHandle = Modifier.draggable(

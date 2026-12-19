@@ -1,0 +1,10 @@
+{
+  "tag": "v2.3.0",
+  "version": "2.3.0",
+  "title": "Dau xanh 2.3.0",
+  "publishedAt": "2026-12-19T07:00:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.3.0",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.3.0/dauxanh-2.3.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.3.0/dauxanh-2.3.0-universal.apk",
+  "body": "Đậu xanh Music v2.3.0: iOS 26/27 Liquid Glass thực thụ (sliding optical droplet pill + nền Sáng/Tối tự thích ứng theo máy), sửa đăng nhập Google PKCE, hiệu ứng Lyric & thanh bar trắng chill rõ nét, MiniPlayer tự nổi trên đầu bàn phím khi tìm kiếm, hệ thống Admin toàn diện (khóa user, cấp quyền, sửa thông báo, bảo trì/ép cập nhật)."
+}

@@ -9,6 +9,8 @@ data class CommunityUserProfile(
     val username: String = "",
     @SerialName("display_name") val displayName: String = "",
     val role: String = "user",
+    @SerialName("is_banned") val isBanned: Boolean = false,
+    @SerialName("ban_reason") val banReason: String = "",
     @SerialName("current_song_id") val currentSongId: String = "",
     @SerialName("current_song_title") val currentSongTitle: String = "",
     @SerialName("current_song_artist") val currentSongArtist: String = "",
@@ -53,6 +55,15 @@ data class SongIssueReport(
     @SerialName("created_at") val createdAt: String = "",
 )
 
+@Serializable
+data class AppRemoteConfig(
+    val id: Int = 1,
+    @SerialName("min_version") val minVersion: String = "1.0.0",
+    @SerialName("force_update_url") val forceUpdateUrl: String = "",
+    @SerialName("maintenance_mode") val maintenanceMode: Boolean = false,
+    @SerialName("maintenance_message") val maintenanceMessage: String = "",
+)
+
 data class CommunitySession(
     val userId: String,
     val username: String,
@@ -60,6 +71,8 @@ data class CommunitySession(
     val accessToken: String,
     val refreshToken: String,
     val role: String = "user",
+    val isBanned: Boolean = false,
+    val banReason: String = "",
 ) {
     val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
 }

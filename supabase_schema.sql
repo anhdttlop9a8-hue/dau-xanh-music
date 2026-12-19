@@ -15,6 +15,34 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
+alter table public.profiles add column if not exists is_banned boolean not null default false;
+alter table public.profiles add column if not exists ban_reason text not null default '';
+
+create table if not exists public.app_config (
+  id int primary key default 1,
+  min_version text not null default '1.0.0',
+  force_update_url text not null default 'https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/latest',
+  maintenance_mode boolean not null default false,
+  maintenance_message text not null default ''
+);
+insert into public.app_config (id) values (1) on conflict (id) do nothing;
+alter table public.app_config enable row level security;
+
+drop policy if exists "app_config_public_read" on public.app_config;
+create policy "app_config_public_read" on public.app_config for select using (true);
+
+drop policy if exists "app_config_admin_update" on public.app_config;
+create policy "app_config_admin_update" on public.app_config
+  for update to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
+drop policy if exists "profiles_admin_update" on public.profiles;
+create policy "profiles_admin_update" on public.profiles
+  for update to authenticated
+  using (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'))
+  with check (exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin'));
+
 create table if not exists public.song_stats (
   song_id text primary key,
   title text not null,
@@ -209,9 +237,10 @@ end;
 $$;
 
 grant usage on schema public to anon, authenticated;
-grant select on public.profiles, public.song_stats, public.announcements to anon, authenticated;
+grant select on public.profiles, public.song_stats, public.announcements, public.app_config to anon, authenticated;
 grant insert, update on public.profiles to authenticated;
 grant insert, update, delete on public.announcements to authenticated;
+grant update on public.app_config to authenticated;
 grant insert on public.reports to anon, authenticated;
 grant select, delete on public.reports to authenticated;
 grant usage, select on all sequences in schema public to anon, authenticated;

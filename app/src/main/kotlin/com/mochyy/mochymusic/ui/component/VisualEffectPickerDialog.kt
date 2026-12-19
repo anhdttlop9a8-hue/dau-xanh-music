@@ -55,8 +55,9 @@ fun VisualEffectPickerDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val emerald = Color(0xFF36DA7C)
-    val emeraldBright = Color(0xFF8CFFC0)
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val emerald = palette.accent
+    val emeraldBright = palette.accentBright
 
     val (modeRaw, setModeRaw) = rememberPreference(VisualEffectModeKey, defaultValue = VisualEffectMode.ORIGINAL.name)
     val (refract, setRefract) = rememberPreference(LiquidGlassRefractKey, defaultValue = 1.0f)
@@ -88,12 +89,12 @@ fun VisualEffectPickerDialog(
     ) {
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color(0xF5101714),
+            color = palette.elevatedCardBg,
             shadowElevation = 24.dp,
             border = BorderStroke(
                 width = 1.2.dp,
                 brush = Brush.linearGradient(
-                    listOf(Color.White.copy(alpha = 0.35f), emerald.copy(alpha = 0.4f), Color.White.copy(alpha = 0.10f)),
+                    listOf(palette.titleText.copy(alpha = 0.25f), emerald.copy(alpha = 0.45f), palette.hairline),
                 ),
             ),
             modifier = Modifier
@@ -110,17 +111,17 @@ fun VisualEffectPickerDialog(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (firstTimeTitle) "Bạn muốn dùng hiệu ứng gốc hay Liquid Glass?" else "Hiệu ứng gốc / Liquid Glass (iOS)",
+                    text = if (firstTimeTitle) "Bạn muốn dùng hiệu ứng gốc hay Liquid Glass?" else "Hiệu ứng gốc / Liquid Glass (iOS 26)",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = palette.titleText,
                     lineHeight = 25.sp,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Có thể đổi lại bất kỳ lúc nào trong Cài đặt.",
+                    text = "Tự thích ứng nền Sáng/Tối theo thiết bị. Đổi lại bất kỳ lúc nào trong Cài đặt.",
                     fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.65f),
+                    color = palette.mutedText,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -156,7 +157,8 @@ fun VisualEffectPickerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.05f))
+                            .background(palette.cardBg)
+                            .border(1.dp, palette.hairline, RoundedCornerShape(16.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     ) {
                         OpticalSliderRow(
@@ -204,13 +206,13 @@ fun VisualEffectPickerDialog(
                 ) {
                     Text(
                         text = if (firstTimeTitle) {
-                            if (isLiquid) "Áp dụng Liquid Glass (iOS)" else "Giữ Hiệu ứng gốc"
+                            if (isLiquid) "Áp dụng Liquid Glass (iOS 26)" else "Giữ Hiệu ứng gốc"
                         } else {
                             "Xong & Áp dụng"
                         },
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF07160E),
+                        color = palette.onAccent,
                     )
                 }
             }
@@ -229,9 +231,10 @@ private fun EffectChoiceCard(
     fresnel: Float,
     onClick: () -> Unit,
 ) {
-    val emerald = Color(0xFF36DA7C)
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val emerald = palette.accent
     val bg by animateColorAsState(
-        targetValue = if (selected) Color(0xFF192820) else Color(0xFF151A18),
+        targetValue = if (selected) emerald.copy(alpha = if (palette.isDark) 0.16f else 0.12f) else palette.cardBg,
         animationSpec = tween(220),
         label = "effectCardBg",
     )
@@ -243,7 +246,7 @@ private fun EffectChoiceCard(
             .background(bg)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) emerald else Color.White.copy(alpha = 0.12f),
+                color = if (selected) emerald else palette.hairline,
                 shape = RoundedCornerShape(18.dp),
             )
             .clickable(onClick = onClick)
@@ -293,7 +296,7 @@ private fun EffectChoiceCard(
                     text = title,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else Color.White.copy(alpha = 0.9f),
+                    color = palette.titleText,
                 )
                 if (selected) {
                     Spacer(modifier = Modifier.width(8.dp))
@@ -301,7 +304,7 @@ private fun EffectChoiceCard(
                         text = "ĐANG CHỌN",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF07160E),
+                        color = palette.onAccent,
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(emerald)
@@ -314,7 +317,7 @@ private fun EffectChoiceCard(
                 text = subtitle,
                 fontSize = 11.5.sp,
                 lineHeight = 15.sp,
-                color = Color.White.copy(alpha = 0.68f),
+                color = palette.mutedText,
             )
         }
     }
@@ -328,22 +331,23 @@ private fun OpticalSliderRow(
     valueText: String,
     onChange: (Float) -> Unit,
 ) {
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(text = label, fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.85f))
-            Text(text = valueText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF8CFFC0))
+            Text(text = label, fontSize = 11.5.sp, color = palette.bodyText)
+            Text(text = valueText, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = palette.accent)
         }
         Slider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color(0xFF36DA7C),
-                inactiveTrackColor = Color.White.copy(alpha = 0.18f),
+                thumbColor = palette.titleText,
+                activeTrackColor = palette.accent,
+                inactiveTrackColor = palette.hairline,
             ),
             modifier = Modifier.height(28.dp),
         )

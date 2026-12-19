@@ -25,6 +25,8 @@ const val DiscordUrl = ""
 
 private const val ReleasesApi =
     "https://api.github.com/repos/$GithubOwner/$GithubRepo/releases?per_page=20"
+private const val StaticVersionManifestUrl =
+    "https://raw.githubusercontent.com/$GithubOwner/$GithubRepo/main/version.json"
 
 data class GithubRelease(
     val title: String,
@@ -146,94 +148,131 @@ suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): 
 
 private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(Dispatchers.IO) {
     runCatching {
-        val connection = (URL(ReleasesApi).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 12_000
-            readTimeout = 12_000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "dauxanh-android")
-        }
-        val json = connection.inputStream.bufferedReader().use { it.readText() }
-        val releases = JSONArray(json)
         val appArch = runCatching { BuildConfig.ARCHITECTURE }.getOrDefault("universal")
+        val githubList = runCatching {
+            val connection = (URL(ReleasesApi).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("Accept", "application/vnd.github+json")
+                setRequestProperty("User-Agent", "dauxanh-android")
+            }
+            val json = connection.inputStream.bufferedReader().use { it.readText() }
+            val releases = JSONArray(json)
+            buildList {
+                for (i in 0 until releases.length()) {
+                    val release = releases.getJSONObject(i)
+                    if (release.optBoolean("draft", false)) continue
 
-        buildList {
-            for (i in 0 until releases.length()) {
-                val release = releases.getJSONObject(i)
-                if (release.optBoolean("draft", false)) continue
+                    val tag = release.optString("tag_name").orEmpty()
+                    val title = release.optString("name").orEmpty().ifBlank { tag }
+                    val fullVer = parseFullVersion("$title $tag")
 
-                val tag = release.optString("tag_name").orEmpty()
-                val title = release.optString("name").orEmpty().ifBlank { tag }
-                val fullVer = parseFullVersion("$title $tag")
+                    if (fullVer.major == 0 && fullVer.minor == 0 && fullVer.patch == 0) continue
+                    if (fullVer.copy(buildNumber = 0) < FirstReleaseWithThisId) continue
 
-                if (fullVer.major == 0 && fullVer.minor == 0 && fullVer.patch == 0) continue
-                if (fullVer.copy(buildNumber = 0) < FirstReleaseWithThisId) continue
+                    val displayVersion = if (fullVer.buildNumber > 0) "${fullVer.name} (${fullVer.buildNumber})" else fullVer.name
 
-                val displayVersion = if (fullVer.buildNumber > 0) "${fullVer.name} (${fullVer.buildNumber})" else fullVer.name
+                    val assets = release.optJSONArray("assets")
+                    var selectedUrl: String? = null
+                    var selectedName: String? = null
+                    var selectedSize = 0L
 
-                val assets = release.optJSONArray("assets")
-                var selectedUrl: String? = null
-                var selectedName: String? = null
-                var selectedSize = 0L
+                    var universalUrl: String? = null
+                    var universalName: String? = null
+                    var universalSize = 0L
 
-                var universalUrl: String? = null
-                var universalName: String? = null
-                var universalSize = 0L
+                    var fallbackUrl: String? = null
+                    var fallbackName: String? = null
+                    var fallbackSize = 0L
 
-                var fallbackUrl: String? = null
-                var fallbackName: String? = null
-                var fallbackSize = 0L
+                    if (assets != null) {
+                        for (a in 0 until assets.length()) {
+                            val asset = assets.getJSONObject(a)
+                            val name = asset.optString("name").orEmpty()
+                            if (!name.endsWith(".apk", ignoreCase = true)) continue
+                            val url = asset.optString("browser_download_url").orEmpty()
+                            val size = asset.optLong("size", 0L)
 
-                if (assets != null) {
-                    for (a in 0 until assets.length()) {
-                        val asset = assets.getJSONObject(a)
-                        val name = asset.optString("name").orEmpty()
-                        if (!name.endsWith(".apk", ignoreCase = true)) continue
-                        val url = asset.optString("browser_download_url").orEmpty()
-                        val size = asset.optLong("size", 0L)
-
-                        if (appArch.isNotBlank() && appArch != "universal" && name.contains(appArch, ignoreCase = true)) {
-                            selectedUrl = url
-                            selectedName = name
-                            selectedSize = size
-                        } else if (name.contains("universal", ignoreCase = true)) {
-                            universalUrl = url
-                            universalName = name
-                            universalSize = size
-                        } else if (fallbackUrl == null) {
-                            fallbackUrl = url
-                            fallbackName = name
-                            fallbackSize = size
+                            if (appArch.isNotBlank() && appArch != "universal" && name.contains(appArch, ignoreCase = true)) {
+                                selectedUrl = url
+                                selectedName = name
+                                selectedSize = size
+                            } else if (name.contains("universal", ignoreCase = true)) {
+                                universalUrl = url
+                                universalName = name
+                                universalSize = size
+                            } else if (fallbackUrl == null) {
+                                fallbackUrl = url
+                                fallbackName = name
+                                fallbackSize = size
+                            }
                         }
                     }
-                }
 
-                val apkUrl = selectedUrl ?: universalUrl ?: fallbackUrl
-                val apkName = selectedName ?: universalName ?: fallbackName
-                val apkSize = when {
-                    selectedUrl != null -> selectedSize
-                    universalUrl != null -> universalSize
-                    else -> fallbackSize
-                }
+                    val apkUrl = selectedUrl ?: universalUrl ?: fallbackUrl
+                    val apkName = selectedName ?: universalName ?: fallbackName
+                    val apkSize = when {
+                        selectedUrl != null -> selectedSize
+                        universalUrl != null -> universalSize
+                        else -> fallbackSize
+                    }
 
-                add(
-                    ParsedRelease(
-                        version = fullVer,
-                        release = GithubRelease(
-                            title = title,
-                            tag = tag,
-                            version = displayVersion,
-                            body = release.optString("body").orEmpty(),
-                            htmlUrl = release.optString("html_url").orEmpty().ifBlank { "$GithubRepoUrl/releases" },
-                            apkUrl = apkUrl,
-                            apkName = apkName,
-                            apkSizeBytes = apkSize,
-                            publishedAt = release.optString("published_at").orEmpty(),
-                            isNightly = release.optBoolean("prerelease", false),
+                    add(
+                        ParsedRelease(
+                            version = fullVer,
+                            release = GithubRelease(
+                                title = title,
+                                tag = tag,
+                                version = displayVersion,
+                                body = release.optString("body").orEmpty(),
+                                htmlUrl = release.optString("html_url").orEmpty().ifBlank { "$GithubRepoUrl/releases" },
+                                apkUrl = apkUrl,
+                                apkName = apkName,
+                                apkSizeBytes = apkSize,
+                                publishedAt = release.optString("published_at").orEmpty(),
+                                isNightly = release.optBoolean("prerelease", false),
+                            ),
                         ),
-                    ),
-                )
+                    )
+                }
             }
+        }.getOrNull()
+
+        if (!githubList.isNullOrEmpty()) return@runCatching githubList
+
+        // Fallback to static version.json on GitHub Raw (immune to 60 req/hr shared Wi-Fi API rate limits)
+        val conn = (URL(StaticVersionManifestUrl).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 10_000
+            setRequestProperty("User-Agent", "dauxanh-android")
         }
+        val obj = org.json.JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        val tag = obj.optString("tag").ifBlank { "v${obj.optString("version")}" }
+        val ver = parseFullVersion(obj.optString("version").ifBlank { tag })
+        val preferArm64 = appArch.contains("arm64", ignoreCase = true)
+        val apkUrl = if (preferArm64) {
+            obj.optString("arm64Url").ifBlank { obj.optString("universalUrl") }
+        } else {
+            obj.optString("universalUrl").ifBlank { obj.optString("arm64Url") }
+        }.takeIf { it.isNotBlank() }
+        val apkName = apkUrl?.substringAfterLast('/')
+        listOf(
+            ParsedRelease(
+                version = ver,
+                release = GithubRelease(
+                    title = obj.optString("title").ifBlank { "Dau xanh ${ver.name}" },
+                    tag = tag,
+                    version = ver.name,
+                    body = obj.optString("body").orEmpty(),
+                    htmlUrl = obj.optString("htmlUrl").ifBlank { "$GithubRepoUrl/releases/tag/$tag" },
+                    apkUrl = apkUrl,
+                    apkName = apkName,
+                    apkSizeBytes = 0L,
+                    publishedAt = obj.optString("publishedAt").orEmpty(),
+                    isNightly = false,
+                ),
+            ),
+        )
     }
 }
 

@@ -153,12 +153,27 @@ fun SearchScreen(
     var showShazamDialog by remember { mutableStateOf(false) }
     var recognizeState by remember { mutableStateOf<RecognizeUiState>(RecognizeUiState.Idle) }
     var recognizeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var pausedMusicForShazam by remember { mutableStateOf(false) }
+    val playerConnection = LocalPlayerConnection.current
+
+    fun resumeMusicIfPaused() {
+        if (pausedMusicForShazam) {
+            pausedMusicForShazam = false
+            runCatching { playerConnection?.player?.play() }
+        }
+    }
 
     fun beginRecognition() {
+        // Pause active app playback so mic never records its own speaker output
+        if (playerConnection?.player?.isPlaying == true) {
+            pausedMusicForShazam = true
+            runCatching { playerConnection.player.pause() }
+        }
         showShazamDialog = true
         recognizeJob?.cancel()
         recognizeJob = coroutineScope.launch {
-            MusicRecognizer.captureAndRecognize { st -> recognizeState = st }
+            val match = MusicRecognizer.captureAndRecognize { st -> recognizeState = st }
+            if (match == null) resumeMusicIfPaused()
         }
     }
 
@@ -175,7 +190,6 @@ fun SearchScreen(
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (granted) beginRecognition() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
-    val playerConnection = LocalPlayerConnection.current
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val offlineMode by rememberPreference(com.mochyy.mochymusic.constants.OfflineModeKey, defaultValue = false)
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
@@ -477,6 +491,7 @@ fun SearchScreen(
                     recognizeJob?.cancel()
                     showShazamDialog = false
                     recognizeState = RecognizeUiState.Idle
+                    resumeMusicIfPaused()
                 },
             )
         }

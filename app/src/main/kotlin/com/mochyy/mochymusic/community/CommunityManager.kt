@@ -42,6 +42,12 @@ class CommunityManager @Inject constructor(
     private val _reports = MutableStateFlow<List<SongIssueReport>>(emptyList())
     val reports: StateFlow<List<SongIssueReport>> = _reports.asStateFlow()
 
+    private val _remoteConfig = MutableStateFlow<AppRemoteConfig?>(null)
+    val remoteConfig: StateFlow<AppRemoteConfig?> = _remoteConfig.asStateFlow()
+
+    private val _googleEnabled = MutableStateFlow(false)
+    val googleEnabled: StateFlow<Boolean> = _googleEnabled.asStateFlow()
+
     private val _unreadBanner = MutableStateFlow<AdminAnnouncement?>(null)
     val unreadBanner: StateFlow<AdminAnnouncement?> = _unreadBanner.asStateFlow()
 
@@ -55,12 +61,16 @@ class CommunityManager @Inject constructor(
 
     init {
         scope.launch {
+            _googleEnabled.value = api.isGoogleProviderEnabled()
+            _remoteConfig.value = api.fetchAppRemoteConfig()
             _session.value?.let { current ->
                 val refreshed = api.refreshSession(current) ?: current
                 val profile = api.fetchProfileById(refreshed.userId)
                 val synced = refreshed.copy(
                     username = profile?.username?.ifBlank { refreshed.username } ?: refreshed.username,
                     role = profile?.role ?: refreshed.role,
+                    isBanned = profile?.isBanned ?: refreshed.isBanned,
+                    banReason = profile?.banReason ?: refreshed.banReason,
                 )
                 saveSession(synced)
             }
@@ -161,10 +171,25 @@ class CommunityManager @Inject constructor(
                 _topSongs.value = topList
                 saveCachedTopSongs(topList)
             }
+            _remoteConfig.value = api.fetchAppRemoteConfig()
+            _googleEnabled.value = api.isGoogleProviderEnabled()
             _session.value?.let { cur ->
                 val latestProfile = api.fetchProfileById(cur.userId)
-                if (latestProfile != null && (latestProfile.role != cur.role || latestProfile.username != cur.username)) {
-                    saveSession(cur.copy(role = latestProfile.role, username = latestProfile.username.ifBlank { cur.username }))
+                if (latestProfile != null && (
+                        latestProfile.role != cur.role ||
+                            latestProfile.username != cur.username ||
+                            latestProfile.isBanned != cur.isBanned ||
+                            latestProfile.banReason != cur.banReason
+                        )
+                ) {
+                    saveSession(
+                        cur.copy(
+                            role = latestProfile.role,
+                            username = latestProfile.username.ifBlank { cur.username },
+                            isBanned = latestProfile.isBanned,
+                            banReason = latestProfile.banReason,
+                        ),
+                    )
                 }
             }
             _session.value?.takeIf { it.isAdmin }?.let { admin ->
@@ -194,6 +219,61 @@ class CommunityManager @Inject constructor(
     }
 
     fun googleOAuthUrl(): String = api.googleOAuthUrl()
+
+    suspend fun completePkceCallback(code: String): Result<CommunitySession> {
+        val res = api.exchangePkceCode(code)
+        res.getOrNull()?.let {
+            saveSession(it)
+            refreshFeed()
+            checkAnnouncements(forceShowLatest = true)
+        }
+        return res
+    }
+
+    suspend fun updateAnnouncement(id: Long, title: String, message: String): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.updateAnnouncement(cur.accessToken, id, title, message)
+        if (res.isSuccess) checkAnnouncements()
+        return res
+    }
+
+    suspend fun adminSetRole(targetUserId: String, makeAdmin: Boolean): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.adminUpdateUser(cur.accessToken, targetUserId, role = if (makeAdmin) "admin" else "user")
+        if (res.isSuccess) refreshFeed()
+        return res
+    }
+
+    suspend fun adminSetBanned(targetUserId: String, banned: Boolean, reason: String = ""): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.adminUpdateUser(cur.accessToken, targetUserId, isBanned = banned, banReason = if (banned) reason else "")
+        if (res.isSuccess) refreshFeed()
+        return res
+    }
+
+    suspend fun adminResetUserStats(targetUserId: String): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.adminUpdateUser(cur.accessToken, targetUserId, resetListenMs = true)
+        if (res.isSuccess) refreshFeed()
+        return res
+    }
+
+    suspend fun adminSaveRemoteConfig(
+        minVersion: String,
+        forceUpdateUrl: String,
+        maintenanceMode: Boolean,
+        maintenanceMessage: String,
+    ): Result<Unit> {
+        val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
+        if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
+        val res = api.saveAppRemoteConfig(cur.accessToken, minVersion, forceUpdateUrl, maintenanceMode, maintenanceMessage)
+        if (res.isSuccess) _remoteConfig.value = api.fetchAppRemoteConfig()
+        return res
+    }
 
     suspend fun completeOAuthCallback(accessToken: String, refreshToken: String): Result<CommunitySession> {
         val res = api.completeOAuthSession(accessToken, refreshToken)
@@ -348,6 +428,8 @@ class CommunityManager @Inject constructor(
             putString("access_token", session.accessToken)
             putString("refresh_token", session.refreshToken)
             putString("role", session.role)
+            putBoolean("is_banned", session.isBanned)
+            putString("ban_reason", session.banReason)
         }
     }
 
@@ -361,6 +443,8 @@ class CommunityManager @Inject constructor(
             accessToken = token,
             refreshToken = prefs.getString("refresh_token", "").orEmpty(),
             role = prefs.getString("role", "user").orEmpty(),
+            isBanned = prefs.getBoolean("is_banned", false),
+            banReason = prefs.getString("ban_reason", "").orEmpty(),
         )
     }
 }

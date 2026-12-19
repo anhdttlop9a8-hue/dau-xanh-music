@@ -1592,6 +1592,7 @@ fun HomeScreen(
                         }
                         HomeSection.AllTimeHits -> {
                             homeItem("mood_quick_chips", revealSeen, "moodChips") {
+                                val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
                                 val moods = remember {
                                     listOf(
                                         "Chill" to "nhạc chill thư giãn việt",
@@ -1611,8 +1612,8 @@ fun HomeScreen(
                                             contentAlignment = Alignment.Center,
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(50))
-                                                .background(Color(0xFF16221B))
-                                                .border(1.dp, Color(0xFF36DA7C).copy(alpha = 0.45f), RoundedCornerShape(50))
+                                                .background(palette.cardBg)
+                                                .border(1.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(50))
                                                 .clickable {
                                                     navController.navigate("search/${android.net.Uri.encode(query)}")
                                                 }
@@ -1623,7 +1624,7 @@ fun HomeScreen(
                                                 fontFamily = InterFontFamily,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = Color.White,
+                                                color = palette.titleText,
                                                 maxLines = 1,
                                             )
                                         }
@@ -2068,13 +2069,14 @@ fun HomeScreen(
                                 transformOrigin = TransformOrigin(1f, 0.5f)
                             },
                     ) {
+                        val headerPalette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .height(34.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(Color(0xFF17261D).copy(alpha = 0.9f))
-                                .border(1.dp, Color(0xFF36DA7C).copy(alpha = 0.55f), RoundedCornerShape(50))
+                                .background(headerPalette.cardBg.copy(alpha = 0.92f))
+                                .border(1.dp, headerPalette.accent.copy(alpha = 0.55f), RoundedCornerShape(50))
                                 .clickable { navController.navigate("community_hub") }
                                 .padding(horizontal = 12.dp),
                         ) {
@@ -2083,7 +2085,7 @@ fun HomeScreen(
                                 fontFamily = InterFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF36DA7C),
+                                color = headerPalette.accent,
                                 maxLines = 1,
                             )
                         }

@@ -122,12 +122,12 @@ internal fun restingAlphaOf(state: LyricsLineState): Float = when (state) {
     LyricsLineState.DEFAULT -> DefaultAlpha
 }
 
-/** How big a line rests in [state]: soft, chill lift on the active line. */
+/** How big a line rests in [state]: clear, dreamy focus lift on the active line. */
 internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
-    LyricsLineState.ACTIVE -> 1.055f
-    LyricsLineState.UPCOMING -> 0.985f
-    LyricsLineState.PAST -> 0.945f
-    LyricsLineState.DEFAULT -> 0.96f
+    LyricsLineState.ACTIVE -> 1.08f
+    LyricsLineState.UPCOMING -> 0.95f
+    LyricsLineState.PAST -> 0.91f
+    LyricsLineState.DEFAULT -> 0.93f
 }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
@@ -230,10 +230,9 @@ fun LyricsGlowLine(
     val targetAlpha = restingAlphaOf(state)
     val targetScale = restingScaleOf(state)
 
-    // silky, chill liquid ease for calm Apple-Music-style lyrics (zero bouncy overshoot or jitter)
-    val chillEase = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
-    val animSpec = tween<Float>(durationMillis = 520, easing = chillEase)
-    val scaleSpringSpec = tween<Float>(durationMillis = 520, easing = chillEase)
+    // silky, chill liquid ease shared across the app
+    val animSpec = com.mochyy.mochymusic.ui.theme.DauXanhMotion.chillTween<Float>(480)
+    val scaleSpringSpec = com.mochyy.mochymusic.ui.theme.DauXanhMotion.chillTween<Float>(480)
     val alphaState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetAlpha, animSpec)
     val scaleState = com.mochyy.mochymusic.ui.utils.animateFloatOnChange(targetScale, scaleSpringSpec)
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -301,6 +300,13 @@ fun LyricsGlowLine(
         lineHeight = if (hasRuby) (LyricsLineHeight.value + RubyHeadroomSp).sp else LyricsLineHeight,
         lineHeightStyle = if (hasRuby) rubyLineHeightStyle(rubyPlacement) else null,
         textAlign = textAlign,
+        shadow = if (state == LyricsLineState.ACTIVE && !lowEndDevice) {
+            androidx.compose.ui.graphics.Shadow(
+                color = Color.White.copy(alpha = 0.38f),
+                offset = Offset.Zero,
+                blurRadius = 18f,
+            )
+        } else null,
     ).withLetterMotionFeatures(wordMotion)
     // kept above the sweep/plain switch, so the line already has its bold breaks the moment it goes plain again
     val steadyWrap = rememberSteadyWrap(leadText, leadStyle.copy(fontWeight = LyricsSungWeight))
@@ -327,23 +333,27 @@ fun LyricsGlowLine(
                 bottom = insets.top,
             )
             .drawWithContent {
-                val glowStrength = if (lowEndDevice) 0f else waveAmplitudeState.value
+                val glowStrength = waveAmplitudeState.value
                 if (glowStrength > 0.02f) {
-                    // dreamy, subtle ambient aura wash behind active line
+                    // Visible, dreamy chill aurora mist behind the active lyric line
+                    val cx = size.width * when {
+                        alignment == LyricsAlignment.CENTER -> 0.5f
+                        onLeft -> 0.30f
+                        else -> 0.70f
+                    }
                     val glowBrush = androidx.compose.ui.graphics.Brush.radialGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.075f * glowStrength),
-                            accentColor.copy(alpha = 0.06f * glowStrength),
+                            Color.White.copy(alpha = (if (lowEndDevice) 0.11f else 0.16f) * glowStrength),
+                            accentColor.copy(alpha = (if (lowEndDevice) 0.14f else 0.22f) * glowStrength),
                             Color.Transparent,
                         ),
-                        center = Offset(size.width * when {
-                            alignment == LyricsAlignment.CENTER -> 0.5f
-                            onLeft -> 0.28f
-                            else -> 0.72f
-                        }, size.height * 0.5f),
-                        radius = size.width.coerceAtLeast(size.height) * 0.78f,
+                        center = Offset(cx, size.height * 0.5f),
+                        radius = size.width.coerceAtLeast(size.height) * 0.72f,
                     )
-                    drawRect(brush = glowBrush)
+                    drawRoundRect(
+                        brush = glowBrush,
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx(), 22.dp.toPx()),
+                    )
                 }
                 drawContent()
             }

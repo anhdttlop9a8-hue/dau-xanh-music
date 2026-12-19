@@ -33,8 +33,8 @@ import com.mochyy.mochymusic.ui.component.FlickerTap
 
 val DefaultThemeColor = Color(0xFF8E8E8E)
 
-// mochy renders dark only, the light palette was never finished since large parts of the ui hardcode white text and dark glass so on a light mode phone the app looked broken rather than light, pinned here as one switch instead of being decided at every call site
-const val ForceDarkTheme = true
+// Dau xanh v2.3.0+ adapts cleanly to system Light and Dark themes (with light/dark Liquid Glass)
+const val ForceDarkTheme = false
 
 // hoisted base palettes keep color scheme reference stability across recompositions
 private val DarkBaseColorScheme = darkColorScheme(
@@ -56,21 +56,21 @@ private val DarkBaseColorScheme = darkColorScheme(
 )
 
 private val LightBaseColorScheme = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF129954),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E0E0),
-    onPrimaryContainer = Color.Black,
-    secondary = Color(0xFF333333),
+    primaryContainer = Color(0xFFD8F5E5),
+    onPrimaryContainer = Color(0xFF0A2417),
+    secondary = Color(0xFF2E3D35),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFCCCCCC),
-    onSecondaryContainer = Color.Black,
-    background = Color.White,
-    onBackground = Color.Black,
-    surface = Color.White,
-    onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF0F0F0),
-    onSurfaceVariant = Color.Black,
-    surfaceTint = Color.White,
+    secondaryContainer = Color(0xFFE6ECE8),
+    onSecondaryContainer = Color(0xFF121A16),
+    background = Color(0xFFF4F6F5),
+    onBackground = Color(0xFF0F1612),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF0F1612),
+    surfaceVariant = Color(0xFFE9EEEC),
+    onSurfaceVariant = Color(0xFF42524A),
+    surfaceTint = Color(0xFFF4F6F5),
 )
 
 @Composable

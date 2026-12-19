@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.constants.ChromeGlassStyle
@@ -86,7 +87,7 @@ fun FrostedChromeGlass(
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
         return
     }
-    // Dau xanh built-in iOS Liquid Glass mode overrides chrome bars with native AGSL Snell refraction + dispersion + Fresnel
+    val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
     val (visualModeRaw) = rememberPreference(com.mochyy.mochymusic.constants.VisualEffectModeKey, defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name)
     val (refractStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
     val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
@@ -95,26 +96,31 @@ fun FrostedChromeGlass(
     if (isLiquidGlass) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val lowEnd = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
-        val liquidGlass = remember(lowEnd, refractStrength, dispersionStrength, fresnelStrength) {
-            LiquidGlassEngine.buildActiveGlass(lowEnd, refractStrength, dispersionStrength, fresnelStrength)
+        val liquidGlass = remember(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength) {
+            LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidGlass.shader != null && state.hasBackdropContent) {
             ModuleChromeGlass(state, liquidGlass, pureBlack, accentWash, surface, modifier, pill, obscured)
             return
         }
-        // API 24-32 or backdrop not ready yet: live blur base + analytic Liquid Glass Fresnel & chromatic rim overlay
-        val baseColor = if (pureBlack) Color.Black else GlassChromeColor
+        // API 24-32 or backdrop not ready yet: live blur base + Light/Dark optical Liquid Glass Fresnel & chromatic rim
+        val baseColor = when {
+            isLightTheme -> Color(0xFFF6F9F7)
+            pureBlack -> Color.Black
+            else -> GlassChromeColor
+        }
         LiquidGlassFallbackOverlay(
             refractStrength = refractStrength,
             dispersionStrength = dispersionStrength,
             fresnelStrength = fresnelStrength,
+            isLightTheme = isLightTheme,
             modifier = modifier,
         ) {
             GlassPillBackground(
                 state = state,
-                blurRadius = { if (lowEnd) 26f else 42f },
-                tint = baseColor.copy(alpha = 0.42f),
-                foundationColor = baseColor.copy(alpha = 0.30f),
+                blurRadius = { if (lowEnd) 24f else 40f },
+                tint = baseColor.copy(alpha = if (isLightTheme) 0.52f else 0.34f),
+                foundationColor = baseColor.copy(alpha = if (isLightTheme) 0.34f else 0.22f),
                 accentWash = accentWash,
                 tileMode = android.graphics.Shader.TileMode.CLAMP,
                 bleed = true,
@@ -164,19 +170,23 @@ fun FrostedChromeGlass(
             }
         }
     }
-    val color = if (pureBlack) Color.Black else GlassChromeColor
+    val color = when {
+        isLightTheme -> Color(0xFFF4F7F5)
+        pureBlack -> Color.Black
+        else -> GlassChromeColor
+    }
     // the grain only matters on the finer, high quality glass
     val grain = LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.HIGH
     Box(
         modifier = modifier.drawWithContent {
             drawContent()
-            if (grain) drawRect(brush = FrostGrainBrush, alpha = FrostGrainAlpha)
+            if (grain) drawRect(brush = FrostGrainBrush, alpha = if (isLightTheme) 0.018f else FrostGrainAlpha)
         }
     ) {
         GlassPillBackground(
             state = state,
             blurRadius = { GlassChromeBlurRadius },
-            tint = color.copy(alpha = FrostTintAlpha),
+            tint = color.copy(alpha = if (isLightTheme) 0.82f else FrostTintAlpha),
             foundationColor = color,
             accentWash = accentWash,
             // Only reaches the margin's outer edge now, too far out to show.
@@ -192,11 +202,29 @@ fun FrostedChromeGlass(
 /** the look's glass while the bars draw it, so a bar can leave out the hairline, shadow or pill the glass draws itself; null while they keep mochy's frost */
 @Composable
 internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.ActiveGlass? {
+    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
+    if (blurOff || LookTheme.noBlur) return null
+    val (visualModeRaw) = rememberPreference(
+        com.mochyy.mochymusic.constants.VisualEffectModeKey,
+        defaultValue = com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name,
+    )
+    if (visualModeRaw == com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    ) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val lowEnd = remember(context) { com.mochyy.mochymusic.utils.LowRamGuard.isLowEndDevice(context) }
+        val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
+        val (refractStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassRefractKey, defaultValue = 1.0f)
+        val (dispersionStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassDispersionKey, defaultValue = 1.0f)
+        val (fresnelStrength) = rememberPreference(com.mochyy.mochymusic.constants.LiquidGlassFresnelKey, defaultValue = 1.0f)
+        return remember(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength) {
+            LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)
+        }
+    }
     // android 13+ runs native agsl, 10-12 runs the gles 3.0 fallback, and 7-9 uses an optional static fallback; blur off keeps plain chrome
     val (style) = rememberEnumPreference(ChromeGlassStyleKey, defaultValue = ChromeGlassStyle.FROSTED)
-    val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val glass = com.mochyy.mochymusic.modules.skin.ActiveSkin.glass ?: return null
-    if (style != ChromeGlassStyle.MODULE || blurOff || LookTheme.noBlur) return null
+    if (style != ChromeGlassStyle.MODULE) return null
     val liveSupported = when {
         glass.isNative -> glass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         else -> glass.shader is TranspiledAgsl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q

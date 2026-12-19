@@ -45,6 +45,8 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -613,7 +615,13 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        val useDarkTheme = ForceDarkTheme
+        val (darkModePref) = rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+        val systemDark = isSystemInDarkTheme()
+        val useDarkTheme = when (darkModePref) {
+            DarkMode.ON -> true
+            DarkMode.OFF -> false
+            DarkMode.AUTO -> systemDark
+        }
 
         LaunchedEffect(useDarkTheme) {
             setSystemBarAppearance(useDarkTheme)
@@ -1226,6 +1234,13 @@ class MainActivity : ComponentActivity() {
                                             )
                                         }
 
+                                        // Lift floating MiniPlayer smoothly right above the IME keyboard when typing in Search
+                                        val imeBottomPx = androidx.compose.foundation.layout.WindowInsets.ime.getBottom(density)
+                                        val navBottomPx = androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(density)
+                                        val restMiniBottomPx = navBottomPx + with(density) { (NavigationBarHeight + MiniPlayerBottomSpacing).toPx() }
+                                        val imeMiniLiftPx = (imeBottomPx - restMiniBottomPx + with(density) { 8.dp.toPx() }).coerceAtLeast(0f)
+                                        val imeOpen = imeBottomPx > navBottomPx + with(density) { 48.dp.toPx() }
+
                                         // folding into a module bar, the bar's capsule takes this pill's exact place on the fold's first frame and reshapes from there, so this one steps aside instead of fading
                                         val foldsMini = wideBar == null && chromeScrollCollapse.mergesMini
                                         CompositionLocalProvider(com.mochyy.mochymusic.ui.component.LocalMiniPillFrame provides miniPill) {
@@ -1235,15 +1250,15 @@ class MainActivity : ComponentActivity() {
                                                 pureBlack = pureBlack,
                                                 modifier = Modifier
                                                     .launchRise(order = 3)
-                                                    .then(
+                                                    .graphicsLayer {
+                                                        val collapsedFactor = 1f - (playerBottomSheetState.progress / 0.12f).coerceIn(0f, 1f)
+                                                        translationY = -imeMiniLiftPx * collapsedFactor
                                                         if (foldsMini) {
-                                                            Modifier.graphicsLayer {
-                                                                val folded = if (chromeScrollCollapse.fold.value > 0.001f) 1f else 0f
-                                                                val opening = (playerBottomSheetState.progress / 0.04f).coerceIn(0f, 1f)
-                                                                alpha = 1f - folded * (1f - opening)
-                                                            }
-                                                        } else Modifier
-                                                    ),
+                                                            val folded = if (chromeScrollCollapse.fold.value > 0.001f) 1f else 0f
+                                                            val opening = (playerBottomSheetState.progress / 0.04f).coerceIn(0f, 1f)
+                                                            alpha = 1f - folded * (1f - opening)
+                                                        }
+                                                    },
                                             )
                                         }
 
@@ -1291,7 +1306,9 @@ class MainActivity : ComponentActivity() {
                                                     currentPage = currentModulePage,
                                                     onOpenRoute = onOpenRoute,
                                                     obscured = chromeObscured,
-                                                    modifier = barMotion,
+                                                    modifier = barMotion.graphicsLayer {
+                                                        alpha = if (imeOpen) 0f else 1f
+                                                    },
                                                 )
                                             }
                                         }
@@ -1534,6 +1551,8 @@ class MainActivity : ComponentActivity() {
                     AdminAnnouncementPopupHost(communityManager = communityManager.get())
 
                     VisualEffectChoiceDialogHost(communityManager = communityManager.get())
+
+                    RemoteControlAndBanGateHost(communityManager = communityManager.get())
 
                     MandatoryAuthGateHost(communityManager = communityManager.get())
 
@@ -1801,24 +1820,39 @@ class MainActivity : ComponentActivity() {
         fun safeRouteId(raw: String?): String? =
             raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && !it.contains('/') && !it.contains("..") && !it.contains('?') && !it.contains('#') && !it.any(Char::isWhitespace) }
 
-        // mochy.fun links are mochy's own pages, checked before the youtube paths below that share names like "playlist"
+        // Dau xanh Music OAuth callback: supports BOTH PKCE (?code=...) and implicit (#access_token=...)
         if (uri.scheme.equals("dauxanhmusic", ignoreCase = true) && uri.host.equals("auth", ignoreCase = true)) {
             val fragment = uri.fragment.orEmpty()
             val fragParams = fragment.split('&').mapNotNull { part ->
                 val idx = part.indexOf('=')
                 if (idx <= 0) null else part.substring(0, idx) to android.net.Uri.decode(part.substring(idx + 1))
             }.toMap()
+            val pkceCode = uri.getQueryParameter("code") ?: fragParams["code"]
             val accessToken = fragParams["access_token"] ?: uri.getQueryParameter("access_token")
             val refreshToken = fragParams["refresh_token"] ?: uri.getQueryParameter("refresh_token").orEmpty()
-            if (!accessToken.isNullOrBlank()) {
-                val cm = dagger.hilt.android.EntryPointAccessors.fromApplication(
-                    applicationContext,
-                    com.mochyy.mochymusic.ui.screens.community.CommunityEntryPoint::class.java,
-                ).communityManager()
-                coroutineScope.launch {
-                    cm.completeOAuthCallback(accessToken, refreshToken)
+            val oauthErr = uri.getQueryParameter("error_description") ?: fragParams["error_description"] ?: uri.getQueryParameter("error")
+            val cm = dagger.hilt.android.EntryPointAccessors.fromApplication(
+                applicationContext,
+                com.mochyy.mochymusic.ui.screens.community.CommunityEntryPoint::class.java,
+            ).communityManager()
+            coroutineScope.launch {
+                val res = when {
+                    !pkceCode.isNullOrBlank() -> cm.completePkceCallback(pkceCode)
+                    !accessToken.isNullOrBlank() -> cm.completeOAuthCallback(accessToken, refreshToken)
+                    else -> Result.failure(IllegalStateException(oauthErr ?: "Không nhận được mã xác thực Google"))
                 }
-                navController.navigate("community_hub")
+                withContext(Dispatchers.Main) {
+                    res.onSuccess {
+                        android.widget.Toast.makeText(this@MainActivity, "Đăng nhập Google thành công!", android.widget.Toast.LENGTH_SHORT).show()
+                        navController.navigate("community_hub")
+                    }.onFailure { err ->
+                        android.widget.Toast.makeText(
+                            this@MainActivity,
+                            err.message ?: "Đăng nhập Google thất bại",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
             }
             return
         }
@@ -1966,6 +2000,110 @@ private fun VisualEffectChoiceDialogHost(
 }
 
 @Composable
+private fun RemoteControlAndBanGateHost(
+    communityManager: com.mochyy.mochymusic.community.CommunityManager,
+) {
+    val session by communityManager.session.collectAsState()
+    val config by communityManager.remoteConfig.collectAsState()
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val context = LocalContext.current
+
+    val isBanned = session?.isBanned == true && session?.isAdmin != true
+    val isMaintenance = config?.maintenanceMode == true && session?.isAdmin != true
+    val minVer = config?.minVersion.orEmpty()
+    val forceUpdate = minVer.isNotBlank() &&
+        session?.isAdmin != true &&
+        com.mochyy.mochymusic.core.updater.isNewerThanInstalled(minVer)
+
+    if (!isBanned && !isMaintenance && !forceUpdate) return
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.pageBg)
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClick = {},
+            )
+            .padding(24.dp),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = palette.elevatedCardBg,
+            shadowElevation = 24.dp,
+            border = androidx.compose.foundation.BorderStroke(1.2.dp, palette.danger.copy(alpha = 0.55f)),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.padding(24.dp)) {
+                Text(
+                    text = when {
+                        isBanned -> "TÀI KHOẢN ĐÃ BỊ KHÓA"
+                        isMaintenance -> "HỆ THỐNG ĐANG BẢO TRÌ"
+                        else -> "YÊU CẦU CẬP NHẬT BẮT BUỘC"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (forceUpdate) palette.accent else palette.danger,
+                    letterSpacing = 1.4.sp,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = when {
+                        isBanned -> "Tài khoản ${session?.username.orEmpty()} tạm thời không thể sử dụng ứng dụng"
+                        isMaintenance -> "Đậu xanh Music đang bảo trì nâng cấp"
+                        else -> "Cần cập nhật lên phiên bản $minVer trở lên"
+                    },
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = palette.titleText,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = when {
+                        isBanned -> session?.banReason?.ifBlank { "Liên hệ Admin để được hỗ trợ mở khóa." }.orEmpty()
+                        isMaintenance -> config?.maintenanceMessage?.ifBlank { "Vui lòng quay lại sau ít phút." }.orEmpty()
+                        else -> "Phiên bản hiện tại (${BuildConfig.VERSION_NAME}) đã cũ. Bấm tải bản mới nhất để đồng bộ hệ thống."
+                    },
+                    fontSize = 14.sp,
+                    color = palette.bodyText,
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                if (forceUpdate) {
+                    val url = config?.forceUpdateUrl?.ifBlank { "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/latest" }.orEmpty()
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.accent)
+                            .clickable {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                            }
+                            .padding(vertical = 13.dp),
+                    ) {
+                        Text("Tải bản cập nhật ngay", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = palette.onAccent)
+                    }
+                } else if (isBanned) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(palette.danger)
+                            .clickable { communityManager.signOut() }
+                            .padding(vertical = 13.dp),
+                    ) {
+                        Text("Đăng xuất tài khoản khác", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun MandatoryAuthGateHost(
     communityManager: com.mochyy.mochymusic.community.CommunityManager,
 ) {
@@ -1974,8 +2112,10 @@ private fun MandatoryAuthGateHost(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val emerald = Color(0xFF36DA7C)
-    val emeraldBright = Color(0xFF8CFFC0)
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val googleEnabled by communityManager.googleEnabled.collectAsState()
+    val emerald = palette.accent
+    val emeraldBright = palette.accentBright
 
     var isRegister by remember { mutableStateOf(false) }
     var username by remember { mutableStateOf("") }
@@ -1988,11 +2128,7 @@ private fun MandatoryAuthGateHost(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF0A140F), Color(0xFF090D0B), Color(0xFF0C1812)),
-                ),
-            )
+            .background(palette.pageBg)
             .clickable(
                 interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                 indication = null,
@@ -2002,12 +2138,12 @@ private fun MandatoryAuthGateHost(
     ) {
         Surface(
             shape = RoundedCornerShape(26.dp),
-            color = Color(0xF5111A15),
+            color = palette.elevatedCardBg,
             shadowElevation = 24.dp,
             border = androidx.compose.foundation.BorderStroke(
                 1.2.dp,
                 androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(emeraldBright.copy(alpha = 0.7f), emerald.copy(alpha = 0.35f), Color.White.copy(alpha = 0.12f)),
+                    listOf(emeraldBright.copy(alpha = 0.7f), emerald.copy(alpha = 0.35f), palette.hairline),
                 ),
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -2025,14 +2161,14 @@ private fun MandatoryAuthGateHost(
                     text = if (isRegister) "Tạo tài khoản mới" else "Đăng nhập để tiếp tục",
                     fontSize = 22.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = palette.titleText,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Bắt buộc đăng nhập để đồng bộ cộng đồng, nhận thông báo trực tiếp từ Admin và thống kê nghe nhạc.",
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
-                    color = Color.White.copy(alpha = 0.68f),
+                    color = palette.mutedText,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -2042,12 +2178,12 @@ private fun MandatoryAuthGateHost(
                     label = { Text("Tên đăng nhập hoặc Email") },
                     singleLine = true,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = palette.titleText,
+                        unfocusedTextColor = palette.titleText,
                         focusedBorderColor = emerald,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
-                        focusedLabelColor = emeraldBright,
-                        unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                        unfocusedBorderColor = palette.hairline,
+                        focusedLabelColor = emerald,
+                        unfocusedLabelColor = palette.mutedText,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -2059,12 +2195,12 @@ private fun MandatoryAuthGateHost(
                         label = { Text("Tên hiển thị") },
                         singleLine = true,
                         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
+                            focusedTextColor = palette.titleText,
+                            unfocusedTextColor = palette.titleText,
                             focusedBorderColor = emerald,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
-                            focusedLabelColor = emeraldBright,
-                            unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                            unfocusedBorderColor = palette.hairline,
+                            focusedLabelColor = emerald,
+                            unfocusedLabelColor = palette.mutedText,
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -2077,19 +2213,19 @@ private fun MandatoryAuthGateHost(
                     singleLine = true,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        focusedTextColor = palette.titleText,
+                        unfocusedTextColor = palette.titleText,
                         focusedBorderColor = emerald,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.25f),
-                        focusedLabelColor = emeraldBright,
-                        unfocusedLabelColor = Color.White.copy(alpha = 0.6f),
+                        unfocusedBorderColor = palette.hairline,
+                        focusedLabelColor = emerald,
+                        unfocusedLabelColor = palette.mutedText,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 error?.let { msg ->
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text(text = msg, fontSize = 12.sp, color = Color(0xFFFF7A7A))
+                    Text(text = msg, fontSize = 12.sp, color = palette.danger)
                 }
 
                 Spacer(modifier = Modifier.height(18.dp))
@@ -2128,7 +2264,7 @@ private fun MandatoryAuthGateHost(
                         text = if (busy) "Đang xử lý..." else if (isRegister) "Đăng ký & Vào app" else "Đăng nhập",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color(0xFF07160E),
+                        color = palette.onAccent,
                     )
                 }
 
@@ -2138,21 +2274,27 @@ private fun MandatoryAuthGateHost(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
+                        .background(palette.cardBg)
                         .clickable {
+                            if (!googleEnabled) {
+                                error = "Admin chưa bật nhà cung cấp Google OAuth trên Supabase — hãy đăng nhập bằng Tên + Mật khẩu."
+                                return@clickable
+                            }
                             runCatching {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW, android.net.Uri.parse(communityManager.googleOAuthUrl())),
                                 )
+                            }.onFailure {
+                                error = "Không mở được trình duyệt đăng nhập Google"
                             }
                         }
                         .padding(vertical = 11.dp),
                 ) {
                     Text(
-                        text = "Tiếp tục với Google",
+                        text = if (googleEnabled) "Tiếp tục với Google" else "Tiếp tục với Google (Chưa bật trên máy chủ)",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = if (googleEnabled) palette.titleText else palette.mutedText,
                     )
                 }
 
@@ -2161,7 +2303,7 @@ private fun MandatoryAuthGateHost(
                     text = if (isRegister) "Đã có tài khoản? Đăng nhập" else "Chưa có tài khoản? Tạo nhanh 5 giây",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = emeraldBright,
+                    color = emerald,
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .clickable {
@@ -2182,14 +2324,15 @@ private fun AdminAnnouncementPopupHost(
     if (!visualEffectChosen) return
     val banner by communityManager.unreadBanner.collectAsState()
     val current = banner ?: return
-    val emerald = Color(0xFF36DA7C)
-    val emeraldBright = Color(0xFF8CFFC0)
+    val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val emerald = palette.accent
+    val emeraldBright = palette.accentBright
 
     var entered by remember(current.id) { mutableStateOf(false) }
     LaunchedEffect(current.id) { entered = true }
     val enterScale by animateFloatAsState(
-        targetValue = if (entered) 1f else 0.84f,
-        animationSpec = spring(dampingRatio = 0.64f, stiffness = 360f),
+        targetValue = if (entered) 1f else 0.86f,
+        animationSpec = com.mochyy.mochymusic.ui.theme.DauXanhMotion.popupSpring(),
         label = "adminPopupScale",
     )
     val enterAlpha by animateFloatAsState(
@@ -2198,8 +2341,8 @@ private fun AdminAnnouncementPopupHost(
         label = "adminPopupAlpha",
     )
     val enterOffsetY by animateFloatAsState(
-        targetValue = if (entered) 0f else 36f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 340f),
+        targetValue = if (entered) 0f else 32f,
+        animationSpec = com.mochyy.mochymusic.ui.theme.DauXanhMotion.popupSpring(),
         label = "adminPopupOffsetY",
     )
     val pulseTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "adminBeaconPulse")
@@ -2235,18 +2378,17 @@ private fun AdminAnnouncementPopupHost(
         ) {
             Surface(
                 shape = RoundedCornerShape(26.dp),
-                color = Color(0xF50E1712),
+                color = palette.elevatedCardBg,
                 shadowElevation = 24.dp,
                 border = androidx.compose.foundation.BorderStroke(
                     width = 1.4.dp,
                     brush = androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(emeraldBright.copy(alpha = 0.9f), emerald.copy(alpha = 0.55f), Color.White.copy(alpha = 0.18f)),
+                        listOf(emeraldBright.copy(alpha = 0.9f), emerald.copy(alpha = 0.55f), palette.hairline),
                     ),
                 ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Glowing emerald top accent strip
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -2285,14 +2427,14 @@ private fun AdminAnnouncementPopupHost(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(99.dp))
-                                    .background(emerald.copy(alpha = 0.18f))
+                                    .background(emerald.copy(alpha = 0.16f))
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                             ) {
                                 Text(
                                     text = "THÔNG BÁO NỔI TỪ ADMIN",
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = emeraldBright,
+                                    color = emerald,
                                     letterSpacing = 0.8.sp,
                                 )
                             }
@@ -2303,7 +2445,7 @@ private fun AdminAnnouncementPopupHost(
                             text = current.title.ifBlank { "Thông báo mới từ Đậu xanh Music" },
                             fontSize = 20.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
+                            color = palette.titleText,
                             lineHeight = 25.sp,
                         )
                         Spacer(modifier = Modifier.height(10.dp))
@@ -2311,14 +2453,14 @@ private fun AdminAnnouncementPopupHost(
                             text = current.message,
                             fontSize = 14.sp,
                             lineHeight = 21.sp,
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = palette.bodyText,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "Gửi bởi ${current.createdBy.ifBlank { "Admin Tuấn Anh" }} · Đậu xanh Music",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = emerald.copy(alpha = 0.82f),
+                            color = emerald,
                         )
                         Spacer(modifier = Modifier.height(18.dp))
                         Box(
@@ -2338,7 +2480,7 @@ private fun AdminAnnouncementPopupHost(
                                 text = "Đã hiểu",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF07160E),
+                                color = palette.onAccent,
                             )
                         }
                     }
