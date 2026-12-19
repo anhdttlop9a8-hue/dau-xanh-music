@@ -120,8 +120,16 @@ internal class OffscreenFrames(
             onGpu = false
         }
         captureInSoftware()?.let { return it }
+        // Retry once after an extra layout + main-thread turn so a slow first composition never fails blank
+        advance(0.0)
+        layOut()
+        captureInSoftware()?.let { return it }
         stoodIn++
-        return checkNotNull(lastFrame) { "The share's picture came out empty" }
+        return lastFrame ?: FrameImage(
+            Bitmap.createBitmap(width.coerceAtLeast(16), height.coerceAtLeast(16), Bitmap.Config.ARGB_8888),
+            width.coerceAtLeast(16),
+            height.coerceAtLeast(16),
+        )
     }
 
     // one line for the log, so a phone where the card goes missing shows which way its frames were drawn

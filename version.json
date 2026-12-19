@@ -1,10 +1,10 @@
 {
-  "tag": "v2.5.2",
-  "version": "2.5.2",
-  "title": "Đậu xanh Music 2.5.2 — Đồng bộ Sáng/Tối toàn app",
-  "publishedAt": "2026-12-19T17:15:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.5.2",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.2/dauxanh-2.5.2-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.5.2/dauxanh-2.5.2-universal.apk",
-  "body": "Đậu xanh Music v2.5.2: Rà soát và sửa triệt để lỗi giao diện Sáng/Tối lẫn lộn (chữ trắng trên nền trắng, chữ đen trên nền đen) trên toàn bộ app: Menu 3 chấm trình phát, các trang con Cài đặt (Phát nhạc, Tùy biến, Dung lượng, Chất lượng âm thanh, Thứ tự nguồn phát), Phòng thí nghiệm âm thanh (Audio Lab / Audio FX / Audio Pass / 8D), Tab Hồ sơ (Mochy), chip lọc Thư viện và sheet Chọn nguồn nhập nhạc. Quy tắc nhất quán: nền sáng → chữ/icon đậm, nền tối → chữ/icon trắng."
+  "tag": "v2.6.0",
+  "version": "2.6.0",
+  "title": "Đậu xanh Music 2.6.0 — Khung Động VIP, Sóng Nhạc Live & Lyric Story Pro",
+  "publishedAt": "2026-12-19T18:00:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.6.0",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.6.0/dauxanh-2.6.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.6.0/dauxanh-2.6.0-universal.apk",
+  "body": "Đậu xanh Music v2.6.0: (1) Trình chỉnh sửa Hồ sơ + 10 khung động Avatar từ Cơ bản đến VIP Tối Thượng (Vương miện VIP, Hắc Long Tinh Vân, Hoàng Kim Thần Thoại, Xoáy Plasma, Anh Đào, Cực Quang 7 Sắc, Thái Dương, Cyber Neon, Quỹ Đạo Bạc Hà, Lục Bảo), đồng bộ trực tiếp lên Cộng đồng & Thẻ Hồ sơ. (2) Hiệu ứng Sóng Nhạc Live 24 dải FFT + dải lụa phát sáng theo màu bìa ngay trên trình phát. (3) Nghe nhạc SoundCloud (sc:) & Zing MP3 tự động gợi ý bài tiếp theo và hỗ trợ Đài phát liên tục. (4) Sửa triệt để lỗi không xuất được Lyric Card Share lên IG/FB (cấp quyền URI + ClipData + mặc định 1080p@30fps + tự lưu thư viện + fallback an toàn), mở rộng thời lượng tới 60s cho lyric chạy liên tục nhiều câu thay vì đứng ở 2 câu, và thêm 6 hiệu ứng lyric chạy đa dạng (Karaoke Trôi, Apple Trượt, Nhảy Nhịp, Bùng Nổ Neon, Máy Đánh Chữ, Sóng Điện Ảnh)."
 }

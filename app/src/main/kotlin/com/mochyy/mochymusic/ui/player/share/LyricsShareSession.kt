@@ -21,10 +21,10 @@ import com.mochyy.mochymusic.ui.player.LyricsLineInsets
 
 internal data class ShareSong(val title: String, val artist: String, val thumbnailUrl: String?)
 
-/** Each style holds as many words as still read well on the picture. */
+/** Each style holds as many words as still read well on the picture; long passages scroll smoothly in video mode. */
 internal enum class ShareStyle(val maxWords: Int) {
-    Card(25),
-    Cinematic(40),
+    Card(180),
+    Cinematic(200),
 }
 
 /** The most any style holds; lines that would go past it can't be picked at all. */

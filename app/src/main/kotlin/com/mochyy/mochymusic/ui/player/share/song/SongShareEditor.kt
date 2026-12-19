@@ -89,8 +89,8 @@ private fun ColumnScope.EditorContent(session: SongShareSession, popup: PopupShe
     val cinematic = session.cinematic && pick != null
     val hasCard = session.hasCard
     val cardOnly = session.isCardOnly
-    // a video background plays a part of the song, so it gets the timeline; a still one is a picture
-    val timeline = session.hasVideoBackground
+    // Show the duration timeline for any video background OR whenever synced lyrics are being shared so dragging duration runs lyrics live!
+    val timeline = session.hasVideoBackground || (session.kind == SongShareKind.Lyrics && session.lyricsSynced)
     ShareTitle(
         stringResource(R.string.song_share_editor_title),
         stringResource(
@@ -149,10 +149,10 @@ private fun ColumnScope.EditorContent(session: SongShareSession, popup: PopupShe
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(if (active) Color.White else MenuRowSurface)
+                        .background(if (active) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk else MenuRowSurface)
                         .border(
                             width = 1.dp,
-                            color = if (active) Color.White else Color.White.copy(alpha = 0.14f),
+                            color = if (active) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.16f),
                             shape = RoundedCornerShape(50),
                         )
                         .clickable { session.applyPreset(preset) }
@@ -163,8 +163,45 @@ private fun ColumnScope.EditorContent(session: SongShareSession, popup: PopupShe
                         fontFamily = InterFontFamily,
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        color = if (active) Color.Black else Color.White.copy(alpha = 0.85f),
+                        color = if (active) com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
                     )
+                }
+            }
+        }
+        if (session.kind == SongShareKind.Lyrics && session.lyricsSynced) {
+            Spacer(Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+            ) {
+                ShareLyricEffect.entries.forEach { effect ->
+                    val active = session.lyricEffect == effect
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) Color(0xFF1DB954) else MenuRowSurface)
+                            .border(
+                                width = 1.dp,
+                                color = if (active) Color(0xFF1DB954) else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(50),
+                            )
+                            .clickable {
+                                session.lyricEffect = effect
+                                session.shareAsVideo = true
+                                session.previewWanted = true
+                            }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = effect.label,
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) Color.Black else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
+                        )
+                    }
                 }
             }
         }
@@ -201,6 +238,10 @@ private fun SongTimeline(session: SongShareSession, live: Boolean) {
         onSettled = { start, length ->
             session.windowTouched = true
             session.setWindow(start, length)
+            if (session.kind == SongShareKind.Lyrics && session.lyricsSynced) {
+                session.shareAsVideo = true
+                session.previewWanted = true
+            }
         },
         playheadMs = { if (live) session.playheadMs() else null },
         marks = lineStarts,

@@ -3,7 +3,9 @@ package com.mochyy.mochymusic.community
 import android.content.Context
 import androidx.core.content.edit
 import androidx.datastore.preferences.core.edit as dsEdit
+import com.mochyy.mochymusic.constants.AvatarFrameKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
+import com.mochyy.mochymusic.constants.UsernameKey
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.utils.dataStore
 import dagger.hilt.EntryPoint
@@ -79,6 +81,7 @@ class CommunityManager @Inject constructor(
                     isBanned = profile?.isBanned ?: refreshed.isBanned,
                     banReason = profile?.banReason ?: refreshed.banReason,
                     avatarUrl = profile?.avatarUrl?.ifBlank { refreshed.avatarUrl } ?: refreshed.avatarUrl,
+                    avatarFrame = profile?.avatarFrame?.ifBlank { refreshed.avatarFrame } ?: refreshed.avatarFrame,
                 )
                 saveSession(synced)
             }
@@ -188,7 +191,8 @@ class CommunityManager @Inject constructor(
                             latestProfile.username != cur.username ||
                             latestProfile.isBanned != cur.isBanned ||
                             latestProfile.banReason != cur.banReason ||
-                            (latestProfile.avatarUrl.isNotBlank() && latestProfile.avatarUrl != cur.avatarUrl)
+                            (latestProfile.avatarUrl.isNotBlank() && latestProfile.avatarUrl != cur.avatarUrl) ||
+                            (latestProfile.avatarFrame.isNotBlank() && latestProfile.avatarFrame != cur.avatarFrame)
                         )
                 ) {
                     saveSession(
@@ -198,6 +202,7 @@ class CommunityManager @Inject constructor(
                             isBanned = latestProfile.isBanned,
                             banReason = latestProfile.banReason,
                             avatarUrl = latestProfile.avatarUrl.ifBlank { cur.avatarUrl },
+                            avatarFrame = latestProfile.avatarFrame.ifBlank { cur.avatarFrame },
                         ),
                     )
                 }
@@ -414,6 +419,34 @@ class CommunityManager @Inject constructor(
         return res
     }
 
+    suspend fun updateMyProfile(displayName: String, photoPath: String, avatarFrame: String): Result<Unit> {
+        // Persist locally to DataStore immediately so ProfileScreen & Community update instantaneously
+        runCatching {
+            context.dataStore.dsEdit { ds ->
+                if (displayName.isNotBlank()) ds[UsernameKey] = displayName
+                if (photoPath.isNotBlank()) ds[ProfilePicUriKey] = photoPath
+                ds[AvatarFrameKey] = avatarFrame.ifBlank { "none" }
+            }
+        }
+        val cur = _session.value ?: return Result.success(Unit)
+        val updatedSession = cur.copy(
+            avatarFrame = avatarFrame.ifBlank { "none" },
+            avatarUrl = if (photoPath.startsWith("http")) photoPath else cur.avatarUrl,
+        )
+        saveSession(updatedSession)
+        val res = api.updateMyProfile(
+            uid = cur.userId,
+            token = cur.accessToken,
+            displayName = displayName.ifBlank { cur.username },
+            avatarFrame = avatarFrame.ifBlank { "none" },
+            avatarUrl = photoPath.takeIf { it.startsWith("http") },
+        )
+        if (res.isSuccess) {
+            refreshFeed()
+        }
+        return res
+    }
+
     fun signOut() {
         _session.value = null
         prefs.edit { clear() }
@@ -441,6 +474,7 @@ class CommunityManager @Inject constructor(
             putBoolean("is_banned", session.isBanned)
             putString("ban_reason", session.banReason)
             putString("avatar_url", session.avatarUrl)
+            putString("avatar_frame", session.avatarFrame)
         }
         // Automatically mirror Google OAuth avatar to app profile picture if unset or previously synced from Google
         val avatar = session.avatarUrl
@@ -471,6 +505,7 @@ class CommunityManager @Inject constructor(
             isBanned = prefs.getBoolean("is_banned", false),
             banReason = prefs.getString("ban_reason", "").orEmpty(),
             avatarUrl = prefs.getString("avatar_url", "").orEmpty(),
+            avatarFrame = prefs.getString("avatar_frame", "none").orEmpty().ifBlank { "none" },
         )
     }
 

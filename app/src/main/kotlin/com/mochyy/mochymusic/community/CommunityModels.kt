@@ -9,6 +9,7 @@ data class CommunityUserProfile(
     val username: String = "",
     @SerialName("display_name") val displayName: String = "",
     @SerialName("avatar_url") val avatarUrl: String = "",
+    @SerialName("avatar_frame") val avatarFrame: String = "none",
     val role: String = "user",
     @SerialName("is_banned") val isBanned: Boolean = false,
     @SerialName("ban_reason") val banReason: String = "",
@@ -75,6 +76,7 @@ data class CommunitySession(
     val isBanned: Boolean = false,
     val banReason: String = "",
     val avatarUrl: String = "",
+    val avatarFrame: String = "none",
 ) {
     val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
 }

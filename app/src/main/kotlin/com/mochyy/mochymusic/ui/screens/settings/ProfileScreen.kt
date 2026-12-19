@@ -264,6 +264,8 @@ fun ProfileScreen(navController: NavController) {
     val (localUsername) = rememberPreference(UsernameKey, "")
     val (innerTubeCookie) = rememberPreference(InnerTubeCookieKey, "")
     val (profilePicUri) = rememberPreference(ProfilePicUriKey, "")
+    val (avatarFrameId) = rememberPreference(com.mochyy.mochymusic.constants.AvatarFrameKey, "none")
+    var showProfileEditDialog by remember { mutableStateOf(false) }
     val (cardNumberPref, setCardNumber) = rememberPreference(ProfileCardNumberKey, "")
     val (joinedEpochDay, setJoinedEpochDay) = rememberPreference(ProfileJoinedEpochDayKey, -1L)
     val (forceRecap) = rememberPreference(com.mochyy.mochymusic.constants.ForceMonthlyRecapKey, false)
@@ -745,6 +747,7 @@ fun ProfileScreen(navController: NavController) {
                                     marqueeRunning = { !headerFullyCovered && !profile.holdsPage && !profileSheet.isOpen && !obscured.value },
                                     showEditHint = false,
                                     pressed = { cardPressed && stage == HeaderStage.Collapsed && !profileSheet.isOpen },
+                                    avatarFrameId = avatarFrameId,
                                 )
                             } else {
                                 val range = (recap as? RecapAvailability.Ready)?.stats?.range
@@ -895,6 +898,52 @@ fun ProfileScreen(navController: NavController) {
                         val hasUpdate = updateState is com.mochyy.mochymusic.core.updater.UpdateState.Available
 
                         SectionHeading(stringResource(R.string.profile_section_what_to_do))
+                        val activeFrameTier = remember(avatarFrameId) { com.mochyy.mochymusic.ui.component.AvatarFrameTier.fromId(avatarFrameId) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ProfileCardShape)
+                                .background(PageCard)
+                                .border(1.dp, activeFrameTier.accentColor.copy(alpha = 0.45f), ProfileCardShape)
+                                .clickable { showProfileEditDialog = true }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                        ) {
+                            com.mochyy.mochymusic.ui.component.FramedAvatar(
+                                photo = photo,
+                                frameId = avatarFrameId,
+                                size = 50.dp,
+                                fallbackText = accountName.ifBlank { "Đ" },
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Chỉnh sửa hồ sơ & Khung VIP",
+                                    fontFamily = InterFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "Đổi tên, ảnh đại diện · 10 khung động (${activeFrameTier.title})",
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 12.sp,
+                                    color = activeFrameTier.accentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Icon(
+                                painter = painterResource(R.drawable.edit),
+                                contentDescription = null,
+                                tint = activeFrameTier.accentColor,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -1066,6 +1115,21 @@ fun ProfileScreen(navController: NavController) {
             photo = photo,
             cardNumber = cardNumber,
             navController = navController,
+        )
+    }
+
+    if (showProfileEditDialog) {
+        val communityManager = remember(context) { com.mochyy.mochymusic.community.CommunityManager.get(context) }
+        val communitySession by communityManager.session.collectAsState()
+        com.mochyy.mochymusic.ui.component.ProfileEditDialog(
+            initialName = accountName,
+            initialPhoto = profilePicUri.ifBlank { communitySession?.avatarUrl.orEmpty() },
+            initialFrameId = avatarFrameId,
+            googleAvatarFallback = communitySession?.avatarUrl.orEmpty(),
+            onSave = { newName, newPhoto, newFrame ->
+                communityManager.updateMyProfile(newName, newPhoto, newFrame)
+            },
+            onDismiss = { showProfileEditDialog = false },
         )
     }
 

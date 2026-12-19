@@ -65,17 +65,38 @@ private val ShareRequest.cardMoves: Boolean
     get() = session.isVideo && session.kind == SongShareKind.Lyrics && session.lyricsSynced
 
 internal suspend fun ShareRequest.sendTo(app: ShareApp) {
-    val target = app.installedPackage(context) ?: return
-    if (!session.isCardOnly && app.takesSticker(context) && openStory(app, target)) return
+    val target = app.installedPackage(context)
+    if (target != null && !session.isCardOnly && app.takesSticker(context) && openStory(app, target)) return
     val baked = export(ShareLayers.Everything)
+    // Always keep a clean copy in Gallery (/Movies/DauXanhMusic or /Pictures/DauXanhMusic) so user never loses the export
+    saveToGallery(context, baked)
+    val contentUri = uriOf(context, baked.file)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = baked.mimeType
-        putExtra(Intent.EXTRA_STREAM, uriOf(context, baked.file))
+        putExtra(Intent.EXTRA_STREAM, contentUri)
         putExtra(Intent.EXTRA_TEXT, caption(context, session))
-        setPackage(target)
+        clipData = ClipData.newRawUri(session.share.title, contentUri)
+        if (target != null) setPackage(target)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    runCatching { context.startActivity(send) }
+    if (target != null) {
+        runCatching { context.grantUriPermission(target, contentUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
+    val launched = runCatching { context.startActivity(send) }.isSuccess
+    if (!launched) {
+        val fallback = Intent(Intent.ACTION_SEND).apply {
+            type = baked.mimeType
+            putExtra(Intent.EXTRA_STREAM, contentUri)
+            putExtra(Intent.EXTRA_TEXT, caption(context, session))
+            clipData = ClipData.newRawUri(session.share.title, contentUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(fallback, context.getString(R.string.song_share_chooser_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
 }
 
 // meta's add to story: the background as the story, the card as a sticker on it, the link behind the sticker
@@ -85,10 +106,13 @@ private suspend fun ShareRequest.openStory(app: ShareApp, target: String): Boole
     if (context.packageManager.queryIntentActivities(Intent(action).setPackage(target), PackageManager.MATCH_DEFAULT_ONLY).isEmpty()) return false
 
     val background = if (cardMoves) export(ShareLayers.Everything) else export(ShareLayers.BackgroundOnly)
+    saveToGallery(context, background)
     val sticker = if (cardMoves) null else exportStill(context, session, theme, quality, ShareLayers.Sticker, cropToCard = true)
     val backgroundUri = uriOf(context, background.file)
+    runCatching { context.grantUriPermission(target, backgroundUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
     val story = Intent(action).apply {
         setDataAndType(backgroundUri, background.mimeType)
+        clipData = ClipData.newRawUri("story_background", backgroundUri)
         setPackage(target)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         if (app == ShareApp.Instagram) putExtra("source_application", appId) else putExtra("com.facebook.platform.extra.APPLICATION_ID", appId)
@@ -96,7 +120,7 @@ private suspend fun ShareRequest.openStory(app: ShareApp, target: String): Boole
         sticker?.let { file ->
             val stickerUri = uriOf(context, file)
             putExtra("interactive_asset_uri", stickerUri)
-            context.grantUriPermission(target, stickerUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            runCatching { context.grantUriPermission(target, stickerUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
     }
     return runCatching { context.startActivity(story) }.isSuccess
@@ -106,10 +130,12 @@ private suspend fun ShareRequest.openStory(app: ShareApp, target: String): Boole
 internal suspend fun ShareRequest.exportAndShare(): Boolean {
     val baked = export(ShareLayers.Everything)
     val saved = saveToGallery(context, baked)
+    val contentUri = uriOf(context, baked.file)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = baked.mimeType
-        putExtra(Intent.EXTRA_STREAM, uriOf(context, baked.file))
+        putExtra(Intent.EXTRA_STREAM, contentUri)
         putExtra(Intent.EXTRA_TEXT, caption(context, session))
+        clipData = ClipData.newRawUri(session.share.title, contentUri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     runCatching {
@@ -142,7 +168,7 @@ private suspend fun saveToGallery(context: Context, file: ShareFile): Boolean = 
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.file.name)
             put(MediaStore.MediaColumns.MIME_TYPE, file.mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/Mochy")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/DauXanhMusic")
         }
         val collection = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val uri = context.contentResolver.insert(collection, values) ?: return@runCatching false

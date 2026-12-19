@@ -21,8 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.sin
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -381,24 +384,25 @@ private fun ClipProgress(session: SongShareSession, positionMs: () -> Long, ink:
     )
 }
 
-// the card's lines, the same in a picture and a video, plain bold lines with their reading and translation under them, and a video animates every line with the regular lyrics view's karaoke engine for the zoom, bloom, word rise and swell
+// the card's lines: in still mode shows the picked lines; in video/timeline mode follows ALL lines across the chosen duration (up to 60s) with 6 selectable animated lyric effects
 @Composable
 private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, positionMs: () -> Long) {
     val pick = session.pick
     val lines = session.lyrics.found.orEmpty()
     val start = session.windowStartMs + session.lyricsOffsetMs
     val end = session.windowEndMs + session.lyricsOffsetMs
-    // the picked lines (with their real next-line timestamp from the song), or without a pick the ones sung in the share's moment
-    val entriesWithNext = remember(pick?.range, lines, start, end) {
-        if (pick != null) {
+    val useFullWindow = sung && (session.windowTouched || pick == null || session.windowLengthMs > 12_000L)
+
+    val entriesWithNext = remember(pick?.range, lines, start, end, useFullWindow) {
+        val allSung = lines.filter { it.text.isNotBlank() && !it.isBackground }
+        if (!useFullWindow && pick != null) {
             pick.range?.mapNotNull { idx ->
                 val entry = pick.entries.getOrNull(idx) ?: return@mapNotNull null
                 entry to pick.entries.getOrNull(idx + 1)?.time
             }.orEmpty()
         } else {
-            val allSung = lines.filter { it.text.isNotBlank() && !it.isBackground }
-            val picked = linesInWindow(lines, start, end)
-            picked.map { entry ->
+            val windowEntries = if (sung) allLinesInWindow(allSung, start, end) else linesInWindow(lines, start, end)
+            windowEntries.map { entry ->
                 val fullIdx = allSung.indexOf(entry)
                 entry to (if (fullIdx >= 0) allSung.getOrNull(fullIdx + 1)?.time else null)
             }
@@ -407,17 +411,43 @@ private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, pos
     val choice = session.readingChoice
     val readings = session.lineReadings
     val translations = session.lineTranslations
-    val shown = remember(entriesWithNext, choice, readings, translations) {
+    val allShown = remember(entriesWithNext, choice, readings, translations) {
         entriesWithNext.map { (entry, nextMs) -> session.cardLine(entry) to nextMs }
     }
-    if (shown.isEmpty()) {
+    if (allShown.isEmpty()) {
         Text(" ", style = stillText(StillTextSize, ink))
         return
     }
+
+    // When the chosen duration contains many lines (e.g. 15s–60s), dynamically slide a 4-line viewport centered on the currently singing line
+    val nowMs = if (sung) positionMs() + session.lyricsOffsetMs else start
+    val activeGlobalIndex = if (sung && allShown.size > 1) {
+        var idx = 0
+        for (i in allShown.indices) {
+            if (allShown[i].first.entry.time <= nowMs) idx = i else break
+        }
+        idx
+    } else {
+        0
+    }
+    val maxVisible = 4
+    val sliceStart = if (sung && allShown.size > maxVisible) {
+        (activeGlobalIndex - 1).coerceIn(0, allShown.size - maxVisible)
+    } else {
+        0
+    }
+    val sliceEnd = if (sung && allShown.size > maxVisible) {
+        (sliceStart + maxVisible).coerceAtMost(allShown.size)
+    } else {
+        allShown.size
+    }
+    val shown = allShown.subList(sliceStart, sliceEnd)
+
     val size = rememberCardTextSize(shown.map { it.first })
     val look = session.lyricsLook
+    val effect = session.lyricEffect
     val lyricsPosition = remember(session, positionMs) { { positionMs() + session.lyricsOffsetMs } }
-    val karaoke = if (sung) {
+    val karaoke = if (sung && effect == ShareLyricEffect.KARAOKE_GLOW) {
         val specs = remember(shown, end) {
             shown.map { (line, nextMs) ->
                 ShareKaraokeLineSpec(line.entry.text.trim(), line.entry, nextMs ?: end)
@@ -428,13 +458,28 @@ private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, pos
         null
     }
     val waitingInk = waitingInkOf(ink)
+    val accentGlow = session.palette.firstOrNull() ?: Color(0xFF34D399)
+
     Column(verticalArrangement = Arrangement.spacedBy(CardLineGap)) {
-        shown.forEachIndexed { index, (line, _) ->
-            key(index) {
+        shown.forEachIndexed { localIdx, (line, nextMs) ->
+            val globalIdx = sliceStart + localIdx
+            key(line.entry.time, globalIdx) {
                 val text = line.entry.text.trim()
-                val karaokeLine = karaoke?.lines?.getOrNull(index)
+                val lineStartMs = line.entry.time
+                val lineEndMs = (nextMs ?: (lineStartMs + 3_500L)).coerceAtLeast(lineStartMs + 450L)
+                val lineProgress = if (sung) {
+                    ((nowMs - lineStartMs).toFloat() / (lineEndMs - lineStartMs).toFloat()).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+                val isActiveLine = !sung || globalIdx == activeGlobalIndex
+                val isPastLine = sung && globalIdx < activeGlobalIndex
+                val karaokeLine = karaoke?.lines?.getOrNull(localIdx)
+
                 Column {
-                    if (karaokeLine != null) {
+                    if (!sung) {
+                        Text(text, style = stillText(size, ink))
+                    } else if (effect == ShareLyricEffect.KARAOKE_GLOW && karaokeLine != null) {
                         val waiting = remember(text, waitingInk) {
                             AnnotatedString(text, spanStyle = androidx.compose.ui.text.SpanStyle(color = waitingInk))
                         }
@@ -452,16 +497,31 @@ private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, pos
                             highBloom = look.highBloom,
                         )
                     } else {
-                        Text(text, style = stillText(size, ink))
+                        AnimatedShareLyricLine(
+                            text = text,
+                            size = size,
+                            ink = ink,
+                            waitingInk = waitingInk,
+                            accentGlow = accentGlow,
+                            effect = effect,
+                            isActive = isActiveLine,
+                            isPast = isPastLine,
+                            lineProgress = lineProgress,
+                            nowMs = nowMs,
+                            lineIndex = globalIdx,
+                        )
                     }
                     line.under.forEach { under ->
                         Text(
                             under,
                             style = underText(size, ink),
-                            modifier = if (karaokeLine != null) {
-                                Modifier.graphicsLayer { alpha = 0.6f + 0.4f * karaokeLine.activeZoom.floatValue }
-                            } else {
-                                Modifier
+                            modifier = Modifier.graphicsLayer {
+                                alpha = when {
+                                    karaokeLine != null -> 0.6f + 0.4f * karaokeLine.activeZoom.floatValue
+                                    isActiveLine -> 0.96f
+                                    isPastLine -> 0.45f
+                                    else -> 0.35f
+                                }
                             },
                         )
                     }
@@ -469,6 +529,159 @@ private fun CardLyrics(session: SongShareSession, ink: Color, sung: Boolean, pos
             }
         }
     }
+}
+
+/**
+ * Deterministic frame-accurate lyric animation renderer for the 5 extra ShareLyricEffect styles
+ * (Apple Slide, Beat Pop, Neon Pulse, Typewriter, Wave Cinema).
+ * Driven purely by [nowMs] & [lineProgress] so live preview and offscreen MP4 export match 1:1.
+ */
+@Composable
+private fun AnimatedShareLyricLine(
+    text: String,
+    size: Float,
+    ink: Color,
+    waitingInk: Color,
+    accentGlow: Color,
+    effect: ShareLyricEffect,
+    isActive: Boolean,
+    isPast: Boolean,
+    lineProgress: Float,
+    nowMs: Long,
+    lineIndex: Int,
+) {
+    val baseStyle = stillText(size, ink)
+    when (effect) {
+        ShareLyricEffect.APPLE_SLIDE -> {
+            val enter = (lineProgress * 4.5f).coerceIn(0f, 1f)
+            val scale = if (isActive) 1.0f + 0.065f * enter else 0.96f
+            val liftDp = if (isActive) -2.5f * enter else if (isPast) -1.5f else 2f
+            val alpha = when {
+                isActive -> 0.72f + 0.28f * enter
+                isPast -> 0.46f
+                else -> 0.34f
+            }
+            Text(
+                text = text,
+                style = baseStyle.copy(
+                    color = ink,
+                    shadow = if (isActive) Shadow(color = ink.copy(alpha = 0.28f), blurRadius = 10f) else null,
+                ),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                    translationY = liftDp.dp.toPx()
+                    this.alpha = alpha
+                },
+            )
+        }
+
+        ShareLyricEffect.BEAT_POP -> {
+            // Damped elastic bounce right when each lyric line enters
+            val t = lineProgress.coerceIn(0f, 1f)
+            val bounce = if (isActive) (exp(-7.0 * t) * sin(18.0 * t)).toFloat() else 0f
+            val scale = if (isActive) (1.05f + 0.12f * bounce).coerceIn(0.95f, 1.16f) else 0.94f
+            Text(
+                text = text,
+                style = baseStyle.copy(
+                    color = if (isActive) ink else waitingInk,
+                    shadow = if (isActive) Shadow(color = accentGlow.copy(alpha = 0.55f), blurRadius = 14f) else null,
+                ),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                    alpha = if (isActive) 1f else if (isPast) 0.48f else 0.32f
+                },
+            )
+        }
+
+        ShareLyricEffect.NEON_PULSE -> {
+            val pulse = 0.65f + 0.35f * abs(sin(nowMs / 240f + lineIndex))
+            Text(
+                text = text,
+                style = if (isActive) {
+                    baseStyle.copy(
+                        color = Color.White,
+                        shadow = Shadow(
+                            color = accentGlow.copy(alpha = (0.75f + 0.25f * pulse).coerceIn(0f, 1f)),
+                            offset = Offset(0f, 0f),
+                            blurRadius = 22f * pulse,
+                        ),
+                    )
+                } else {
+                    baseStyle.copy(color = waitingInk)
+                },
+                modifier = Modifier.graphicsLayer {
+                    val s = if (isActive) 1.03f + 0.025f * pulse else 0.96f
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                    alpha = if (isActive) 1f else 0.38f
+                },
+            )
+        }
+
+        ShareLyricEffect.TYPEWRITER -> {
+            val shownText = when {
+                isPast -> text
+                isActive -> {
+                    val chars = ((text.length * (lineProgress * 1.18f)).toInt()).coerceIn(1, text.length)
+                    val cursor = if ((nowMs / 280L) % 2L == 0L && chars < text.length) "▌" else ""
+                    text.take(chars) + cursor
+                }
+                else -> ""
+            }
+            if (shownText.isNotEmpty()) {
+                Text(
+                    text = shownText,
+                    style = baseStyle.copy(
+                        color = if (isActive) ink else ink.copy(alpha = 0.52f),
+                        shadow = if (isActive) Shadow(color = accentGlow.copy(alpha = 0.35f), blurRadius = 10f) else null,
+                    ),
+                )
+            } else {
+                Text(
+                    text = text,
+                    style = baseStyle.copy(color = waitingInk.copy(alpha = 0.18f)),
+                )
+            }
+        }
+
+        ShareLyricEffect.WAVE_CINEMA -> {
+            val phase = nowMs / 340f + lineIndex * 1.15f
+            val waveY = if (isActive) sin(phase) * 3.2f else sin(phase) * 1.1f
+            val driftX = if (isActive) (1f - (lineProgress * 4f).coerceIn(0f, 1f)) * 10f else 0f
+            Text(
+                text = text,
+                style = baseStyle.copy(
+                    color = if (isActive) ink else waitingInk,
+                    shadow = if (isActive) Shadow(color = Color(0xFFFFE57F).copy(alpha = 0.45f), blurRadius = 16f) else null,
+                ),
+                modifier = Modifier.graphicsLayer {
+                    translationY = waveY.dp.toPx()
+                    translationX = driftX.dp.toPx()
+                    val s = if (isActive) 1.04f else 0.95f
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                    alpha = if (isActive) 1f else if (isPast) 0.44f else 0.30f
+                },
+            )
+        }
+
+        ShareLyricEffect.KARAOKE_GLOW -> {
+            Text(text = text, style = baseStyle)
+        }
+    }
+}
+
+private fun allLinesInWindow(sung: List<LyricsEntry>, startMs: Long, endMs: Long): List<LyricsEntry> {
+    if (sung.isEmpty()) return emptyList()
+    val first = LyricsUtils.findCurrentLineIndex(sung, startMs).coerceIn(0, sung.lastIndex)
+    val picked = sung.drop(first).takeWhile { it.time < endMs }
+    return picked.ifEmpty { listOf(sung[first]) }
 }
 
 private fun stillText(size: Float, ink: Color) = cardText(size, FontWeight.Bold, ink, -0.7f).copy(lineHeight = (size * 25f / 19f).sp)

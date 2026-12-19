@@ -49,11 +49,12 @@ internal object ShareEncoders {
     // 4k when the phone can encode it at all, the smoothest frame rate it can manage at that size
     fun bestVideoQuality(): ShareQuality = if (canEncode(ShareQuality.UltraHd, 30)) ShareQuality.UltraHd else ShareQuality.FullHd
 
-    fun frameRateFor(quality: ShareQuality): Int = if (canEncode(quality, 60)) 60 else 30
+    // 30fps is IG/FB Story & Reels native standard and avoids MediaCodec portrait 60fps rejections across devices
+    fun frameRateFor(quality: ShareQuality): Int = 30
 
     fun bitrateFor(quality: ShareQuality, fps: Int): Int = when (quality) {
-        ShareQuality.UltraHd -> if (fps >= 60) 60_000_000 else 45_000_000
-        ShareQuality.FullHd -> if (fps >= 60) 20_000_000 else 14_000_000
+        ShareQuality.UltraHd -> 32_000_000
+        ShareQuality.FullHd -> 12_000_000
     }
 }
 

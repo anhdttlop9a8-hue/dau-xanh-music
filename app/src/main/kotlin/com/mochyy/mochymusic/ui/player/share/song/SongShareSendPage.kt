@@ -117,12 +117,16 @@ private class SendState(val session: SongShareSession) {
     fun start(work: suspend ShareRequest.() -> Int?) {
         if (working) return
         val scope = scope ?: return
+        val ctx = context ?: return
+        val resolvedTheme = theme ?: return
+        val resolvedSource = songSource ?: androidx.media3.datasource.DefaultDataSource.Factory(ctx)
+        val pickedQuality = quality ?: ShareQuality.FullHd
         val request = ShareRequest(
-            context = context ?: return,
+            context = ctx,
             session = session,
-            theme = theme ?: return,
-            quality = quality ?: ShareQuality.FullHd,
-            songSource = songSource ?: return,
+            theme = resolvedTheme,
+            quality = pickedQuality,
+            songSource = resolvedSource,
             job = ShareExportJob(),
         )
         job = request.job
@@ -138,9 +142,32 @@ private class SendState(val session: SongShareSession) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                // kept in release builds, where timber logs nothing
-                Log.e("SongShare", "Share export failed", e)
-                note = if (e.isConnectionProblem()) R.string.song_share_failed else R.string.song_share_failed_retry
+                // Automatic graceful fallback: if 4K UltraHd failed on this device's encoder/GPU, retry cleanly at 1080p FullHd
+                if (pickedQuality == ShareQuality.UltraHd && !request.job.cancelled) {
+                    Log.w("SongShare", "4K export failed, automatically retrying at 1080p FullHd", e)
+                    val fallbackJob = ShareExportJob()
+                    job = fallbackJob
+                    val fallbackRequest = ShareRequest(
+                        context = ctx,
+                        session = session,
+                        theme = resolvedTheme,
+                        quality = ShareQuality.FullHd,
+                        songSource = resolvedSource,
+                        job = fallbackJob,
+                    )
+                    try {
+                        note = fallbackRequest.work()
+                        handedOff = true
+                    } catch (e2: CancellationException) {
+                        throw e2
+                    } catch (e2: Throwable) {
+                        Log.e("SongShare", "Share export failed after 1080p fallback", e2)
+                        note = if (e2.isConnectionProblem()) R.string.song_share_failed else R.string.song_share_failed_retry
+                    }
+                } else {
+                    Log.e("SongShare", "Share export failed", e)
+                    note = if (e.isConnectionProblem()) R.string.song_share_failed else R.string.song_share_failed_retry
+                }
             } finally {
                 job = null
                 if (!handedOff) session.previewWanted = wasPlaying
@@ -177,11 +204,11 @@ private fun SendContent(send: SendState, live: Boolean) {
         send.theme = ShareTheme(colors, typography)
         send.songSource = songSource
     }
-    // the sharpest the phone can make: 4k pictures always, 4k video when its encoder takes it
+    // Default to 1080p FullHd for rock-solid IG/FB export & zero OOM; users can still opt into 4K UltraHd if supported
     val canUltraHd = remember(video) { !video || ShareEncoders.canEncode(ShareQuality.UltraHd, 30) }
-    LaunchedEffect(canUltraHd) {
+    LaunchedEffect(canUltraHd, video) {
         if (send.quality == null || (!canUltraHd && send.quality == ShareQuality.UltraHd)) {
-            send.quality = if (canUltraHd) ShareQuality.UltraHd else ShareQuality.FullHd
+            send.quality = ShareQuality.FullHd
         }
     }
     // the export's progress lives off the main thread; it's copied in a few times a second
@@ -201,7 +228,7 @@ private fun SendContent(send: SendState, live: Boolean) {
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
             letterSpacing = (-0.8).sp,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
         )
         Box(Modifier.fillMaxWidth().height(previewHeight)) {
@@ -320,7 +347,7 @@ private fun AppTile(app: ShareApp, enabled: Boolean, onClick: () -> Unit) {
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             textAlign = TextAlign.Center,
             maxLines = 1,
         )
@@ -345,7 +372,7 @@ private fun QualityPicker(send: SendState, canUltraHd: Boolean, video: Boolean) 
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 modifier = Modifier
                     .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
                     .clip(CircleShape)

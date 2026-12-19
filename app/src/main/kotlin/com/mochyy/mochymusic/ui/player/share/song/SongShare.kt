@@ -282,6 +282,7 @@ private fun pickStartingMoment(session: SongShareSession, playingAtMs: Long?) {
 // lines picked: the window moves to them, and the styles come next
 internal fun SongShareSession.choseLines(popup: PopupSheetState) {
     fitWindowToPick()
+    if (lyricsSynced) shareAsVideo = true
     popup.showStylePage(this)
 }
 

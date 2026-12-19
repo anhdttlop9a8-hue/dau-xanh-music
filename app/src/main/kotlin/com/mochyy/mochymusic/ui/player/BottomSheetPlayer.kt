@@ -1659,6 +1659,21 @@ private fun PlayerSheet(
                             .studioMiddleLayer(studioParts) { it.slider }
                     ) {
                         com.mochyy.mochymusic.ui.utils.OwnScope {
+                            val showWave = sheetShowingState.value && !lyricsMountedState.value && !showQueueState.value
+                            if (showWave) {
+                                val waveAccent = remember(com.mochyy.mochymusic.LocalArtworkColor.current) {
+                                    com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(com.mochyy.mochymusic.LocalArtworkColor.current).accent
+                                }
+                                LiveMusicWaveVisualizer(
+                                    isPlaying = transportStateHolder.value.isPlaying,
+                                    active = showWave,
+                                    accentColor = waveAccent,
+                                    height = 24.dp,
+                                    modifier = Modifier.padding(horizontal = PlayerHorizontalPadding, vertical = 2.dp),
+                                )
+                            }
+                        }
+                        com.mochyy.mochymusic.ui.utils.OwnScope {
                         PlayerProgressSlider(
                             active = sheetShowingState.value,
                             onSeekBarPlaced = { if (!studio.editing) studioAnchors.capture(studioAnchors.seekBar, it) },

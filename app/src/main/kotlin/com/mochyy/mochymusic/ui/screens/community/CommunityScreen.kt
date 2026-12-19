@@ -99,6 +99,10 @@ fun CommunityScreen(navController: NavController) {
     var configured by remember { mutableStateOf(CloudConfig.isConfigured(context)) }
     var showCloudConfigDialog by remember { mutableStateOf(false) }
     var showAuthDialog by remember { mutableStateOf(false) }
+    var showProfileEditDialog by remember { mutableStateOf(false) }
+    val (localUsername) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.UsernameKey, defaultValue = "")
+    val (localProfilePic) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.ProfilePicUriKey, defaultValue = "")
+    val (localAvatarFrame) = com.mochyy.mochymusic.utils.rememberPreference(com.mochyy.mochymusic.constants.AvatarFrameKey, defaultValue = "none")
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Users, 1 = Top Songs, 2 = Announcements / Admin
     var adminSubTab by remember { mutableIntStateOf(0) } // 0 = Broadcast, 1 = Manage Users, 2 = System & Reports
 
@@ -277,42 +281,59 @@ fun CommunityScreen(navController: NavController) {
                             .border(1.dp, palette.accent.copy(alpha = if (cur.isAdmin) 0.55f else 0.18f), RoundedCornerShape(16.dp))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                     ) {
-                        if (cur.avatarUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = cur.avatarUrl,
-                                contentDescription = cur.username,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .border(1.2.dp, palette.accent.copy(alpha = 0.55f), CircleShape),
-                            )
-                            Spacer(Modifier.width(12.dp))
+                        val myPhoto: Any? = localProfilePic.ifBlank { cur.avatarUrl }.takeIf { it.isNotBlank() }?.let {
+                            if (it.contains("://")) it else "file://$it"
                         }
+                        val myFrame = localAvatarFrame.takeIf { it.isNotBlank() && it != "none" } ?: cur.avatarFrame
+                        com.mochyy.mochymusic.ui.component.FramedAvatar(
+                            photo = myPhoto,
+                            frameId = myFrame,
+                            size = 48.dp,
+                            fallbackText = localUsername.ifBlank { cur.username },
+                            modifier = Modifier.clickable { showProfileEditDialog = true },
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (cur.isAdmin) "Admin: ${cur.username}" else "Đang đăng nhập: ${cur.username}",
+                                text = if (cur.isAdmin) "Admin: ${localUsername.ifBlank { cur.username }}" else "Đang đăng nhập: ${localUsername.ifBlank { cur.username }}",
                                 fontFamily = InterFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (cur.isAdmin) palette.accent else palette.titleText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = "Hoạt động nghe nhạc đang đồng bộ công khai với cộng đồng",
                                 fontFamily = InterFontFamily,
                                 fontSize = 11.sp,
                                 color = palette.mutedText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                         Text(
+                            text = "Sửa hồ sơ",
+                            fontFamily = InterFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = palette.accent,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(palette.accent.copy(alpha = 0.14f))
+                                .clickable { showProfileEditDialog = true }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
                             text = "Đăng xuất",
                             fontFamily = InterFontFamily,
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = palette.danger,
                             modifier = Modifier
                                 .clickable { manager.signOut() }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
                         )
                     }
                 }
@@ -806,6 +827,20 @@ fun CommunityScreen(navController: NavController) {
         )
     }
 
+    if (showProfileEditDialog) {
+        val cur = session
+        com.mochyy.mochymusic.ui.component.ProfileEditDialog(
+            initialName = localUsername.ifBlank { cur?.username.orEmpty() },
+            initialPhoto = localProfilePic.ifBlank { cur?.avatarUrl.orEmpty() },
+            initialFrameId = localAvatarFrame.takeIf { it.isNotBlank() && it != "none" } ?: cur?.avatarFrame ?: "none",
+            googleAvatarFallback = cur?.avatarUrl.orEmpty(),
+            onSave = { newName, newPhoto, newFrame ->
+                manager.updateMyProfile(newName, newPhoto, newFrame)
+            },
+            onDismiss = { showProfileEditDialog = false },
+        )
+    }
+
     if (showCloudConfigDialog) {
         CloudSetupDialog(
             palette = palette,
@@ -973,23 +1008,15 @@ private fun UserListeningCard(
             .padding(12.dp),
     ) {
         val leadingImage = user.avatarUrl.ifBlank { user.currentSongCover }
-        if (leadingImage.isNotBlank()) {
-            AsyncImage(
-                model = leadingImage,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(if (user.avatarUrl.isNotBlank()) CircleShape else RoundedCornerShape(10.dp)),
-            )
-        } else {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(palette.accent.copy(alpha = 0.14f)),
-            ) {
-                Icon(painterResource(R.drawable.person), contentDescription = null, tint = palette.accent, modifier = Modifier.size(22.dp))
-            }
-        }
+        val frameTier = remember(user.avatarFrame) { com.mochyy.mochymusic.ui.component.AvatarFrameTier.fromId(user.avatarFrame) }
+        com.mochyy.mochymusic.ui.component.FramedAvatar(
+            photo = leadingImage.ifBlank { null },
+            frameId = user.avatarFrame,
+            size = 54.dp,
+            fallbackText = user.displayName.ifBlank { user.username },
+            placeholderBg = palette.accent.copy(alpha = 0.14f),
+            placeholderTint = palette.accent,
+        )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1002,6 +1029,19 @@ private fun UserListeningCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (frameTier.level >= 7) {
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        frameTier.badge,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.Black,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(frameTier.accentColor)
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
                 if (user.isAdmin) {
                     Spacer(Modifier.width(6.dp))
                     Text(

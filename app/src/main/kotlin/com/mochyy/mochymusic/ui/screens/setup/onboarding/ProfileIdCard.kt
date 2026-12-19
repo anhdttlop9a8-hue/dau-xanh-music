@@ -108,6 +108,8 @@ internal fun ProfileIdCard(
     showEditHint: Boolean = false,
     /** true while a finger is down on the card, the whole card lights up a little */
     pressed: () -> Boolean = { false },
+    /** animated avatar frame tier ID ("none", "emerald_pulse", ..., "vip_supreme") */
+    avatarFrameId: String = "none",
 ) {
     val name = idCardName(username)
     val shape = RoundedCornerShape(24.dp)
@@ -148,24 +150,39 @@ internal fun ProfileIdCard(
                         modifier = Modifier
                             .size(unit * 84f)
                             .flyingPart(anchors, photoAlpha) { this.photo = it }
-                            .clip(CircleShape)
-                            .background(if (silver) Color(0xFF5A5A60) else Color(0xFFD0D0D0))
                             .then(if (onPhotoClick != null) Modifier.clickable(onClick = onPhotoClick) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (photo != null) {
-                            AsyncImage(
-                                model = photo,
-                                contentDescription = stringResource(R.string.onb_profile_picture),
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                        if (photo != null || avatarFrameId != "none") {
+                            com.mochyy.mochymusic.ui.component.FramedAvatar(
+                                photo = photo,
+                                frameId = avatarFrameId,
+                                size = unit * 84f,
+                                fallbackText = username.takeIf { it.isNotBlank() },
+                                placeholderBg = if (silver) Color(0xFF5A5A60) else Color(0xFF282E2B),
+                                placeholderTint = Color.White,
                             )
                         } else if (onPhotoClick != null) {
-                            Icon(
-                                painterResource(R.drawable.add),
-                                contentDescription = stringResource(R.string.onb_add_profile_picture),
-                                tint = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.size(unit * 32f),
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(if (silver) Color(0xFF5A5A60) else Color(0xFFD0D0D0)),
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.add),
+                                    contentDescription = stringResource(R.string.onb_add_profile_picture),
+                                    tint = Color.White.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(unit * 32f),
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(if (silver) Color(0xFF5A5A60) else Color(0xFFD0D0D0)),
                             )
                         }
                     }

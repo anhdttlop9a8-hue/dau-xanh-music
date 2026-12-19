@@ -194,6 +194,7 @@ class SupabaseCommunityClient @Inject constructor(
                     refreshToken = parsed.refreshToken ?: session.refreshToken,
                     role = profile?.role ?: session.role,
                     avatarUrl = profile?.avatarUrl?.ifBlank { session.avatarUrl } ?: session.avatarUrl,
+                    avatarFrame = profile?.avatarFrame?.ifBlank { session.avatarFrame } ?: session.avatarFrame,
                 )
             }
         }.getOrNull()
@@ -236,6 +237,49 @@ class SupabaseCommunityClient @Inject constructor(
             .patch(payload.toRequestBody(jsonMedia))
             .build()
         runCatching { client.newCall(req).execute().close() }
+    }
+
+    suspend fun updateMyProfile(
+        uid: String,
+        token: String,
+        displayName: String,
+        avatarFrame: String,
+        avatarUrl: String? = null,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!CloudConfig.isConfigured(context)) return@withContext Result.failure(IllegalStateException("Chưa cấu hình Cloud"))
+        val payload = buildJsonObject {
+            if (displayName.isNotBlank()) put("display_name", displayName)
+            put("avatar_frame", avatarFrame.ifBlank { "none" })
+            if (!avatarUrl.isNullOrBlank() && avatarUrl.startsWith("http")) {
+                put("avatar_url", avatarUrl)
+            }
+        }.toString()
+        val req = Request.Builder()
+            .url("${baseUrl()}/rest/v1/profiles?id=eq.$uid")
+            .header("apikey", anonKey())
+            .header("Authorization", "Bearer $token")
+            .header("Prefer", "return=minimal")
+            .patch(payload.toRequestBody(jsonMedia))
+            .build()
+        runCatching {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) {
+                    // Graceful fallback if avatar_frame column isn't added yet: retry display_name only
+                    val fallbackPayload = buildJsonObject {
+                        if (displayName.isNotBlank()) put("display_name", displayName)
+                        if (!avatarUrl.isNullOrBlank() && avatarUrl.startsWith("http")) put("avatar_url", avatarUrl)
+                    }.toString()
+                    val fallbackReq = Request.Builder()
+                        .url("${baseUrl()}/rest/v1/profiles?id=eq.$uid")
+                        .header("apikey", anonKey())
+                        .header("Authorization", "Bearer $token")
+                        .header("Prefer", "return=minimal")
+                        .patch(fallbackPayload.toRequestBody(jsonMedia))
+                        .build()
+                    client.newCall(fallbackReq).execute().close()
+                }
+            }
+        }
     }
 
     suspend fun fetchProfileById(uid: String): CommunityUserProfile? = withContext(Dispatchers.IO) {

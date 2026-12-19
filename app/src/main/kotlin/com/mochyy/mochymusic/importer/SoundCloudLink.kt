@@ -89,6 +89,72 @@ object SoundCloudLink {
     }
 
     /**
+     * Fetches SoundCloud related tracks for auto-queue / radio when listening to a SoundCloud song (`sc:<trackId>`).
+     * Uses SoundCloud v2 `/tracks/{id}/related` first, then falls back to artist/title search on SoundCloud,
+     * filtering out Bolero/Karaoke junk automatically.
+     */
+    suspend fun relatedTracks(
+        trackId: String,
+        title: String? = null,
+        artist: String? = null,
+        limit: Int = 20,
+    ): List<SongItem> {
+        val cleanId = trackId.removePrefix("sc:").removePrefix("soundcloud:track:").trim()
+        val out = ArrayList<SongItem>(limit)
+        val seen = HashSet<String>().apply { if (cleanId.isNotEmpty()) add("sc:$cleanId") }
+
+        fun appendFromArray(arr: List<JsonElement>) {
+            for (elem in arr) {
+                val obj = elem.obj() ?: continue
+                if (obj.string("policy")?.equals("BLOCK", ignoreCase = true) == true) continue
+                val scId = obj.idString("id") ?: continue
+                val fullId = "sc:$scId"
+                if (!seen.add(fullId)) continue
+                val track = obj.toTrack(album = null) ?: continue
+                val artistNames = TrackMatcher.splitArtists(track.artist).ifEmpty {
+                    listOfNotNull(obj["user"].obj()?.string("username")?.takeIf { it.isNotBlank() })
+                }
+                if (com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(track.title, artistNames.joinToString())) continue
+                out += SongItem(
+                    id = fullId,
+                    title = track.title,
+                    artists = artistNames.map { CatalogArtistRef(name = it, id = null) },
+                    album = null,
+                    duration = track.durationMs?.let { (it / 1000L).toInt() }?.takeIf { it > 0 },
+                    thumbnail = track.thumbnailUrl ?: obj["user"].obj()?.string("avatar_url")?.replace("-large.", "-t500x500.").orEmpty(),
+                )
+                if (out.size >= limit) return
+            }
+        }
+
+        if (cleanId.isNotEmpty()) {
+            val relatedObj = runCatching {
+                api("$API/tracks/$cleanId/related?limit=${limit.coerceIn(5, 30)}") as? JsonObject
+            }.getOrNull()
+            if (relatedObj != null) {
+                appendFromArray(relatedObj["collection"].array())
+            }
+        }
+
+        if (out.size < 6) {
+            val query = listOfNotNull(
+                artist?.trim()?.takeIf { it.isNotBlank() },
+                title?.trim()?.takeIf { it.isNotBlank() && artist.isNullOrBlank() },
+            ).joinToString(" ").ifBlank { title?.trim().orEmpty() }
+            if (query.isNotBlank()) {
+                val fallback = searchTracks(query, limit = limit)
+                for (song in fallback) {
+                    if (seen.add(song.id) && !com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(song.title, song.artists.joinToString { it.name })) {
+                        out += song
+                        if (out.size >= limit) break
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    /**
      * Resolves a SoundCloud track ID into a directly playable audio stream URL (`url to isHls`).
      * Prefers progressive MP3/AAC when present, falling back to SoundCloud's standard HLS AAC/MP3 stream.
      */

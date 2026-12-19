@@ -274,30 +274,35 @@ internal suspend fun exportVideo(
                 ),
             )
             .build()
-        val song = EditedMediaItem.Builder(clippedItem(session.song.toMediaItem().buildUpon(), session.windowStartMs, session.windowLengthMs))
-            .setRemoveVideo(true)
-            .setEffects(Effects(listOf(ShareAudioFade(session.windowLengthMs)), emptyList()))
-            .build()
-
-        val sequences = buildList {
-            add(EditedMediaItemSequence.Builder(carrier).build())
-            if (background != null) {
-                val moving = EditedMediaItem.Builder(background.item)
-                    .setRemoveAudio(true)
-                    .setEffects(Effects(emptyList(), backgroundEffects(session, video.dim, width, height, applyPanZoom = !cardOnly)))
-                    .build()
-                add(EditedMediaItemSequence.Builder(moving).setIsLooping(true).build())
-            }
-            add(EditedMediaItemSequence.Builder(song).build())
-        }
-        val composition = Composition.Builder(sequences)
-            .apply {
+        fun buildComposition(includeAudio: Boolean, withAudioFade: Boolean): Composition {
+            val sequences = buildList {
+                add(EditedMediaItemSequence.Builder(carrier).build())
                 if (background != null) {
-                    setVideoCompositorSettings(CarrierUnderVideo(Size(width, height)))
-                    setEffects(Effects(emptyList(), listOfNotNull(frost?.let(::CardFrostEffect)) + foreground))
+                    val moving = EditedMediaItem.Builder(background.item)
+                        .setRemoveAudio(true)
+                        .setEffects(Effects(emptyList(), backgroundEffects(session, video.dim, width, height, applyPanZoom = !cardOnly)))
+                        .build()
+                    add(EditedMediaItemSequence.Builder(moving).setIsLooping(true).build())
+                }
+                if (includeAudio) {
+                    val songItem = EditedMediaItem.Builder(clippedItem(session.song.toMediaItem().buildUpon(), session.windowStartMs, session.windowLengthMs))
+                        .setRemoveVideo(true)
+                        .apply {
+                            if (withAudioFade) setEffects(Effects(listOf(ShareAudioFade(session.windowLengthMs)), emptyList()))
+                        }
+                        .build()
+                    add(EditedMediaItemSequence.Builder(songItem).build())
                 }
             }
-            .build()
+            return Composition.Builder(sequences)
+                .apply {
+                    if (background != null) {
+                        setVideoCompositorSettings(CarrierUnderVideo(Size(width, height)))
+                        setEffects(Effects(emptyList(), listOfNotNull(frost?.let(::CardFrostEffect)) + foreground))
+                    }
+                }
+                .build()
+        }
 
         val out = newExportFile(context, "mp4")
         val sources = ShareMediaSources(
@@ -305,7 +310,21 @@ internal suspend fun exportVideo(
             song = DefaultMediaSourceFactory(songSource),
             web = webSources(context, background?.headers.orEmpty()),
         )
-        runTransformer(context, composition, out, sources, quality, fps, job, trackProgress = source == null)
+        try {
+            runTransformer(context, buildComposition(includeAudio = true, withAudioFade = true), out, sources, quality, fps, job, trackProgress = source == null)
+        } catch (firstErr: Throwable) {
+            if (firstErr is kotlinx.coroutines.CancellationException || job.cancelled) throw firstErr
+            Log.w(Tag, "Primary export with audio fade failed, retrying without fade", firstErr)
+            out.delete()
+            try {
+                runTransformer(context, buildComposition(includeAudio = true, withAudioFade = false), out, sources, quality, fps, job, trackProgress = source == null)
+            } catch (secondErr: Throwable) {
+                if (secondErr is kotlinx.coroutines.CancellationException || job.cancelled) throw secondErr
+                Log.w(Tag, "Export with audio failed, retrying video-only so share still succeeds", secondErr)
+                out.delete()
+                runTransformer(context, buildComposition(includeAudio = false, withAudioFade = false), out, sources, quality, fps, job, trackProgress = source == null)
+            }
+        }
         return out
     } finally {
         // kept in release builds, so a phone where the card goes missing can say why

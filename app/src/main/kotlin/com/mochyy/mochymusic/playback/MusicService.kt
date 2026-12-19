@@ -2964,6 +2964,58 @@ class MusicService :
         val seed = seedItem.mediaId
         usedInfiniteSeeds += seed
 
+        // Native SoundCloud auto-recommendations: `/tracks/{id}/related` + SoundCloud artist/title search
+        if (seed.startsWith("sc:")) {
+            val scItems = runCatching {
+                withContext(Dispatchers.IO) {
+                    com.mochyy.mochymusic.importer.SoundCloudLink.relatedTracks(
+                        trackId = seed,
+                        title = seedItem.metadata?.title,
+                        artist = seedItem.metadata?.artists?.firstOrNull()?.name,
+                        limit = 20,
+                    ).map { it.toMediaItem() }
+                }
+            }.onFailure { Timber.tag(TAG).w(it, "Failed to load SoundCloud related tracks for $seed") }
+                .getOrDefault(emptyList())
+                .fresh()
+            if (scItems.isNotEmpty()) return scItems
+            // Fallback to YouTube Music search by title + artist if SoundCloud returned nothing
+            val query = listOfNotNull(seedItem.metadata?.title, seedItem.metadata?.artists?.firstOrNull()?.name)
+                .joinToString(" ").trim()
+            if (query.isNotBlank()) {
+                val ytFallback = runCatching {
+                    withContext(Dispatchers.IO) {
+                        CatalogBackend.search(query, com.mochyy.mochymusic.module.catalog.SearchFilter.SONGS)
+                            .getOrNull()?.items.orEmpty()
+                            .filterIsInstance<SongItem>()
+                            .filterNot { com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(it.title, it.artists.joinToString { a -> a.name }) }
+                            .map { it.toMediaItem() }
+                    }
+                }.getOrDefault(emptyList()).fresh()
+                if (ytFallback.isNotEmpty()) return ytFallback
+            }
+            failedInfiniteSeeds += seed
+            return emptyList()
+        }
+
+        // Native Zing MP3 auto-recommendations: search same artist/vibe on Zing MP3
+        if (seed.startsWith("zmp3:")) {
+            val query = listOfNotNull(seedItem.metadata?.artists?.firstOrNull()?.name, seedItem.metadata?.title)
+                .firstOrNull { it.isNotBlank() }.orEmpty()
+            if (query.isNotBlank()) {
+                val zmp3Items = runCatching {
+                    withContext(Dispatchers.IO) {
+                        com.mochyy.mochymusic.importer.ZingMp3Link.searchTracks(query, limit = 18)
+                            .filterNot { com.mochyy.mochymusic.utils.BoleroFilter.isBlocked(it.title, it.artists.joinToString { a -> a.name }) }
+                            .map { it.toMediaItem() }
+                    }
+                }.getOrDefault(emptyList()).fresh()
+                if (zmp3Items.isNotEmpty()) return zmp3Items
+            }
+            failedInfiniteSeeds += seed
+            return emptyList()
+        }
+
         val radio = YouTubeQueue(WatchEndpoint(videoId = seed, playlistId = "RDAMVM$seed"))
         val radioItems = runCatching { withContext(Dispatchers.IO) { radio.getInitialStatus().items } }
             .onFailure { Timber.tag(TAG).w(it, "Failed to start infinite queue radio for $seed") }
@@ -3066,11 +3118,25 @@ class MusicService :
             return noVideo.ifEmpty { noExplicit }.distinctBy { it.mediaId }
         }
 
-        var radioItems = runCatching {
-            withContext(Dispatchers.IO) { radioQueue.getInitialStatus().items }
-        }.onFailure {
-            Timber.tag(TAG).w(it, "The radio for $currentMediaId didn't load, trying its related songs")
-        }.getOrDefault(emptyList()).cleanRadio()
+        var radioItems = if (currentMediaId.startsWith("sc:")) {
+            val scArtist = withContext(Dispatchers.Main) { player.currentMetadata?.artists?.firstOrNull()?.name }
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    com.mochyy.mochymusic.importer.SoundCloudLink.relatedTracks(
+                        trackId = currentMediaId,
+                        title = title,
+                        artist = scArtist,
+                        limit = 20,
+                    ).map { it.toMediaItem() }
+                }
+            }.getOrDefault(emptyList()).cleanRadio()
+        } else {
+            runCatching {
+                withContext(Dispatchers.IO) { radioQueue.getInitialStatus().items }
+            }.onFailure {
+                Timber.tag(TAG).w(it, "The radio for $currentMediaId didn't load, trying its related songs")
+            }.getOrDefault(emptyList()).cleanRadio()
+        }
 
         // the radio can succeed with just the seed song, so fall through to related songs and then artist songs
         if (radioItems.isEmpty()) {

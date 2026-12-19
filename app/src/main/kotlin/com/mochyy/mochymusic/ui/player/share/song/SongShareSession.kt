@@ -28,10 +28,10 @@ import com.mochyy.mochymusic.ui.player.share.ShareStyle
 import com.mochyy.mochymusic.ui.player.share.contentColorOn
 import com.mochyy.mochymusic.utils.VideoStreams
 
-// how much of the song a share plays: 10 seconds to start with, anything from 2 to 40 with the timeline's arrows
-internal const val ShareWindowMs = 10_000L
+// how much of the song a share plays: 15 seconds to start with, anything from 2 to 60 with the timeline's arrows
+internal const val ShareWindowMs = 15_000L
 internal const val ShortestWindowMs = 2_000L
-internal const val LongestWindowMs = 40_000L
+internal const val LongestWindowMs = 60_000L
 
 // a lyrics video starts a breath before the first picked word and ends a breath after the last
 private const val LeadInMs = 400L
@@ -47,6 +47,15 @@ internal enum class ShareCardPreset(val label: String) {
     VINYL_SPIN("Đĩa Vinyl"),
     EDITORIAL_POSTER("Tạp chí"),
     PURE_POLAROID("Polaroid"),
+}
+
+internal enum class ShareLyricEffect(val label: String) {
+    KARAOKE_GLOW("Karaoke Trôi"),
+    APPLE_SLIDE("Apple Trượt"),
+    BEAT_POP("Nhảy Nhịp"),
+    NEON_PULSE("Bùng Nổ Neon"),
+    TYPEWRITER("Máy Đánh Chữ"),
+    WAVE_CINEMA("Sóng Điện Ảnh"),
 }
 
 // what fills the card itself when "Card only" removes the outer story background
@@ -224,6 +233,7 @@ internal class SongShareSession(val song: MediaMetadata) {
     var cardOpacity by mutableFloatStateOf(0.74f)
     var cardBlur by mutableFloatStateOf(0.75f)
     var cardPreset by mutableStateOf(ShareCardPreset.LIQUID_PRISM)
+    var lyricEffect by mutableStateOf(ShareLyricEffect.KARAOKE_GLOW)
 
     fun applyPreset(preset: ShareCardPreset) {
         cardPreset = preset
