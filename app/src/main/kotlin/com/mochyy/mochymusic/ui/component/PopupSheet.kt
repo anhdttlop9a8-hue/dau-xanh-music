@@ -528,11 +528,12 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
     val activeSheet = ActiveSkin.sheet
     val defaultSurface = resolvedSheetSurface()
     val defaultRow = resolvedSheetRowSurface()
+    val glassUi = rememberLiquidGlassUiConfig()
     val sheetStroke = activeSheet?.sheet?.stroke ?: com.mochyy.mochymusic.ui.theme.LookTheme.outline.takeIf { it > 0.dp }
     val sheetStrokeColor = activeSheet?.sheet?.strokeColor?.onChrome(
         androidx.compose.material3.MaterialTheme.colorScheme.primary,
         activeSheet.values,
-    ) ?: com.mochyy.mochymusic.ui.theme.LookTheme.line ?: Color.White.copy(alpha = 0.16f)
+    ) ?: com.mochyy.mochymusic.ui.theme.LookTheme.line ?: com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f)
 
     // the sheet's colour, stepping up to the row gray as it recedes; the fade behind its bar matches it
     val surfaceColor: () -> Color = remember(state, frame, defaultSurface, defaultRow) {
@@ -698,8 +699,14 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
             }
             .drawBehind {
                 // steps up to the row gray as it recedes, so the strip peeking above the front sheet reads as its own layer
-                drawRect(surfaceColor())
+                val base = surfaceColor()
+                drawRect(if (glassUi.active && !frame.fullBleed) base.copy(alpha = if (glassUi.isLightTheme) 0.94f else 0.92f) else base)
             }
+            .then(
+                if (glassUi.active && !frame.fullBleed && !frame.edgeToEdge) {
+                    Modifier.liquidGlassChrome(glassUi, cornerRadiusDp = if (effectiveFloating) FloatingCorner else 24.dp, intensity = 0.85f)
+                } else Modifier
+            )
             .then(if (sheetStroke != null) Modifier.border(sheetStroke, sheetStrokeColor, shape) else Modifier)
             // the whole sheet is a touch target, or a tap on an empty patch fell through to the backdrop or the sheet behind and closed something
             .pointerInput(Unit) {}
@@ -714,16 +721,20 @@ private fun BoxWithConstraintsScope.PopupSheetFrame(
             }
             .focusGroup()
     ) {
-        SheetBody(
-            frame = frame,
-            fillHeight = centred || frame.fixedPortraitAspect != null,
-            minHeight = minHeight,
-            dragHandle = dragHandle,
-            bend = remember(bend) { { bend.value } },
-            surfaceColor = surfaceColor,
-            contentModifier = Modifier.nestedScroll(nestedScrollConnection),
-            bodyModifier = Modifier.onPlaced { frame.bodyCoords = it },
-        )
+        CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+        ) {
+            SheetBody(
+                frame = frame,
+                fillHeight = centred || frame.fixedPortraitAspect != null,
+                minHeight = minHeight,
+                dragHandle = dragHandle,
+                bend = remember(bend) { { bend.value } },
+                surfaceColor = surfaceColor,
+                contentModifier = Modifier.nestedScroll(nestedScrollConnection),
+                bodyModifier = Modifier.onPlaced { frame.bodyCoords = it },
+            )
+        }
 
         if (!isFront) {
             // covered or leaving means the content is inert, and tapping the strip that peeks above the front sheet brings this one back

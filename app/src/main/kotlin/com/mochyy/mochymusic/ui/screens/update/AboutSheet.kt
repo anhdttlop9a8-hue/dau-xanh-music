@@ -523,7 +523,7 @@ private fun ColumnScope.AboutSheetContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         modifier = Modifier.size(38.dp),
                     )
                 }
@@ -541,7 +541,7 @@ private fun ColumnScope.AboutSheetContent(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.4).sp,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f),
                 )
             }
 
@@ -811,7 +811,7 @@ private fun ColumnScope.LicenseTextSheetContent(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.2).sp,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -838,7 +838,7 @@ private fun ColumnScope.LicenseTextSheetContent(
                     Text(
                         text = stringResource(R.string.about_license_failed),
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                     )
                 }
             }
@@ -847,7 +847,7 @@ private fun ColumnScope.LicenseTextSheetContent(
                     Text(
                         text = stringResource(R.string.about_license_loading),
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                     )
                 }
             }
@@ -858,7 +858,7 @@ private fun ColumnScope.LicenseTextSheetContent(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.5.sp,
                         lineHeight = 16.sp,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -873,7 +873,7 @@ private fun SectionHeader(title: String) {
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.3).sp,
-        color = Color.White.copy(alpha = 0.55f),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
     )
 }
 
@@ -975,7 +975,7 @@ private fun PersonRow(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     letterSpacing = (-0.2).sp,
-                    color = Color.White.copy(alpha = 0.65f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1057,7 +1057,7 @@ private fun LicenseCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.2).sp,
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -1072,7 +1072,7 @@ private fun LicenseCard(
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.2).sp,
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -1088,12 +1088,12 @@ private fun ArrowBadge() {
             Modifier
                 .size(20.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.16f)),
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f)),
     ) {
         Icon(
             painter = painterResource(R.drawable.arrow_forward),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
             modifier = Modifier.size(12.dp),
         )
     }

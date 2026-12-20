@@ -31,16 +31,17 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-internal val ShareMuted = Color(0xFF9A9AA0)
+internal val ShareMuted: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
 
 // A picker row, shared with the flying line so it lands on exactly this.
 internal val ShareRowCorner = 16.dp
 internal val ShareRowPadH = 16.dp
 internal val ShareRowFontSize = 15.sp
 private val ShareRowTextStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyle(
-    TextStyle(fontWeight = FontWeight.SemiBold, fontSize = ShareRowFontSize, letterSpacing = (-0.3).sp, color = Color.White),
+    TextStyle(fontWeight = FontWeight.SemiBold, fontSize = ShareRowFontSize, letterSpacing = (-0.3).sp),
 )
-internal val ShareRowTextStyle: TextStyle get() = ShareRowTextStyleCache.current()
+internal val ShareRowTextStyle: TextStyle
+    get() = ShareRowTextStyleCache.current().copy(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
 
 /** A picked line's fill: the cover's two strongest colours, side to side across [width]. */
 internal fun pickedBrush(palette: List<Color>, width: Float = Float.POSITIVE_INFINITY): Brush {
@@ -76,7 +77,7 @@ internal fun DrawScope.drawShareRowLook(
     }
     val free = (1f - fill - outline).coerceIn(0f, 1f)
     if (free > 0f) {
-        drawRoundRect(Color.White.copy(alpha = 0.07f * free), size = size, cornerRadius = radius, style = Stroke(1.dp.toPx()), alpha = alpha)
+        drawRoundRect(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.09f * free), size = size, cornerRadius = radius, style = Stroke(1.dp.toPx()), alpha = alpha)
     }
 }
 
@@ -96,7 +97,7 @@ internal fun ShareTitle(
                 fontWeight = FontWeight.Bold,
                 fontSize = 34.sp,
                 letterSpacing = (-1.6).sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
             if (beta) {
                 Spacer(Modifier.width(12.dp))

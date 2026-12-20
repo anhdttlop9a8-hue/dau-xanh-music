@@ -482,6 +482,7 @@ fun SearchField(
 
     val fieldShape = RoundedCornerShape(50)
     val fieldBorder = LookTheme.border
+    val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
     val pillBackground by animateColorAsState(
         targetValue = if (focused) SearchColors.FieldFocused else SearchColors.Field,
         animationSpec = tween(220),
@@ -497,12 +498,13 @@ fun SearchField(
             .fillMaxWidth()
             .height(SearchFieldHeight)
             .clip(fieldShape)
-            .background(pillBackground)
+            .background(if (glassUi.active) pillBackground.copy(alpha = if (glassUi.isLightTheme) 0.82f else 0.72f) else pillBackground)
+            .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 50.dp, intensity = 0.95f))
             .then(
                 if (fieldBorder != null) {
                     Modifier.border(fieldBorder, fieldShape)
                 } else if (focusGlow > 0.01f) {
-                    Modifier.border(1.dp, Color.White.copy(alpha = 0.14f * focusGlow), fieldShape)
+                    Modifier.border(1.dp, LookTheme.primaryInk.copy(alpha = 0.16f * focusGlow), fieldShape)
                 } else {
                     Modifier
                 }

@@ -56,18 +56,19 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-internal val ShareYellow = Color(0xFFF7E35A)
+internal val ShareYellow = Color(0xFF1DB954)
 
-private val TrackColor = Color(0xFF2C2C2E)
-private val StripHeight = 44.dp
-private val WindowHeight = 58.dp
+private val TrackColorDark = Color(0xFF2C2C2E)
+private val TrackColorLight = Color(0xFFDCE4E0)
+private val StripHeight = 46.dp
+private val WindowHeight = 62.dp
 private val WindowCorner = 16.dp
 
 // at rest the window takes a bit under half the width, so the song shows on both sides of it
 private const val WindowWidthFraction = 0.46f
 
-// a press this close to the window's edge grabs its arrow and resizes; anywhere else slides the song
-private val EdgeGrab = 30.dp
+// generous 42dp edge grab zone so dragging the left/right clip handles works effortlessly on every screen
+private val EdgeGrab = 42.dp
 
 private enum class Grab { Strip, Start, End }
 
@@ -79,6 +80,7 @@ internal fun ShareTimeline(
     lengthMs: Long,
     onSettled: (startMs: Long, lengthMs: Long) -> Unit,
     modifier: Modifier = Modifier,
+    onChanging: ((startMs: Long, lengthMs: Long) -> Unit)? = null,
     shortestMs: Long = ShortestWindowMs,
     longestMs: Long = LongestWindowMs,
     // the moment playing right now, drawn as a line inside the window
@@ -109,6 +111,8 @@ internal fun ShareTimeline(
     var settling by remember { mutableStateOf<Job?>(null) }
     val currentMarks by rememberUpdatedState(marks)
     val currentSettled by rememberUpdatedState(onSettled)
+    val currentChanging by rememberUpdatedState(onChanging)
+    val isDark = com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark
 
     // eases the window back to the middle at its resting width, so a longer part shows smaller and a shorter one bigger
     fun settle(animated: Boolean) {
@@ -176,7 +180,8 @@ internal fun ShareTimeline(
                 .pointerInput(totalMs, longest, shortest) {
                     val grabPx = EdgeGrab.toPx()
                     awaitEachGesture {
-                        val down = awaitFirstDown()
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        down.consume()
                         val startX = left
                         val endX = left + length * scale
                         val grab = when {
@@ -192,6 +197,7 @@ internal fun ShareTimeline(
                             tracker.addPosition(change.uptimeMillis, change.position)
                             val dx = change.positionChange().x
                             if (grab == Grab.Strip) slide(dx) else resize(grab, dx)
+                            currentChanging?.invoke(start.roundToLong(), length.roundToLong())
                             change.consume()
                         }
                         val velocity = tracker.calculateVelocity().x
@@ -216,9 +222,9 @@ internal fun ShareTimeline(
                     val timeToX = { t: Long -> left + (t - start) * px }
                     val windowLeft = left
                     val windowRight = left + length * px
-                    drawTrack(timeToX(0L), timeToX(totalMs))
+                    drawTrack(timeToX(0L), timeToX(totalMs), isDark)
                     drawStrip(timeToX)
-                    drawWindow(windowLeft, windowRight, playheadMs()?.let(timeToX))
+                    drawWindow(windowLeft, windowRight, playheadMs()?.let(timeToX), isDark)
                 },
         )
         Spacer(Modifier.height(6.dp))
@@ -253,29 +259,28 @@ internal fun formatShareTime(ms: Long): String {
     return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
-private fun DrawScope.drawTrack(fromX: Float, toX: Float) {
+private fun DrawScope.drawTrack(fromX: Float, toX: Float, isDark: Boolean) {
     val height = StripHeight.toPx()
     val top = (size.height - height) / 2f
     val left = fromX.coerceAtLeast(-height)
     val right = toX.coerceAtMost(size.width + height)
     if (right <= left) return
-    drawRoundRect(TrackColor, Offset(left, top), Size(right - left, height), CornerRadius(8.dp.toPx()))
+    drawRoundRect(if (isDark) TrackColorDark else TrackColorLight, Offset(left, top), Size(right - left, height), CornerRadius(10.dp.toPx()))
 }
 
-private fun DrawScope.drawWindow(left: Float, right: Float, playheadX: Float?) {
+private fun DrawScope.drawWindow(left: Float, right: Float, playheadX: Float?, isDark: Boolean) {
     val stroke = 3.dp.toPx()
     val corner = CornerRadius(WindowCorner.toPx())
     val stripHeight = StripHeight.toPx()
     val stripTop = (size.height - stripHeight) / 2f
-    // the song outside the window sits back on the track itself, so the part that plays reads as picked
-    if (left > 0f) drawRect(Color.Black.copy(alpha = 0.4f), Offset(0f, stripTop), Size(left, stripHeight))
-    if (right < size.width) drawRect(Color.Black.copy(alpha = 0.4f), Offset(right, stripTop), Size(size.width - right, stripHeight))
-    drawRoundRect(ShareYellow.copy(alpha = 0.2f), Offset(left, 0f), Size(right - left, size.height), corner)
+    val dimMask = if (isDark) Color.Black.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.12f)
+    if (left > 0f) drawRect(dimMask, Offset(0f, stripTop), Size(left, stripHeight))
+    if (right < size.width) drawRect(dimMask, Offset(right, stripTop), Size(size.width - right, stripHeight))
+    drawRoundRect(ShareYellow.copy(alpha = if (isDark) 0.22f else 0.18f), Offset(left, 0f), Size(right - left, size.height), corner)
     if (playheadX != null && playheadX in left..right) {
-        drawLine(Color.White, Offset(playheadX, stroke * 2), Offset(playheadX, size.height - stroke * 2), strokeWidth = 2.dp.toPx())
+        drawLine(if (isDark) Color.White else Color(0xFF0E1411), Offset(playheadX, stroke * 2), Offset(playheadX, size.height - stroke * 2), strokeWidth = 2.5.dp.toPx())
     }
     drawRoundRect(ShareYellow, Offset(left + stroke / 2f, stroke / 2f), Size(right - left - stroke, size.height - stroke), corner, style = Stroke(stroke))
-    // the arrows just outside each end, the handles that make the part longer or shorter
     drawArrow(left - 14.dp.toPx(), pointsLeft = true)
     drawArrow(right + 14.dp.toPx(), pointsLeft = false)
 }
@@ -295,6 +300,7 @@ private fun DrawScope.drawArrow(x: Float, pointsLeft: Boolean) {
 // the song on the strip: a soft block for each lyric line, or a tick every second when there are no lyrics
 internal fun DrawScope.drawSongStrip(lineStarts: List<Long>, totalMs: Long, timeToX: (Long) -> Float) {
     val mid = size.height / 2f
+    val tickColor = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
     if (lineStarts.isEmpty()) {
         val tick = 1.dp.toPx()
         var t = 0L
@@ -303,7 +309,7 @@ internal fun DrawScope.drawSongStrip(lineStarts: List<Long>, totalMs: Long, time
             if (x in 0f..size.width) {
                 val tall = (t / 1000L) % 5L == 0L
                 val half = (if (tall) 12.dp else 6.dp).toPx()
-                drawLine(Color.White.copy(alpha = if (tall) 0.35f else 0.18f), Offset(x, mid - half), Offset(x, mid + half), strokeWidth = tick)
+                drawLine(tickColor.copy(alpha = if (tall) 0.42f else 0.22f), Offset(x, mid - half), Offset(x, mid + half), strokeWidth = tick)
             }
             t += 1000L
         }
@@ -316,6 +322,6 @@ internal fun DrawScope.drawSongStrip(lineStarts: List<Long>, totalMs: Long, time
         val from = timeToX(lineStarts[i])
         val to = timeToX(lineStarts.getOrNull(i + 1) ?: (lineStarts[i] + 4_000L).coerceAtMost(totalMs)) - gap
         if (to < 0f || from > size.width || to - from < 2f) continue
-        drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(from, mid - height / 2f), Size(to - from, height), radius)
+        drawRoundRect(tickColor.copy(alpha = 0.34f), Offset(from, mid - height / 2f), Size(to - from, height), radius)
     }
 }

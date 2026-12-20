@@ -447,9 +447,9 @@ private fun Modifier.coverBoxSized(fullArt: FloatArray): Modifier = layout { mea
     }
 }
 
-// the mirror under the cover fades in over the last part of an open and out at the start of a close, and leaves quickly as the cover shrinks into a page header
+// the mirror under the cover fades in over the last stretch of an open and vanishes cleanly as soon as collapse begins so it never leaves a vertical seam while shrinking
 private fun reflectionFade(p: Float, lp: Float): Float =
-    smoothstep((p - 0.45f) / 0.5f) * (1f - smoothstep(lp / 0.45f))
+    smoothstep((p - 0.76f) / 0.22f) * (1f - smoothstep(lp / 0.45f))
 
 @Composable
 fun MorphingCover(
@@ -849,7 +849,10 @@ fun MorphingCover(
                 val expandedRadius = when {
                     intoModule -> com.mochyy.mochymusic.ui.player.styles.ModuleCoverSlot.corner
                     coverStyle == PlayerCoverStyle.SQUARED -> SquaredCoverCornerRadius
-                    else -> 0.dp
+                    else -> {
+                        val detach = ((1f - p) / 0.14f).coerceIn(0f, 1f)
+                        22.dp * (detach * detach * (3f - 2f * detach))
+                    }
                 }
                 val base = lerp(ThumbnailCornerRadius, expandedRadius, coverGrowth(p, endpointsPx.growLate && !intoModule))
                 val radiusPx = with(density) { lerp(base, LyricsHeaderCornerRadius, lp).toPx() }

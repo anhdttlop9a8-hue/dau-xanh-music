@@ -33,8 +33,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.dauxanh.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 271
-        versionName = "2.7.1"
+        versionCode = 280
+        versionName = "2.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

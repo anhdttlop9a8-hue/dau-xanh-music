@@ -377,7 +377,7 @@ private fun QualityPicker(send: SendState, canUltraHd: Boolean, video: Boolean) 
                     .graphicsLayer { alpha = if (enabled) 1f else 0.35f }
                     .clip(CircleShape)
                     .background(if (on) MenuRowSurface else Color.Transparent)
-                    .border(1.dp, Color.White.copy(alpha = if (on) 0.5f else 0.15f), CircleShape)
+                    .border(1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (on) 0.55f else 0.18f), CircleShape)
                     .clickable(remember { MutableInteractionSource() }, indication = RemoteFocus, enabled = enabled) { send.quality = quality }
                     .padding(horizontal = 14.dp, vertical = 6.dp),
             )
@@ -404,7 +404,7 @@ private fun ExportProgress(progress: Float, video: Boolean) {
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2f)
                     drawRoundRect(MenuRowSurface, cornerRadius = radius)
-                    drawRoundRect(Color.White, size = Size(size.width * progress.coerceIn(0.02f, 1f), size.height), cornerRadius = radius)
+                    drawRoundRect(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, size = Size(size.width * progress.coerceIn(0.02f, 1f), size.height), cornerRadius = radius)
                 },
         )
     }
@@ -430,6 +430,6 @@ private fun Divider() {
             .padding(horizontal = 6.dp, vertical = 14.dp)
             .fillMaxWidth()
             .height(1.dp)
-            .background(Color.White.copy(alpha = 0.1f)),
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.dividerLine),
     )
 }

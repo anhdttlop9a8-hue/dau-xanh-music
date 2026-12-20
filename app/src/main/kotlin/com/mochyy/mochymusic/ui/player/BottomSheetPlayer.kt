@@ -1007,9 +1007,9 @@ private fun PlayerSheet(
                 playerConnection.player.clearMediaItems()
             },
             collapsedContent = {},
-            // module players ride up immediately while flagship keeps its exact 0.25 to 0.85 reveal curve
-            contentRevealFrom = if (playerStyle == PlayerStyle.MODULE) 0f else 0.25f,
-            contentRevealOver = if (playerStyle == PlayerStyle.MODULE) 0.05f else 0.60f,
+            // module players ride up immediately while flagship controls fade out cleanly in the upper half of collapse so nothing ghosts over the shrinking cover
+            contentRevealFrom = if (playerStyle == PlayerStyle.MODULE) 0f else 0.52f,
+            contentRevealOver = if (playerStyle == PlayerStyle.MODULE) 0.05f else 0.44f,
         ) {
 
             // alternate styles replace the player outright, so none of the default blur, morphing cover or controls runs while one is active

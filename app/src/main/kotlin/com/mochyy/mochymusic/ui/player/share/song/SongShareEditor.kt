@@ -84,13 +84,19 @@ internal fun PopupSheetState.showEditor(session: SongShareSession) {
 @Composable
 private fun ColumnScope.EditorContent(session: SongShareSession, popup: PopupSheetState) {
     val live = popup.rememberIsFront()
+    // Automatically run audio preview + live synced lyrics when entering Lyric Story editor so lyrics always stay 1:1 synced with music
+    LaunchedEffect(session.kind, session.lyricsSynced) {
+        if (session.kind == SongShareKind.Lyrics && session.lyricsSynced) {
+            session.shareAsVideo = true
+        }
+    }
     PlaysThePreview(session, front = live)
     val pick = session.pick
     val cinematic = session.cinematic && pick != null
     val hasCard = session.hasCard
     val cardOnly = session.isCardOnly
-    // Show the duration timeline for any video background OR whenever synced lyrics are being shared so dragging duration runs lyrics live!
-    val timeline = session.hasVideoBackground || (session.kind == SongShareKind.Lyrics && session.lyricsSynced)
+    // Show the duration timeline for any video background OR whenever lyrics are being shared
+    val timeline = session.hasVideoBackground || session.kind == SongShareKind.Lyrics || session.shareAsVideo
     ShareTitle(
         stringResource(R.string.song_share_editor_title),
         stringResource(
@@ -231,21 +237,56 @@ private fun PlaysThePreview(session: SongShareSession, front: Boolean) {
 @Composable
 private fun SongTimeline(session: SongShareSession, live: Boolean) {
     val lineStarts = remember(session.lyrics) { session.lyrics.found.orEmpty().map { it.time - session.lyricsOffsetMs } }
+    val ink = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    ) {
+        Text(
+            text = "${formatShareTime(session.windowStartMs)} – ${formatShareTime(session.windowEndMs)} (${(session.windowLengthMs / 1000L).coerceAtLeast(1L)}s)",
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            color = ink.copy(alpha = 0.78f),
+        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (session.previewWanted && session.isVideo) Color(0xFF1DB954) else MenuRowSurface)
+                .clickable {
+                    session.shareAsVideo = true
+                    session.previewWanted = !session.previewWanted
+                }
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = if (session.previewWanted && session.isVideo) "Tạm dừng nhạc" else "Phát thử đồng bộ",
+                fontFamily = InterFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                color = if (session.previewWanted && session.isVideo) Color.Black else ink,
+            )
+        }
+    }
     ShareTimeline(
-        totalMs = session.durationMs.coerceAtLeast(session.windowLengthMs),
+        totalMs = session.effectiveDurationMs,
         startMs = session.windowStartMs,
         lengthMs = session.windowLengthMs,
+        onChanging = { start, length ->
+            session.windowTouched = true
+            session.setWindow(start, length)
+        },
         onSettled = { start, length ->
             session.windowTouched = true
             session.setWindow(start, length)
-            if (session.kind == SongShareKind.Lyrics && session.lyricsSynced) {
-                session.shareAsVideo = true
-                session.previewWanted = true
-            }
+            session.shareAsVideo = true
+            session.previewWanted = true
+            session.preview?.restart()
         },
         playheadMs = { if (live) session.playheadMs() else null },
         marks = lineStarts,
-        drawStrip = { timeToX -> drawSongStrip(lineStarts, session.durationMs, timeToX) },
+        drawStrip = { timeToX -> drawSongStrip(lineStarts, session.effectiveDurationMs, timeToX) },
     )
 }
 
@@ -435,11 +476,11 @@ private fun CardOnlyBackgroundPicker(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (on) MenuRowSurface else Color.Transparent)
-                    .border(1.dp, Color.White.copy(alpha = if (on) 0.55f else 0.16f), CircleShape)
+                    .border(1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (on) 0.55f else 0.18f), CircleShape)
                     .clickable(remember { MutableInteractionSource() }, indication = RemoteFocus) {
                         when (choice) {
                             CardBgChoice.Colour -> {
@@ -499,7 +540,7 @@ private fun CardActionText(text: String, onClick: () -> Unit) {
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        color = Color.White,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)
@@ -509,7 +550,7 @@ private fun CardActionText(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = (-0.4).sp, color = Color.White)
+    Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp, letterSpacing = (-0.4).sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
 }
 
 // the card cut out of the real picture, background and blur included, so every change shows as it will look
@@ -568,7 +609,7 @@ private fun CardColours(session: SongShareSession) {
                     .size(30.dp)
                     .clip(CircleShape)
                     .background(colour)
-                    .border(if (on) 3.dp else 1.dp, Color.White.copy(alpha = if (on) 0.95f else 0.18f), CircleShape)
+                    .border(if (on) 3.dp else 1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (on) 0.92f else 0.22f), CircleShape)
                     .clickable { session.cardColor = colour },
             )
         }

@@ -996,7 +996,7 @@
   // ---- Boot & Event Wiring ----
   window.addEventListener('DOMContentLoaded', () => {
     if (IS_DESKTOP) document.body.classList.add('is-desktop');
-    document.getElementById('engine-badge').textContent = IS_DESKTOP ? 'Rust Native .exe v2.7.1' : 'Web Live v2.7.1';
+    document.getElementById('engine-badge').textContent = IS_DESKTOP ? 'Rust Native .exe v2.8.0' : 'Web Live v2.8.0';
 
     // Frameless Desktop Titlebar + Edge Resize IPC
     if (IS_DESKTOP) {

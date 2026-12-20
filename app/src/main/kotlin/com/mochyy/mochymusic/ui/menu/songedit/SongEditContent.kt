@@ -251,7 +251,7 @@ private fun SpeedSection(state: SongEditState) {
     )
     RangeLabels(stringResource(R.string.song_edit_speed_min), stringResource(R.string.song_edit_speed_max))
     Spacer(Modifier.height(6.dp))
-    Text(text = stringResource(R.string.song_edit_speed_hint), color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+    Text(text = stringResource(R.string.song_edit_speed_hint), color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 12.sp)
 }
 
 @Composable
@@ -260,7 +260,7 @@ private fun ValuePill(text: String, description: String?, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.85f))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.90f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = RemoteFocus,
@@ -269,15 +269,15 @@ private fun ValuePill(text: String, description: String?, onClick: () -> Unit) {
             )
             .padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
-        Text(text = text, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(text = text, color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 private fun RangeLabels(start: String, end: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
-        Text(text = start, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(text = end, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = start, color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(text = end, color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -302,7 +302,7 @@ private fun EqPresetSelect(state: SongEditState, audioLab: AudioLabStore) {
 private fun MoreDetails(state: SongEditState) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.weight(2f)) {
-            Text(text = stringResource(R.string.song_edit_album), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(text = stringResource(R.string.song_edit_album), color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             SheetTextField(
                 value = state.album,
@@ -312,7 +312,7 @@ private fun MoreDetails(state: SongEditState) {
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.song_edit_year), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(text = stringResource(R.string.song_edit_year), color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 12.sp)
             Spacer(Modifier.height(6.dp))
             SheetTextField(
                 value = state.year,
@@ -351,11 +351,11 @@ private fun VideoRow(songId: String, onClick: () -> Unit) {
         Spacer(Modifier.width(14.dp))
         Text(
             text = stringResource(R.string.video_pick_title),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
-        Text(text = stringResource(status), color = Color.White.copy(alpha = 0.55f), fontSize = 12.sp)
+        Text(text = stringResource(status), color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 12.sp)
     }
 }

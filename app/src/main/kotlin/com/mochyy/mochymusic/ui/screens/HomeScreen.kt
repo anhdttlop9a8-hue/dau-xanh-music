@@ -1941,20 +1941,20 @@ fun HomeScreen(
                 com.mochyy.mochymusic.ui.utils.OwnScope {
                 val showHeroOverlay by remember(heroScrollProgressProvider) { derivedStateOf { heroScrollProgressProvider() > 0.01f } }
                 if (showHeroOverlay) {
-                    // Single-pass lightweight vertical scrim (replaces expensive 3-pass real-time blur on Home scroll)
+                    // Opaque-top vertical scrim so scrolled cards/titles NEVER bleed behind "Trang chủ" header text
                     val scrimColor = MaterialTheme.colorScheme.background
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .drawWithCache {
                                 val fade = Brush.verticalGradient(
-                                    0f to scrimColor.copy(alpha = 0.96f),
-                                    0.55f to scrimColor.copy(alpha = 0.84f),
-                                    0.85f to scrimColor.copy(alpha = 0.42f),
+                                    0f to scrimColor,
+                                    0.78f to scrimColor.copy(alpha = 0.97f),
+                                    0.92f to scrimColor.copy(alpha = 0.72f),
                                     1f to Color.Transparent
                                 )
                                 onDrawBehind {
-                                    drawRect(brush = fade, alpha = heroScrollProgressProvider().coerceIn(0f, 1f))
+                                    drawRect(brush = fade, alpha = (heroScrollProgressProvider() * 1.4f).coerceIn(0f, 1f))
                                 }
                             }
                     )
@@ -2043,13 +2043,15 @@ fun HomeScreen(
                             },
                     ) {
                         val headerPalette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+                        val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .height(34.dp)
                                 .clip(RoundedCornerShape(50))
-                                .background(headerPalette.cardBg.copy(alpha = 0.92f))
-                                .border(1.dp, headerPalette.accent.copy(alpha = 0.55f), RoundedCornerShape(50))
+                                .background(headerPalette.cardBg.copy(alpha = if (glassUi.active) 0.72f else 0.92f))
+                                .border(1.dp, headerPalette.accent.copy(alpha = 0.50f), RoundedCornerShape(50))
+                                .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 50.dp))
                                 .clickable { navController.navigate("community_hub") }
                                 .padding(horizontal = 12.dp),
                         ) {

@@ -138,7 +138,23 @@ internal class SongShareSession(val song: MediaMetadata) {
     var link by mutableStateOf<String?>(ServiceLinkResolver.youtubeFallback(song))
     var linkProvider by mutableStateOf<String?>(null)
 
-    val durationMs: Long = song.duration.coerceAtLeast(0) * 1000L
+    var measuredDurationMs by mutableLongStateOf(song.duration.coerceAtLeast(0) * 1000L)
+        private set
+
+    fun updateDuration(ms: Long) {
+        if (ms > measuredDurationMs && ms < 3_600_000L) {
+            measuredDurationMs = ms
+        }
+    }
+
+    /** True navigable timeline length: always falls back to lyrics end + 12s or 60s so streams with duration==0 can still slide & extend freely. */
+    val effectiveDurationMs: Long
+        get() {
+            val fromLyrics = lyrics.found?.lastOrNull()?.time?.let { it + 12_000L } ?: 0L
+            return maxOf(measuredDurationMs, fromLyrics, windowEndMs, 60_000L)
+        }
+
+    val durationMs: Long get() = effectiveDurationMs
 
     var kind by mutableStateOf(SongShareKind.MusicOnly)
 
@@ -152,8 +168,8 @@ internal class SongShareSession(val song: MediaMetadata) {
         private set
     val windowEndMs: Long get() = windowStartMs + windowLengthMs
 
-    // set once the timeline has been moved by hand, so a late lyrics load doesn't pull the window somewhere else
-    var windowTouched = false
+    // set once the timeline has been moved by hand, so CardLyrics recomposes immediately and a late lyrics load never resets the window
+    var windowTouched by mutableStateOf(false)
 
     // a page with the picture on it is up and wants the song playing under it
     var previewWanted by mutableStateOf(false)
@@ -318,14 +334,16 @@ internal class SongShareSession(val song: MediaMetadata) {
             is SongBackground.Video -> Color.White
         }
 
-    // the part of the song, kept inside the song and between 2 and 40 seconds long
+    // the part of the song, kept inside the song and between 2 and 60 seconds long
     fun setWindow(startMs: Long, lengthMs: Long) {
-        val longest = if (durationMs > 0L) minOf(LongestWindowMs, durationMs) else LongestWindowMs
+        val total = effectiveDurationMs
+        val longest = minOf(LongestWindowMs, total).coerceAtLeast(ShortestWindowMs)
         val length = lengthMs.coerceIn(minOf(ShortestWindowMs, longest), longest)
-        val lastStart = if (durationMs > 0L) (durationMs - length).coerceAtLeast(0L) else Long.MAX_VALUE
+        val lastStart = (total - length).coerceAtLeast(0L)
         windowLengthMs = length
         windowStartMs = startMs.coerceIn(0L, lastStart)
-        if (playhead.longValue !in windowStartMs..windowEndMs) playhead.longValue = windowStartMs
+        freeRunStart = Long.MIN_VALUE
+        playhead.longValue = windowStartMs
     }
 
     fun startAt(positionMs: Long) = setWindow(positionMs, windowLengthMs)

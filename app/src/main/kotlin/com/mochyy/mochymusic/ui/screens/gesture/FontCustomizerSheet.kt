@@ -98,50 +98,54 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 private val RoleCardShape by squarable { RoundedCornerShape(20.dp) }
-private val RoleCardBorder = Color.White.copy(alpha = 0.05f)
+private val RoleCardBorder: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)
 private val DropdownShape by squarable { RoundedCornerShape(10.dp) }
-private val DropdownFill = Color(0xFF232327)
-private val DropdownBorder = Color.White.copy(alpha = 0.07f)
+private val DropdownFill: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
+private val DropdownBorder: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.10f)
 private val StyleChipShape by squarable { RoundedCornerShape(8.dp) }
-private val StyleChipActiveFill = Color(0xFFE6E6E8)
-private val StyleChipActiveInk = Color(0xFF0B0B0C)
-private val StyleChipIdleFill = Color(0xFF232327)
-private val StyleChipIdleInk = Color.White.copy(alpha = 0.72f)
-private val ResetCircleActive = Color(0xFFD9D9D9)
-private val ResetCircleIdle = Color.White.copy(alpha = 0.16f)
-private val PlaceholderCoverFill = Color(0xFFD9D9D9)
+private val StyleChipActiveFill: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+private val StyleChipActiveInk: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground
+private val StyleChipIdleFill: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
+private val StyleChipIdleInk: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.78f)
+private val ResetCircleActive: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+private val ResetCircleIdle: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.16f)
+private val PlaceholderCoverFill: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface
 
-private val PreviewHeadingBase = TextStyle(
-    fontWeight = FontWeight.Bold,
-    fontSize = 32.sp,
-    lineHeight = 36.sp,
-    letterSpacing = (-0.04).em,
-    color = Color.White,
-)
+private val PreviewHeadingBase: TextStyle
+    get() = TextStyle(
+        fontWeight = FontWeight.Bold,
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.04).em,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+    )
 
-private val PreviewSubheadingBase = TextStyle(
-    fontWeight = FontWeight.Bold,
-    fontSize = 19.sp,
-    lineHeight = 23.sp,
-    letterSpacing = (-0.03).em,
-    color = Color.White.copy(alpha = 0.78f),
-)
+private val PreviewSubheadingBase: TextStyle
+    get() = TextStyle(
+        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
+        lineHeight = 23.sp,
+        letterSpacing = (-0.03).em,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.78f),
+    )
 
-private val PreviewTrackTitleBase = TextStyle(
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 13.sp,
-    lineHeight = 16.sp,
-    letterSpacing = (-0.02).em,
-    color = Color.White,
-)
+private val PreviewTrackTitleBase: TextStyle
+    get() = TextStyle(
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
+        lineHeight = 16.sp,
+        letterSpacing = (-0.02).em,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+    )
 
-private val PreviewTrackArtistBase = TextStyle(
-    fontWeight = FontWeight.Medium,
-    fontSize = 11.sp,
-    lineHeight = 14.sp,
-    letterSpacing = (-0.01).em,
-    color = Color.White.copy(alpha = 0.56f),
-)
+private val PreviewTrackArtistBase: TextStyle
+    get() = TextStyle(
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = (-0.01).em,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
+    )
 
 @Immutable
 private data class PreviewTrack(

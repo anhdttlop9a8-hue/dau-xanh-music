@@ -289,7 +289,7 @@ private fun SongBackgroundContent(session: SongShareSession, popup: PopupSheetSt
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     letterSpacing = (-0.4).sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 )
                 Spacer(Modifier.height(12.dp))
                 when (page) {
@@ -380,7 +380,7 @@ private fun TextAction(text: String, onClick: () -> Unit) {
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
-        color = Color.White,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         modifier = Modifier
             .clip(CircleShape)
             .clickable(onClick = onClick)

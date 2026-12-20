@@ -98,7 +98,7 @@ fn main() {
     let proxy = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
-        .with_title("Đậu xanh Music — Rust Edition v2.7.1")
+        .with_title("Đậu xanh Music — Rust Edition v2.8.0")
         .with_decorations(false)
         .with_resizable(true)
         .with_inner_size(LogicalSize::new(1280.0, 840.0))

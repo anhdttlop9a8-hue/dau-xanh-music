@@ -378,3 +378,83 @@ internal fun DrawScope.drawLiquidGlassOptics(
         )
     }
 }
+
+data class LiquidGlassUiConfig(
+    val active: Boolean,
+    val lowEnd: Boolean,
+    val isLightTheme: Boolean,
+    val refractStrength: Float,
+    val dispersionStrength: Float,
+    val fresnelStrength: Float,
+)
+
+/**
+ * Resolves live Liquid Glass preference + hardware capability (auto-enabled on strong devices
+ * such as Snapdragon 8 / Dimensity 9xxx + RAM > 6GB + API 33+, auto-disabled on low-RAM/weak devices).
+ */
+@Composable
+fun rememberLiquidGlassUiConfig(): LiquidGlassUiConfig {
+    val context = LocalContext.current
+    val autoCapable = remember(context) { LowRamGuard.supportsLiquidGlass(context) }
+    val lowEnd = remember(context) { LowRamGuard.isLowEndDevice(context) }
+    val isLightTheme = androidx.compose.material3.MaterialTheme.colorScheme.background.luminance() >= 0.5f
+    val (modeRaw) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.VisualEffectModeKey,
+        defaultValue = "",
+    )
+    val (refract) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LiquidGlassRefractKey,
+        defaultValue = 1.0f,
+    )
+    val (dispersion) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LiquidGlassDispersionKey,
+        defaultValue = 1.15f,
+    )
+    val (fresnel) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LiquidGlassFresnelKey,
+        defaultValue = 1.0f,
+    )
+    val active = when (modeRaw) {
+        com.mochyy.mochymusic.constants.VisualEffectMode.LIQUID_GLASS.name -> true
+        com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> false
+        else -> autoCapable
+    } && !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur
+    return LiquidGlassUiConfig(
+        active = active,
+        lowEnd = lowEnd,
+        isLightTheme = isLightTheme,
+        refractStrength = refract.coerceIn(0.2f, 2.2f),
+        dispersionStrength = dispersion.coerceIn(0.0f, 2.4f),
+        fresnelStrength = fresnel.coerceIn(0.2f, 2.2f),
+    )
+}
+
+/**
+ * Applies iOS 27 Liquid Glass optical sheen + Schlick Fresnel hairline + 7-band rainbow prism bevel
+ * to any card, floating pill, search bar, player button, dialog, or bottom sheet on capable devices.
+ */
+fun Modifier.liquidGlassChrome(
+    config: LiquidGlassUiConfig,
+    cornerRadiusDp: androidx.compose.ui.unit.Dp = 20.dp,
+    intensity: Float = 1f,
+): Modifier {
+    if (!config.active) return this
+    return this.drawWithContent {
+        drawContent()
+        val cr = cornerRadiusDp.toPx().coerceAtMost(size.minDimension * 0.5f)
+        drawLiquidGlassOptics(
+            cornerRadius = cr,
+            refractStrength = config.refractStrength * intensity,
+            dispersionStrength = config.dispersionStrength * intensity,
+            fresnelStrength = config.fresnelStrength * intensity,
+            isLightTheme = config.isLightTheme,
+            lowEnd = config.lowEnd,
+        )
+    }
+}
+
+fun liquidGlassModifier(
+    config: LiquidGlassUiConfig,
+    cornerRadiusDp: androidx.compose.ui.unit.Dp = 20.dp,
+    intensity: Float = 1f,
+): Modifier = Modifier.liquidGlassChrome(config, cornerRadiusDp, intensity)

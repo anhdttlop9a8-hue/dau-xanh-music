@@ -30,7 +30,11 @@ private object SharePreviewThread {
 }
 
 // the song playing under the share editor, looping the picked window; touched only on its own thread
-internal class SongPreviewPlayer(context: Context, dataSourceFactory: DataSource.Factory) {
+internal class SongPreviewPlayer(
+    context: Context,
+    dataSourceFactory: DataSource.Factory,
+    private val onDurationKnown: ((Long) -> Unit)? = null,
+) {
     private val handler = SharePreviewThread.handler
     private val main = Handler(Looper.getMainLooper())
     private var player: ExoPlayer? = null
@@ -49,12 +53,21 @@ internal class SongPreviewPlayer(context: Context, dataSourceFactory: DataSource
     private val report = object : Runnable {
         override fun run() {
             val p = player ?: return
-            val position = p.currentPosition
-            val previous = reportedMs
-            reportedMs = position
-            reportedAt = SystemClock.uptimeMillis()
-            playing = p.isPlaying
-            if (previous >= 0L && previous - position > WrapJumpMs) main.post { if (!released) loops++ }
+            val ready = p.playbackState == Player.STATE_READY
+            val dur = p.duration
+            if (dur > 0L && dur != C.TIME_UNSET) {
+                onDurationKnown?.let { cb -> main.post { if (!released) cb(dur) } }
+            }
+            if (ready) {
+                val position = p.currentPosition.coerceAtLeast(0L)
+                val previous = reportedMs
+                reportedMs = position
+                reportedAt = SystemClock.uptimeMillis()
+                playing = p.isPlaying
+                if (previous >= 0L && previous - position > WrapJumpMs) main.post { if (!released) loops++ }
+            } else {
+                playing = false
+            }
             handler.postDelayed(this, ReportEveryMs)
         }
     }

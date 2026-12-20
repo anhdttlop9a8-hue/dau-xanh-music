@@ -1142,12 +1142,14 @@ private fun AuthDialog(
         unfocusedBorderColor = palette.hairline,
     )
 
+    val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(palette.elevatedCardBg)
+                .background(palette.elevatedCardBg.copy(alpha = if (glassUi.active) 0.90f else 1f))
+                .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 22.dp))
                 .border(1.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
                 .padding(20.dp),
         ) {
@@ -1271,12 +1273,14 @@ private fun CloudSetupDialog(
         focusedBorderColor = palette.accent,
         unfocusedBorderColor = palette.hairline,
     )
+    val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(palette.elevatedCardBg)
+                .background(palette.elevatedCardBg.copy(alpha = if (glassUi.active) 0.90f else 1f))
+                .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 22.dp))
                 .border(1.dp, palette.accent.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
                 .padding(20.dp),
         ) {

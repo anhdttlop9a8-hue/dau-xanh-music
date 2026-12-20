@@ -108,6 +108,7 @@ private fun SongShareDialog(
                     started.kind = SongShareKind.Lyrics
                     started.pick = pick
                     started.lyrics = Fetched.Found(heldLyrics)
+                    if (started.lyricsSynced) started.shareAsVideo = true
                 }
                 started.readingChoice = startingReadingChoice(context)
             }
@@ -147,7 +148,9 @@ private fun SongShareDialog(
             } else {
                 loadLyricsOffset(session, database)
             }
-            val playing = playerConnection?.player?.takeIf { it.currentMediaItem?.mediaId == song.id }?.currentPosition
+            val currentPlayer = playerConnection?.player?.takeIf { it.currentMediaItem?.mediaId == song.id }
+            currentPlayer?.duration?.takeIf { it > 0L }?.let(session::updateDuration)
+            val playing = currentPlayer?.currentPosition
             pickStartingMoment(session, playing)
         }
         // the line picker is tinted with the cover's colours too
@@ -221,7 +224,11 @@ private fun SongPreviewAudio(session: SongShareSession) {
     // set once the share's song has paused the app's own, so closing the share plays it again
     val pausedTheApp = remember { booleanArrayOf(false) }
     DisposableEffect(session) {
-        val preview = SongPreviewPlayer(context, playerConnection.service.shareDataSourceFactory())
+        val preview = SongPreviewPlayer(
+            context = context,
+            dataSourceFactory = playerConnection.service.shareDataSourceFactory(),
+            onDurationKnown = session::updateDuration,
+        )
         session.preview = preview
         onDispose {
             session.preview = null

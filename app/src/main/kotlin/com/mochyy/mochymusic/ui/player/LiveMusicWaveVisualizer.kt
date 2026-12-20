@@ -30,7 +30,7 @@ import kotlin.math.sin
 
 private const val WaveBandCount = 24
 private val WaveBands = DoubleArray(WaveBandCount) { i ->
-    55.0 * (12_000.0 / 55.0).pow(i / (WaveBandCount - 1.0))
+    65.0 * (7_200.0 / 65.0).pow(i / (WaveBandCount - 1.0))
 }
 
 /**
@@ -73,11 +73,15 @@ fun LiveMusicWaveVisualizer(
                     val target = when {
                         !isPlaying -> 0.07f
                         liveAudio -> {
-                            val db = analyzer.levels[i]
-                            // Map -58dB .. -6dB into a punchy 0.12 .. 1.0 visual range with gentle center weighting
-                            val norm = ((db + 58f) / 52f).coerceIn(0f, 1f)
-                            val centerBoost = 0.80f + 0.25f * sin(PI.toFloat() * (i + 0.5f) / WaveBandCount)
-                            (0.10f + norm.pow(0.78f) * 0.90f * centerBoost).coerceIn(0.10f, 1f)
+                            // Apply pink-noise perceptual treble tilt (+0dB bass -> +22dB treble) so right-side high-frequency bars dance as vividly as bass/mids
+                            val u = i / (WaveBandCount - 1f)
+                            val rawDb = analyzer.levels[i]
+                            val neighborDb = if (i > 0) analyzer.levels[i - 1] else rawDb
+                            val blendedDb = (rawDb * 0.78f + neighborDb * 0.22f) + u * 22f
+                            val norm = ((blendedDb + 58f) / 48f).coerceIn(0f, 1f)
+                            val centerBoost = 0.82f + 0.24f * sin(PI.toFloat() * (i + 0.5f) / WaveBandCount)
+                            val rhythmicFloor = 0.08f * abs(sin(elapsed * 5.6f + i * 0.48f))
+                            (0.12f + norm.pow(0.72f) * 0.88f * centerBoost + rhythmicFloor).coerceIn(0.12f, 1f)
                         }
                         else -> {
                             // Multi-harmonic rhythmic beat envelope when AudioTap isn't active (e.g. hardware offload)

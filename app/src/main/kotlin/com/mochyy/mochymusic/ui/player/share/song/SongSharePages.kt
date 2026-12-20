@@ -143,7 +143,7 @@ internal fun PopupSheetState.showKindPage(session: SongShareSession): PopupSheet
                 Icon(
                     painterResource(R.drawable.link),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.8f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f),
                     modifier = Modifier.align(Alignment.Center).size(40.dp),
                 )
             }
@@ -247,7 +247,7 @@ internal fun ShareSwitchRow(title: String, hint: String, checked: Boolean, enabl
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
+            Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
             Text(hint, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = ShareMuted)
         }
         AppSwitch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
@@ -336,7 +336,7 @@ internal fun ChoiceTile(
             }
             .clip(shape)
             .background(MenuRowSurface)
-            .border(if (selected) 2.dp else 0.dp, if (selected) Color.White.copy(alpha = 0.7f) else Color.Transparent, shape)
+            .border(if (selected) 2.dp else 0.dp, if (selected) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f) else Color.Transparent, shape)
             .clickable(interactionSource = interaction, indication = RemoteFocus) {
                 if (enabled) {
                     onClick()
@@ -363,7 +363,7 @@ internal fun ChoiceTile(
                 fontSize = 20.sp,
                 lineHeight = 23.sp,
                 letterSpacing = (-0.7).sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))

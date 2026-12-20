@@ -215,7 +215,7 @@ private fun SpeedDialHeader(
                     Icon(
                         painter = painterResource(R.drawable.person),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.8f),
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f),
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -225,14 +225,14 @@ private fun SpeedDialHeader(
                 text = ownerName?.let { stringResource(R.string.speed_dial_owner, it) }
                     ?: stringResource(R.string.speed_dial_owner_you),
                 style = OwnerStyle,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.speed_dial_label),
                 style = HomeLabelStyle,
-                color = Color.White.copy(alpha = 0.69f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
             )
         }
         if (pill != null) {

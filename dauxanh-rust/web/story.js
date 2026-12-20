@@ -42,7 +42,7 @@
   function drawStoryFrame(ctx, W, H, elapsedMs) {
     const { track, lyrics } = getTrackAndLyrics();
     const title = track ? track.title : 'Đậu xanh Music';
-    const artist = track ? track.artist : 'Rust Edition v2.7.1';
+    const artist = track ? track.artist : 'Rust Edition v2.8.0';
     if (track && track.thumbnail) ensureCover(track.thumbnail);
 
     const nowMs = startSec * 1000 + (elapsedMs % Math.max(1000, durationSec * 1000));

@@ -416,11 +416,16 @@ fun BottomSheet(
                         .height(state.expandedBound)
                         .graphicsLayer {
                             val p = state.progress.coerceIn(0f, 1f)
+                            // Smooth iOS sheet corner curve: stays flush (0dp) when fully open, immediately rounds to 32dp when pulled down, and glides seamlessly into pillCorner
+                            val openRelease = ((1f - p) / 0.14f).coerceIn(0f, 1f)
+                            val openSmooth = openRelease * openRelease * (3f - 2f * openRelease)
+                            val midCorner = androidx.compose.ui.unit.lerp(pillCorner, 32.dp, p)
+                            val activeCorner = if (LookShapes.square) 0.dp else midCorner * openSmooth
                             shape = sheetClipCache.get(
                                 left = androidx.compose.ui.unit.lerp(pillFrame.start, 0.dp, p).toPx(),
                                 right = androidx.compose.ui.unit.lerp(pillFrame.end, 0.dp, p).toPx(),
                                 visibleHeight = androidx.compose.ui.unit.lerp(currentPillFrame.height, state.expandedBound, p).toPx(),
-                                cr = androidx.compose.ui.unit.lerp(pillCorner, 0.dp, p).toPx(),
+                                cr = activeCorner.toPx(),
                             )
                             clip = true
                             placeSheet(state, pillPress, currentPillFrame.height)

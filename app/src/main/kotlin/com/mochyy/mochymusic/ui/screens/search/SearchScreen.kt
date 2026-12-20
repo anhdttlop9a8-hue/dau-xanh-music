@@ -506,6 +506,7 @@ private fun MusicRecognitionDialog(
     onDismiss: () -> Unit,
 ) {
     val palette = com.mochyy.mochymusic.ui.theme.rememberDauXanhPalette()
+    val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
     val emerald = palette.accent
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -513,7 +514,8 @@ private fun MusicRecognitionDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
-                .background(palette.elevatedCardBg)
+                .background(palette.elevatedCardBg.copy(alpha = if (glassUi.active) 0.90f else 1f))
+                .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 24.dp))
                 .border(1.dp, emerald.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
                 .padding(horizontal = 22.dp, vertical = 24.dp),
         ) {

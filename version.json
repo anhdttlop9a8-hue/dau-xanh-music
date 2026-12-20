@@ -1,13 +1,13 @@
 {
-  "tag": "v2.7.1",
-  "version": "2.7.1",
-  "title": "Đậu xanh Music 2.7.1 — Fix Android Rust JNI/16KB + Đập đi xây lại giao diện Liquid Glass Windows .exe",
-  "publishedAt": "2026-12-20T00:00:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.7.1",
-  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-rust.apk",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-universal.apk",
-  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.7.1/dauxanh-2.7.1-windows-x64.exe",
+  "tag": "v2.8.0",
+  "version": "2.8.0",
+  "title": "Đậu xanh Music 2.8.0 — Fix Hoạt Ảnh, Đồng Bộ Sáng/Tối Toàn App, Lyric Story Sync & Phủ Rộng Liquid Glass iOS 27",
+  "publishedAt": "2026-12-20T01:00:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.8.0",
+  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.0/dauxanh-2.8.0-rust.apk",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.0/dauxanh-2.8.0-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.0/dauxanh-2.8.0-universal.apk",
+  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.0/dauxanh-2.8.0-windows-x64.exe",
   "webUrl": "https://anhdttlop9a8-hue.github.io/dau-xanh-music/",
-  "body": "Đậu xanh Music v2.7.1: (1) Fix triệt để bản Android Rust APK: thêm quy tắc giữ ProGuard/R8 cho RustCoreBridge tránh UnsatisfiedLinkError gây lag/lỗi, biên dịch libdauxanh_core.so căn lề 16KB cho Android 15/16, tách bỏ bloat reqwest/tokio khỏi .so + bọc catch_unwind chống crash, và sửa Updater tự nhận đúng gói Rust khi cập nhật. (2) Lột xác 100% giao diện & animation cho Windows .exe + Web: cửa sổ không viền (frameless glass titlebar + kéo/resize tự do), thay sạch emoji bằng bộ icon vector SVG, kính lỏng quang học iOS 27 có viền tán sắc cầu vồng + ánh sáng bám chuột, nền fluid 3 khối đổi màu theo ảnh bìa bài hát, thanh tua & âm lượng Prism tùy chỉnh + switch iOS, trình phát toàn màn hình mở mượt theo lò xo với ảnh bìa thở theo bass & lời bài hát xóa phông chiều sâu chuẩn Apple Music."
+  "body": "Đậu xanh Music v2.8.0: (1) Sửa triệt để lỗi hoạt ảnh vuốt đóng/mở trình phát (hết vệt xám bên phải & bo góc mềm mượt, hết đè chữ sau thanh Trang chủ, cân bằng tần số cao để toàn bộ 24 cột sóng nhạc live nhảy đều). (2) Tối ưu triệt để Sáng/Tối toàn app (nền đen chữ trắng, nền trắng chữ đen) trên toàn bộ PopupSheet, trang Chia sẻ Lyric Card, Profile Quick Sheet, About, Font Customizer, Video Picker, Song Edit & Speed Dial. (3) Sửa Lyric Share Card IG/FB đồng bộ 1:1 với nhạc đang phát + thanh cắt đoạn nhạc ở dưới kéo/giãn mượt 2s–60s ngay cả khi bài từ SoundCloud/Zing chưa báo trước tổng thời lượng + nút Phát thử/Tạm dừng đồng bộ. (4) Phủ rộng hiệu ứng Liquid Glass iOS 27 (ánh sáng Fresnel + tán sắc cầu vồng 7 dải) cho máy khỏe lên toàn bộ PopupSheet, thanh tìm kiếm, nút trình phát toàn màn hình, nút Cộng đồng, hộp thoại Shazam & Đăng nhập."
 }

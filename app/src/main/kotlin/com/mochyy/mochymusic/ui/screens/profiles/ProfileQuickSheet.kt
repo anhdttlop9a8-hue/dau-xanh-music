@@ -96,8 +96,10 @@ import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val PopupShellSurface = Color(0xFF121214)
-private val PopupCardSurface = Color(0xFF1D1D20)
+private val PopupShellSurface: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.sheetBackground
+private val PopupCardSurface: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+private val PopupInk: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+private val PopupMuted: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
 private val PopupOuterPadding = 10.dp
 private val PopupCornerRadius = 26.dp
 private val HeroTopPadding = 20.dp
@@ -335,7 +337,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         .drawBehind {
                             val spacing = 14.dp.toPx()
                             val radius = 1.dp.toPx()
-                            val dotColor = Color.White.copy(alpha = 0.08f)
+                            val dotColor = PopupInk.copy(alpha = 0.08f)
                             var y = spacing * 0.6f
                             while (y < size.height) {
                                 var x = spacing * 0.6f
@@ -365,7 +367,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = displayName,
-                        color = Color.White,
+                        color = PopupInk,
                         fontFamily = InterFontFamily,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
@@ -378,7 +380,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(PopupInk.copy(alpha = 0.12f))
                             .clickable(enabled = switchingId == null && !controller.isClosing) {
                                 controller.dismiss()
                                 navController.navigateToTab(Screens.Settings.route)
@@ -387,7 +389,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                     ) {
                         Text(
                             text = stringResource(R.string.profiles_mochy_page),
-                            color = Color.White.copy(alpha = 0.92f),
+                            color = PopupInk.copy(alpha = 0.92f),
                             fontFamily = InterFontFamily,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -439,7 +441,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                         otherProfiles.forEachIndexed { index, profile ->
                             if (index > 0) {
                                 HorizontalDivider(
-                                    color = Color.White.copy(alpha = 0.08f),
+                                    color = PopupInk.copy(alpha = 0.10f),
                                     thickness = 0.75.dp,
                                     modifier = Modifier.padding(horizontal = 12.dp),
                                 )
@@ -461,6 +463,7 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
         val containerShape = RoundedCornerShape(with(density) { containerCornerPx.toDp() })
         val contentReveal = ((p - 0.16f) / 0.56f).coerceIn(0f, 1f)
 
+        val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
         Box(
             contentAlignment = Alignment.TopEnd,
             modifier = Modifier
@@ -480,8 +483,9 @@ fun ProfileQuickPopupHost(controller: ProfileQuickPopupController) {
                     // Keep container invisible at very start so the circular avatar sits cleanly before the pill blooms
                     alpha = (p * 3.5f).coerceIn(0f, 1f)
                 }
-                .background(PopupShellSurface)
-                .border(0.75.dp, Color.White.copy(alpha = 0.09f * p), containerShape)
+                .background(PopupShellSurface.copy(alpha = if (glassUi.active) 0.92f else 1f))
+                .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, PopupCornerRadius))
+                .border(0.75.dp, PopupInk.copy(alpha = 0.10f * p), containerShape)
                 // Consume clicks inside the popup so they don't dismiss the backdrop
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -611,7 +615,7 @@ private fun PopupActionRow(
             modifier = Modifier
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.88f)),
+                .background(PopupInk.copy(alpha = 0.90f)),
         ) {
             Icon(
                 painter = painterResource(iconRes),
@@ -623,7 +627,7 @@ private fun PopupActionRow(
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
-            color = Color.White,
+            color = PopupInk,
             fontFamily = InterFontFamily,
             fontSize = 13.5.sp,
             fontWeight = FontWeight.Bold,
@@ -654,7 +658,7 @@ private fun PopupSwitchProfileRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.profiles_switch_to),
-                color = Color.White.copy(alpha = 0.55f),
+                color = PopupMuted,
                 fontFamily = InterFontFamily,
                 fontSize = 9.5.sp,
                 lineHeight = 11.sp,
@@ -662,7 +666,7 @@ private fun PopupSwitchProfileRow(
             )
             Text(
                 text = name,
-                color = Color.White,
+                color = PopupInk,
                 fontFamily = InterFontFamily,
                 fontSize = 13.5.sp,
                 lineHeight = 16.sp,
@@ -674,7 +678,7 @@ private fun PopupSwitchProfileRow(
         }
         if (busy) {
             CircularProgressIndicator(
-                color = Color.White,
+                color = PopupInk,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(15.dp),
             )
@@ -682,7 +686,7 @@ private fun PopupSwitchProfileRow(
             Icon(
                 painter = painterResource(R.drawable.lock),
                 contentDescription = stringResource(R.string.profiles_locked_cd),
-                tint = Color.White.copy(alpha = 0.45f),
+                tint = PopupMuted,
                 modifier = Modifier.size(14.dp),
             )
         }

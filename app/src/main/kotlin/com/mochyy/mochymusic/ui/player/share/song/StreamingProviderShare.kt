@@ -75,12 +75,12 @@ internal fun StreamingShareRow(onClick: () -> Unit) {
         Icon(
             painterResource(R.drawable.link),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.8f),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f),
             modifier = Modifier.size(24.dp),
         )
         Column {
-            Text(stringResource(R.string.streaming_share_tile), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.streaming_share_tile_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(stringResource(R.string.streaming_share_tile), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.streaming_share_tile_hint), color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 12.sp)
         }
     }
 }
@@ -95,7 +95,7 @@ internal fun PopupSheetState.showStreamingProviderPage(session: SongShareSession
         if (sourceUrl == null) {
             Text(
                 stringResource(R.string.streaming_share_local_file),
-                color = Color.White.copy(alpha = 0.75f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(vertical = 12.dp),
             )
@@ -132,29 +132,31 @@ private fun StreamingProviderContent(session: SongShareSession, sourceUrl: Strin
         }
     }
 
+    val ink = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+    val muted = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp, bottom = 20.dp)) {
-        Text(target.label, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text(target.label, color = ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         when (val state = lookup) {
             Lookup.Loading -> Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(vertical = 18.dp),
             ) {
-                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                Text(stringResource(R.string.streaming_share_finding), color = Color.White, fontSize = 15.sp)
+                CircularProgressIndicator(color = ink, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.streaming_share_finding), color = ink, fontSize = 15.sp)
             }
             is Lookup.Failed -> {
-                Text(state.message, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
+                Text(state.message, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
                 PillRow(stringResource(R.string.streaming_share_try_again)) { attempt++ }
             }
             is Lookup.Found -> {
                 val link = state.link
-                link.title?.let { Text(it, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-                link.artist?.let { Text(it, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp) }
+                link.title?.let { Text(it, color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                link.artist?.let { Text(it, color = muted, fontSize = 14.sp) }
                 Text(
                     if (link.exact) stringResource(R.string.streaming_share_found_by, link.resolver)
                     else stringResource(R.string.streaming_share_approximate, target.label),
-                    color = Color.White.copy(alpha = 0.6f),
+                    color = muted,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
@@ -187,7 +189,7 @@ private fun PillRow(text: String, onClick: () -> Unit) {
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {
-        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(text, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

@@ -521,6 +521,7 @@ fun PressScaleActionButton(
                 .fillMaxSize()
                 .graphicsLayer { scaleX = scale; scaleY = scale }
         ) {
+            val glassUi = com.mochyy.mochymusic.ui.component.rememberLiquidGlassUiConfig()
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -531,6 +532,7 @@ fun PressScaleActionButton(
                     )
                     .clip(CircleShape)
                     .background(containerColor)
+                    .then(com.mochyy.mochymusic.ui.component.liquidGlassModifier(glassUi, 50.dp, intensity = 1.05f))
             ) {
 
                 if (boldIcon) {

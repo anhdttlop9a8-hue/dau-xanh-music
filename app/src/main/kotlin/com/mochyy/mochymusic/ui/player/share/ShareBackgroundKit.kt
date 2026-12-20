@@ -100,7 +100,7 @@ internal fun PictureBackgroundControls(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             modifier = Modifier
                 .padding(top = 6.dp)
                 .clip(CircleShape)
@@ -124,7 +124,7 @@ internal fun ColourBackgroundControls(colour: Color, palette: List<Color>, onPic
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(c)
-                        .border(if (c == colour) 3.dp else 1.dp, Color.White.copy(alpha = if (c == colour) 0.9f else 0.15f), CircleShape)
+                        .border(if (c == colour) 3.dp else 1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (c == colour) 0.9f else 0.22f), CircleShape)
                         .clickable { onPick(c) },
                 )
             }
@@ -137,7 +137,7 @@ internal fun ColourBackgroundControls(colour: Color, palette: List<Color>, onPic
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier.weight(1f),
                 )
                 Text(

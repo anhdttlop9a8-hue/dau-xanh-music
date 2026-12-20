@@ -149,7 +149,7 @@ private fun PickedSummary(session: LyricsShareSession) {
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         letterSpacing = (-0.5).sp,
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     )
                 }
                 Text(
