@@ -15,10 +15,10 @@ internal object MochyMotion {
         visibilityThreshold = 0.0005f,
     )
 
-    // player sheet expand and collapse spring with critically smooth landing and sub-pixel threshold so closing never snaps at the end
+    // Crisp, slightly lively iOS-style player sheet expand/collapse spring with sub-pixel settle
     val PlayerSheetDp: SpringSpec<Dp> = spring(
-        dampingRatio = 0.98f,
-        stiffness = 240f,
+        dampingRatio = 0.86f,
+        stiffness = 340f,
         visibilityThreshold = 0.05.dp,
     )
 

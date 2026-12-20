@@ -1,13 +1,17 @@
+use std::cell::RefCell;
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::Mutex;
 
 use jni::objects::{JClass, JFloatArray, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
-use once_cell::sync::Lazy;
 
-static SPECTRUM: Lazy<Mutex<dauxanh_core::dsp::SpectrumAnalyzer>> =
-    Lazy::new(|| Mutex::new(dauxanh_core::dsp::SpectrumAnalyzer::new(24)));
+// Thread-local scratch & analyzer remove global Mutex contention and eliminate per-call heap allocations
+// during 60-120Hz audio spectrum / DSP callbacks.
+thread_local! {
+    static PCM_SCRATCH: RefCell<Vec<f32>> = RefCell::new(Vec::with_capacity(2048));
+    static THREAD_SPECTRUM: RefCell<dauxanh_core::dsp::SpectrumAnalyzer> =
+        RefCell::new(dauxanh_core::dsp::SpectrumAnalyzer::new(24));
+}
 
 fn read_jstring(env: &mut JNIEnv, s: &JString) -> String {
     if s.is_null() {
@@ -83,11 +87,18 @@ pub extern "system" fn Java_com_mochyy_mochymusic_rust_RustCoreBridge_nativeTikt
         if len <= 0 || len > 1_048_576 {
             return;
         }
-        let mut buf = vec![0.0_f32; len as usize];
-        if env.get_float_array_region(&samples, 0, &mut buf).is_ok() {
-            dauxanh_core::dsp::tiktok_punch_process_inplace(&mut buf, drive);
-            let _ = env.set_float_array_region(&samples, 0, &buf);
-        }
+        PCM_SCRATCH.with(|cell| {
+            let mut buf = cell.borrow_mut();
+            buf.resize(len as usize, 0.0_f32);
+            if env.get_float_array_region(&samples, 0, &mut buf).is_ok() {
+                dauxanh_core::dsp::tiktok_punch_process_inplace(&mut buf, drive);
+                let _ = env.set_float_array_region(&samples, 0, &buf);
+            }
+            if buf.capacity() > 65_536 {
+                buf.truncate(2048);
+                buf.shrink_to_fit();
+            }
+        });
     }));
 }
 
@@ -108,15 +119,23 @@ pub extern "system" fn Java_com_mochyy_mochymusic_rust_RustCoreBridge_nativeAnal
         if len <= 0 || len > 1_048_576 || out_len <= 0 || out_len > 128 {
             return;
         }
-        let mut buf = vec![0.0_f32; len as usize];
-        if env.get_float_array_region(&samples, 0, &mut buf).is_ok() {
-            if let Ok(mut analyzer) = SPECTRUM.lock() {
-                if analyzer.levels_db.len() != out_len as usize {
-                    *analyzer = dauxanh_core::dsp::SpectrumAnalyzer::new(out_len as usize);
-                }
-                let levels = analyzer.analyze_mono(&buf, sample_rate.max(8000) as u32);
-                let _ = env.set_float_array_region(&out_bands, 0, levels);
+        PCM_SCRATCH.with(|cell| {
+            let mut buf = cell.borrow_mut();
+            buf.resize(len as usize, 0.0_f32);
+            if env.get_float_array_region(&samples, 0, &mut buf).is_ok() {
+                THREAD_SPECTRUM.with(|spec_cell| {
+                    let mut analyzer = spec_cell.borrow_mut();
+                    if analyzer.levels_db.len() != out_len as usize {
+                        *analyzer = dauxanh_core::dsp::SpectrumAnalyzer::new(out_len as usize);
+                    }
+                    let levels = analyzer.analyze_mono(&buf, sample_rate.max(8000) as u32);
+                    let _ = env.set_float_array_region(&out_bands, 0, levels);
+                });
             }
-        }
+            if buf.capacity() > 65_536 {
+                buf.truncate(2048);
+                buf.shrink_to_fit();
+            }
+        });
     }));
 }

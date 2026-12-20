@@ -192,7 +192,8 @@ class CommunityManager @Inject constructor(
                             latestProfile.isBanned != cur.isBanned ||
                             latestProfile.banReason != cur.banReason ||
                             (latestProfile.avatarUrl.isNotBlank() && latestProfile.avatarUrl != cur.avatarUrl) ||
-                            (latestProfile.avatarFrame.isNotBlank() && latestProfile.avatarFrame != cur.avatarFrame)
+                            (latestProfile.avatarFrame.isNotBlank() && latestProfile.avatarFrame != cur.avatarFrame) ||
+                            latestProfile.totalListenMs > cur.totalListenMs
                         )
                 ) {
                     saveSession(
@@ -203,6 +204,7 @@ class CommunityManager @Inject constructor(
                             banReason = latestProfile.banReason,
                             avatarUrl = latestProfile.avatarUrl.ifBlank { cur.avatarUrl },
                             avatarFrame = latestProfile.avatarFrame.ifBlank { cur.avatarFrame },
+                            totalListenMs = maxOf(cur.totalListenMs, latestProfile.totalListenMs),
                         ),
                     )
                 }
@@ -475,6 +477,7 @@ class CommunityManager @Inject constructor(
             putString("ban_reason", session.banReason)
             putString("avatar_url", session.avatarUrl)
             putString("avatar_frame", session.avatarFrame)
+            putLong("total_listen_ms", session.totalListenMs)
         }
         // Automatically mirror Google OAuth avatar to app profile picture if unset or previously synced from Google
         val avatar = session.avatarUrl
@@ -506,6 +509,7 @@ class CommunityManager @Inject constructor(
             banReason = prefs.getString("ban_reason", "").orEmpty(),
             avatarUrl = prefs.getString("avatar_url", "").orEmpty(),
             avatarFrame = prefs.getString("avatar_frame", "none").orEmpty().ifBlank { "none" },
+            totalListenMs = prefs.getLong("total_listen_ms", 0L),
         )
     }
 

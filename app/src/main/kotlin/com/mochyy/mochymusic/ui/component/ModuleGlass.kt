@@ -74,6 +74,8 @@ private class GlassEffectCache {
     var glass: ActiveGlass? = null
     var width = -1f
     var height = -1f
+    var radiusPx = -1f
+    var lensFactor = 1f
     var margin = -1
     var low = false
     var chrome = 0
@@ -100,6 +102,8 @@ internal fun ModuleChromeGlass(
     modifier: Modifier = Modifier,
     pill: ((Size) -> ChromePill?)? = null,
     obscured: (() -> Boolean)? = null,
+    cornerRadiusPx: (() -> Float)? = null,
+    lensFactor: (() -> Float)? = null,
 ) {
     val density = LocalDensity.current
     val accent = androidx.compose.material3.MaterialTheme.colorScheme.primary.toArgb()
@@ -160,13 +164,25 @@ internal fun ModuleChromeGlass(
                     // Quantize gyro tilt to ~0.25° steps so idle/micro-jitter never rebuilds RenderEffect
                     val qTiltX = if (wantsTilt && !low) ((tilt.rotationY / 16f) * 32f).toInt() / 32f else 0f
                     val qTiltY = if (wantsTilt && !low) ((tilt.rotationX / 16f) * 32f).toInt() / 32f else 0f
-                    if (cache.effect == null || cache.glass !== glass || cache.width != size.width || cache.height != size.height ||
+                    val innerH = (size.height - margin * 2f).coerceAtLeast(2f)
+                    val resolvedRadiusPx = (cornerRadiusPx?.invoke() ?: (innerH * 0.5f)).coerceIn(1f, innerH * 0.5f)
+                    val resolvedLens = (lensFactor?.invoke() ?: 1f).coerceIn(0f, 1f)
+                    val qLens = (resolvedLens * 20f).toInt() / 20f
+                    val qRadius = (resolvedRadiusPx / 2f).toInt() * 2f
+                    val sizeChanged = kotlin.math.abs(cache.width - size.width) >= 1f ||
+                        kotlin.math.abs(cache.height - size.height) >= (if (qLens <= 0.01f) 3f else 1f)
+                    if (cache.effect == null || cache.glass !== glass || sizeChanged ||
+                        kotlin.math.abs(cache.radiusPx - qRadius) >= 1f ||
+                        kotlin.math.abs(cache.lensFactor - qLens) >= 0.04f ||
                         cache.margin != margin || cache.low != low || cache.chrome != chrome || cache.accent != accent ||
                         cache.pillRect != lit?.rect || cache.pillShown != (lit?.shown ?: 0f) || cache.pillLift != (lit?.lift ?: 0f) ||
                         cache.tiltX != qTiltX || cache.tiltY != qTiltY ||
                         cache.kind != surface.kind || cache.density != density.density || cache.blur != blurPx
                     ) {
-                        cache.effect = glassEffect(glass, shader, declared, size, margin.toFloat(), density.density, low, chrome, accent, surface.kind, blurPx, lit, qTiltX, qTiltY)
+                        cache.effect = glassEffect(
+                            glass, shader, declared, size, margin.toFloat(), density.density, low, chrome, accent,
+                            surface.kind, blurPx, lit, qTiltX, qTiltY, qRadius, qLens,
+                        )
                         cache.pillRect = lit?.rect
                         cache.pillShown = lit?.shown ?: 0f
                         cache.pillLift = lit?.lift ?: 0f
@@ -175,6 +191,8 @@ internal fun ModuleChromeGlass(
                         cache.glass = glass
                         cache.width = size.width
                         cache.height = size.height
+                        cache.radiusPx = qRadius
+                        cache.lensFactor = qLens
                         cache.margin = margin
                         cache.low = low
                         cache.chrome = chrome
@@ -221,6 +239,8 @@ private fun glassEffect(
     pill: ChromePill?,
     tiltX: Float = 0f,
     tiltY: Float = 0f,
+    cornerRadiusPx: Float = (size.height / 2f - margin).coerceAtLeast(1f),
+    lensFactor: Float = 1f,
 ): RenderEffect {
     val shader = surfaceShader ?: return android.graphics.RenderEffect.createOffsetEffect(0f, 0f).asComposeRenderEffect()
     fun set(name: String, block: () -> Unit) {
@@ -228,7 +248,7 @@ private fun glassEffect(
     }
     set("size") { shader.setAgslUniform("size", size.width, size.height) }
     set("margin") { shader.setAgslUniform("margin", margin) }
-    set("radius") { shader.setAgslUniform("radius", (size.height / 2f - margin).coerceAtLeast(1f)) }
+    set("radius") { shader.setAgslUniform("radius", cornerRadiusPx.coerceIn(1f, (size.height / 2f - margin).coerceAtLeast(1f))) }
     set("density") { shader.setAgslUniform("density", density) }
     set("quality") { shader.setAgslUniform("quality", if (low) 0f else 1f) }
     set("chrome") { shader.setAgslColorUniform("chrome", chrome) }
@@ -240,7 +260,10 @@ private fun glassEffect(
     set("pillShown") { shader.setAgslUniform("pillShown", pill?.shown ?: 0f) }
     set("pillLift") { shader.setAgslUniform("pillLift", pill?.lift ?: 0f) }
     set("tilt") { shader.setAgslUniform("tilt", tiltX, tiltY) }
-    glass.uniforms.forEach { (name, value) -> set(name) { shader.setAgslUniform(name, value) } }
+    glass.uniforms.forEach { (name, value) ->
+        val scaled = if (name == "refractStrength" || name == "dispersionStrength") value * lensFactor else value
+        set(name) { shader.setAgslUniform(name, scaled) }
+    }
     val lens = agslRenderEffect(shader, "content")
     // the blur goes first, then the shader works on the blurred picture
     val effect = if (blur > 0.5f) {

@@ -96,17 +96,17 @@ private val PlayerSheetAnimationSpec = com.mochyy.mochymusic.ui.utils.MochyMotio
 private val SheetSwipeCommit = 8.dp
 
 // a quick flick down that ended before the sheet was taken still closes it, past this speed and travel
-private val SheetCloseFlick = 900.dp
-private val SheetCloseFlickTravel = 12.dp
+private val SheetCloseFlick = 620.dp
+private val SheetCloseFlickTravel = 10.dp
 
 // let go of the held sheet faster than this and it goes the way the finger went, whatever the distance
-private val SheetReleaseSpeed = 300.dp
+private val SheetReleaseSpeed = 260.dp
 
 // let go slower, and it closes once it was pulled this far down, as one swipe always has; less springs back open
-private val SheetCloseTravel = 36.dp
+private val SheetCloseTravel = 28.dp
 
 // the mini player let go of slowly opens once it was pulled this far up; less drops back into the mini player
-private val SheetOpenTravel = 36.dp
+private val SheetOpenTravel = 28.dp
 
 // how quickly a sheet let go of still settles (matched to PlayerSheetDp sqrt(240) ≈ 15.5); a faster finger raises it
 private const val SettleOmega = 15.5f
@@ -135,8 +135,8 @@ private val PillCornerRadius = 20.dp
 private val PillShape by squarable { RoundedCornerShape(PillCornerRadius) }
 
 private val PillTiltSpring = spring<Float>(
-    dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = 420f,
+    dampingRatio = 0.78f,
+    stiffness = 460f,
 )
 
 /** The mini player's press: how far in (0 to 1), and where it landed, -1 to 1 across the sheet. */
@@ -432,14 +432,19 @@ fun BottomSheet(
                         }
                         .pointerInput(state, isExpandable) {
                             if (!isExpandable) return@pointerInput
-                            // a tap on the collapsed sheet opens it, when open a touch is left alone so the player's background hold can tell it from a button's
+                            // Only consume on confirmed tap so vertical/horizontal drags start immediately on frame 1
                             awaitEachGesture {
-                                val down = awaitFirstDown()
+                                val down = awaitFirstDown(requireUnconsumed = false)
                                 if (state.isExpandedOrExpanding || state.isDismissed || state.progress > 0.35f) return@awaitEachGesture
-                                down.consume()
+                                val slop = viewConfiguration.touchSlop
+                                val downPos = down.position
                                 val up = waitForUpOrCancellation() ?: return@awaitEachGesture
-                                up.consume()
-                                if (!state.isExpandedOrExpanding && !state.isDismissed) coroutineScope.launch { state.expandSoft() }
+                                if ((up.position - downPos).getDistance() <= slop) {
+                                    up.consume()
+                                    if (!state.isExpandedOrExpanding && !state.isDismissed) {
+                                        coroutineScope.launch { state.expandSoft() }
+                                    }
+                                }
                             }
                         }
                         // where the sheet's coordinates are so a drag's start can go to the swipe handler in root coordinates, stored not state since it's only read when a drag starts

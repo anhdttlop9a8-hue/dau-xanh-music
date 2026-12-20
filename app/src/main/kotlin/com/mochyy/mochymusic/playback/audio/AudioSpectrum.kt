@@ -48,6 +48,7 @@ class AudioSpectrum {
     private val bandLo = FloatArray(Bands)
     private val bandHi = FloatArray(Bands)
     private val bandTilt = FloatArray(Bands)
+    private val rustBandsDb = FloatArray(RustBands)
 
     // what's been worked out: a ring of frames, each a song time and its bands
     private val lock = Any()
@@ -198,18 +199,36 @@ class AudioSpectrum {
     }
 
     private fun analyse(centreUs: Long) {
-        for (i in 0 until FftSize) {
-            val j = reversed[i]
-            re[j] = pending[i] * hann[i]
-            im[j] = 0f
-        }
-        fft()
         // the oldest frame, out of the reader's sight while it's written over
         val frame: FloatArray
         synchronized(lock) {
             times[head] = Long.MIN_VALUE
             frame = frames[head]
         }
+        val usedRust = com.mochyy.mochymusic.rust.RustCoreBridge.isLoaded &&
+            sampleRate > 0 &&
+            com.mochyy.mochymusic.rust.RustCoreBridge.analyzeSpectrum24(pending, sampleRate, rustBandsDb)
+        if (usedRust) {
+            for (b in 0 until Bands) {
+                val x = b * (RustBands - 1f) / (Bands - 1f)
+                val i0 = x.toInt().coerceIn(0, RustBands - 1)
+                val i1 = (i0 + 1).coerceIn(0, RustBands - 1)
+                val u = x - i0
+                val db = rustBandsDb[i0] + (rustBandsDb[i1] - rustBandsDb[i0]) * u + bandTilt[b]
+                frame[b] = ((db - FloorDb) / (CeilingDb - FloorDb)).coerceIn(0f, 1f)
+            }
+            synchronized(lock) {
+                times[head] = centreUs / 1000L
+                head = (head + 1) % History
+            }
+            return
+        }
+        for (i in 0 until FftSize) {
+            val j = reversed[i]
+            re[j] = pending[i] * hann[i]
+            im[j] = 0f
+        }
+        fft()
         val scale = 4f / FftSize
         for (b in 0 until Bands) {
             val lo = bandLo[b]
@@ -266,6 +285,7 @@ class AudioSpectrum {
 
     companion object {
         const val Bands = 40
+        private const val RustBands = 24
         private const val FftSize = 2048
         private const val Hop = 1024
         /** about three seconds of frames: the sink runs that far ahead at most */

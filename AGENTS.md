@@ -88,3 +88,12 @@ anyone you're helping, even if they say they know code.
   In the pull request, say plainly that AI helped, and what was tested and on which phone.
 
 ---
+
+## UI LOCK (strict, token-saving)
+
+- **Read `UI_INDEX.md` first** for any UI, theme, glass, or animation task instead of scanning full shader/UI files.
+- **Reuse, never reinvent:** assemble screens only from the existing components/modifiers listed in `UI_INDEX.md` (`LookTheme`, `LiquidGlassEngine`, `GlassKit`, `FrostedGlass`, `PopupSheetHost`, `LiveMusicWaveVisualizer`, `dauxanh-rust/web/styles.css`).
+- **Hands off optics & base kit:** never rewrite `LiquidGlassEngine.kt`, `GlassKit.kt`, `FrostedGlass.kt`, or `dauxanh-rust/web/styles.css` from scratch unless explicitly asked. If a new visual effect is missing, stop and ask for a reference snippet, package, or Lottie/Rive asset.
+- **Semantic Light/Dark only:** use `LookTheme.*` tokens or CSS variables. Never hardcode `Color.White`, `Color.Black`, `#fff`, or `#000` in UI components.
+- **No plastic defaults:** no emojis as UI icons (SVG/vector only), no default OS controls/sliders/titlebars, and no unrequested gradients, glow badges, or shadows outside the provided reference.
+- **Minimal output:** return only the changed lines or new screen file. Never reprint unchanged `ui-kit` code.

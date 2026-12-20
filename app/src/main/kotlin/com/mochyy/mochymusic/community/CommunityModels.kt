@@ -77,6 +77,7 @@ data class CommunitySession(
     val banReason: String = "",
     val avatarUrl: String = "",
     val avatarFrame: String = "none",
+    val totalListenMs: Long = 0L,
 ) {
     val isAdmin: Boolean get() = role.equals("admin", ignoreCase = true)
 }

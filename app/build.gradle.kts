@@ -467,6 +467,7 @@ dependencies {
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.shimmer)
+    implementation(libs.kyant.backdrop)
 
     implementation(libs.media3)
     implementation(libs.media3.session)

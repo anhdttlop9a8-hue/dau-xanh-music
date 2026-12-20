@@ -7,9 +7,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -23,9 +25,19 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
 import com.mochyy.mochymusic.constants.ChromeGlassStyle
 import com.mochyy.mochymusic.constants.ChromeGlassStyleKey
 import com.mochyy.mochymusic.constants.DisableBlurKey
@@ -82,6 +94,10 @@ fun FrostedChromeGlass(
     fallbackBlur: Boolean = true,
     // lets chrome bars outside LocalAppContentObscured pause fallback captures behind the open player
     obscured: (() -> Boolean)? = null,
+    // actual corner radius in px during morph transitions so glass lens never warps to height/2
+    cornerRadiusPx: (() -> Float)? = null,
+    // 0f..1f lens strength multiplier (fades smoothly to 0f while dragging/expanding player sheet)
+    lensFactor: (() -> Float)? = null,
 ) {
     if (LookTheme.noBlur) {
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
@@ -105,9 +121,32 @@ fun FrostedChromeGlass(
         val liquidGlass = remember(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength) {
             LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && liquidGlass.shader != null && state.hasBackdropContent) {
-            ModuleChromeGlass(state, liquidGlass, pureBlack, accentWash, surface, modifier, pill, obscured)
-            return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && state.hasBackdropContent) {
+            if (pill == null) {
+                KyantLiquidGlassBackdrop(
+                    state = state,
+                    pureBlack = pureBlack,
+                    isLightTheme = isLightTheme,
+                    lowEnd = lowEnd,
+                    refractStrength = refractStrength,
+                    dispersionStrength = dispersionStrength,
+                    fresnelStrength = fresnelStrength,
+                    accentWash = accentWash,
+                    obscured = obscured,
+                    cornerRadiusPx = cornerRadiusPx,
+                    lensFactor = lensFactor,
+                    modifier = modifier,
+                )
+                return
+            }
+            if (liquidGlass.shader != null) {
+                ModuleChromeGlass(
+                    state, liquidGlass, pureBlack, accentWash, surface, modifier, pill, obscured,
+                    cornerRadiusPx = cornerRadiusPx,
+                    lensFactor = lensFactor,
+                )
+                return
+            }
         }
         // API 24-32 or backdrop not ready yet: live blur base + Light/Dark optical Liquid Glass Fresnel & chromatic rim
         val baseColor = when {
@@ -142,7 +181,11 @@ fun FrostedChromeGlass(
     if (moduleGlass != null) {
         if (moduleGlass.isNative && moduleGlass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (state.hasBackdropContent) {
-                ModuleChromeGlass(state, moduleGlass, pureBlack, accentWash, surface, modifier, pill, obscured)
+                ModuleChromeGlass(
+                    state, moduleGlass, pureBlack, accentWash, surface, modifier, pill, obscured,
+                    cornerRadiusPx = cornerRadiusPx,
+                    lensFactor = lensFactor,
+                )
                 return
             }
         } else {
@@ -219,6 +262,125 @@ fun rememberIsLiquidGlassMode(): Boolean {
         com.mochyy.mochymusic.constants.VisualEffectMode.ORIGINAL.name -> false
         else -> autoLiquidCapable
     }
+}
+
+@Composable
+private fun KyantLiquidGlassBackdrop(
+    state: GlassState,
+    pureBlack: Boolean,
+    isLightTheme: Boolean,
+    lowEnd: Boolean,
+    refractStrength: Float,
+    dispersionStrength: Float,
+    fresnelStrength: Float,
+    accentWash: (() -> Color)?,
+    obscured: (() -> Boolean)?,
+    cornerRadiusPx: (() -> Float)?,
+    lensFactor: (() -> Float)?,
+    modifier: Modifier = Modifier,
+) {
+    var relPosition by remember(state) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val ownCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val currentObscured by rememberUpdatedState(obscured)
+    val currentWash by rememberUpdatedState(accentWash)
+    DisposableEffect(state) {
+        val refresh = {
+            val coords = ownCoords[0]
+            if (coords != null && coords.isAttached && currentObscured?.invoke() != true) {
+                val rel = state.relativeOffsetOf(coords)
+                if (kotlin.math.abs(rel.x - relPosition.x) > 0.5f || kotlin.math.abs(rel.y - relPosition.y) > 0.5f) {
+                    relPosition = rel
+                }
+            }
+        }
+        state.addPositionListener(refresh)
+        onDispose { state.removePositionListener(refresh) }
+    }
+
+    val containerColor = when {
+        isLightTheme -> Color(0xFFFAFAFA).copy(alpha = 0.36f)
+        pureBlack -> Color.Black.copy(alpha = 0.34f)
+        else -> Color(0xFF121212).copy(alpha = 0.36f)
+    }
+
+    val canvasBackdrop = rememberCanvasBackdrop {
+        if (currentObscured?.invoke() == true) return@rememberCanvasBackdrop
+        state.resetGeneration
+        val node = state.renderNode
+        if (node != null && glassNodeHasContent(node)) {
+            translate(left = -relPosition.x, top = -relPosition.y) {
+                drawIntoCanvas { it.nativeCanvas.drawGlassNode(node) }
+            }
+            val wash = currentWash?.invoke()
+            if (wash != null && wash.alpha > 0f) drawRect(wash.copy(alpha = wash.alpha * 0.45f))
+        } else {
+            drawRect(if (isLightTheme) Color(0xFFF4F7F5) else Color(0xFF121815))
+        }
+    }
+
+    val cachedRadius = remember { floatArrayOf(-1f) }
+    val cachedShape = remember { arrayOf<androidx.compose.ui.graphics.Shape>(androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)) }
+    val resolveShape: () -> androidx.compose.ui.graphics.Shape = remember(cornerRadiusPx) {
+        {
+            val px = cornerRadiusPx?.invoke()
+            if (px == null) {
+                androidx.compose.foundation.shape.RoundedCornerShape(percent = 50)
+            } else {
+                val safe = px.coerceAtLeast(0f)
+                if (kotlin.math.abs(cachedRadius[0] - safe) >= 0.5f) {
+                    cachedRadius[0] = safe
+                    cachedShape[0] = androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(
+                        topLeft = safe,
+                        topRight = safe,
+                        bottomRight = safe,
+                        bottomLeft = safe,
+                    )
+                }
+                cachedShape[0]
+            }
+        }
+    }
+
+    val rClamp = refractStrength.coerceIn(0.2f, 2.0f)
+    val dClamp = dispersionStrength.coerceIn(0.0f, 2.0f)
+    val fClamp = fresnelStrength.coerceIn(0.2f, 1.5f)
+    val highlightAlpha = (if (isLightTheme) 0.90f else 0.72f) * fClamp.coerceIn(0.3f, 1.0f)
+
+    Box(
+        modifier = modifier
+            .onGloballyPositioned { coords ->
+                ownCoords[0] = coords
+                if (currentObscured?.invoke() == true) return@onGloballyPositioned
+                val rel = state.relativeOffsetOf(coords)
+                if (kotlin.math.abs(rel.x - relPosition.x) > 0.5f || kotlin.math.abs(rel.y - relPosition.y) > 0.5f) {
+                    relPosition = rel
+                }
+            }
+            .drawBackdrop(
+                backdrop = canvasBackdrop,
+                shape = resolveShape,
+                effects = {
+                    val lf = (lensFactor?.invoke() ?: 1f).coerceIn(0f, 1f)
+                    vibrancy()
+                    blur(radius = (if (lowEnd) 5.dp else 7.dp).toPx())
+                    if (lf > 0.02f) {
+                        lens(
+                            refractionHeight = (if (lowEnd) 10.dp else 18.dp).toPx() * rClamp * lf,
+                            refractionAmount = (if (lowEnd) 14.dp else 24.dp).toPx() * rClamp * lf,
+                            depthEffect = !lowEnd,
+                            chromaticAberration = !lowEnd && dClamp > 0.1f,
+                        )
+                    }
+                },
+                highlight = {
+                    Highlight.Default.copy(
+                        alpha = highlightAlpha.coerceIn(0f, 1f),
+                    )
+                },
+                shadow = null,
+                onDrawSurface = { drawRect(containerColor) },
+            ),
+    )
 }
 
 @Composable

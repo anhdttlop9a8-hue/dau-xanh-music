@@ -2127,6 +2127,30 @@ private fun SheetPillGlass(
     val density = LocalDensity.current
     val startPx = with(density) { pillFrame.start.toPx() }
     val endPx = with(density) { pillFrame.end.toPx() }
+    val pillCornerDp = when {
+        com.mochyy.mochymusic.ui.theme.LookShapes.square -> 0.dp
+        merged -> pillFrame.height / 2
+        else -> 20.dp
+    }
+    val realCornerPx: () -> Float = remember(progressProvider, pillCornerDp, density) {
+        {
+            if (com.mochyy.mochymusic.ui.theme.LookShapes.square) 0f
+            else {
+                val p = progressProvider().coerceIn(0f, 1f)
+                val openRelease = ((1f - p) / 0.14f).coerceIn(0f, 1f)
+                val openSmooth = openRelease * openRelease * (3f - 2f * openRelease)
+                val midCorner = androidx.compose.ui.unit.lerp(pillCornerDp, 32.dp, p)
+                with(density) { (midCorner * openSmooth).toPx() }
+            }
+        }
+    }
+    // Fade optical lens refraction out cleanly as soon as the sheet starts dragging/expanding so edges never warp
+    val dynamicLensFactor: () -> Float = remember(progressProvider) {
+        {
+            val p = progressProvider().coerceIn(0f, 1f)
+            1f - smoothstep(((p - 0.01f) / 0.11f).coerceIn(0f, 1f))
+        }
+    }
     Box(
         modifier = Modifier
             .sheetShapeLayout(progressProvider, endpointsPx, startPx, endPx)
@@ -2141,6 +2165,8 @@ private fun SheetPillGlass(
             accentWash = accentWash,
             modifier = Modifier.fillMaxSize(),
             surface = com.mochyy.mochymusic.ui.component.ChromeSurface.MiniPlayer,
+            cornerRadiusPx = realCornerPx,
+            lensFactor = dynamicLensFactor,
         )
     }
 }

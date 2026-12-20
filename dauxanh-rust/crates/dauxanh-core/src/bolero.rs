@@ -6,16 +6,12 @@ const BLOCKED_KEYWORDS: &[&str] = &[
     "nhac tru tinh",
     "tru tinh",
     "lien khuc",
-    "lk ",
-    "lk.",
     "nhac song",
     "ha tay",
-    "organ",
     "cai luong",
     "tan co",
     "vong co",
     "quan ho",
-    "cheo ",
     "karaoke",
     "beat karaoke",
     "nhac che",
@@ -35,6 +31,13 @@ const BLOCKED_KEYWORDS: &[&str] = &[
     "nhac xua",
     "nhac hai ngoai",
     "song ca tru tinh",
+];
+
+// Standalone word/phrase tokens (punctuation-safe so "lk," matches while "organic" does not)
+const BLOCKED_TOKEN_PHRASES: &[&str] = &[
+    "lk",
+    "cheo",
+    "organ",
 ];
 
 const BLOCKED_ARTISTS: &[&str] = &[
@@ -73,14 +76,12 @@ pub fn fold_vi(raw: &str) -> String {
         if ('\u{0300}'..='\u{036F}').contains(&ch) {
             continue;
         }
-        if ch.is_whitespace() {
-            if !last_space {
-                out.push(' ');
-                last_space = true;
-            }
-        } else {
+        if ch.is_alphanumeric() {
             out.push(ch);
             last_space = false;
+        } else if !last_space {
+            out.push(' ');
+            last_space = true;
         }
     }
     out.trim().to_string()
@@ -88,7 +89,10 @@ pub fn fold_vi(raw: &str) -> String {
 
 pub fn is_unwanted_text(title: &str, subtitle: &str) -> bool {
     let text = format!(" {} {} ", fold_vi(title), fold_vi(subtitle));
-    if BLOCKED_KEYWORDS.iter().any(|kw| text.contains(kw)) {
+    if BLOCKED_KEYWORDS.iter().any(|kw| text.contains(&format!(" {kw} "))) {
+        return true;
+    }
+    if BLOCKED_TOKEN_PHRASES.iter().any(|tok| text.contains(&format!(" {tok} "))) {
         return true;
     }
     if BLOCKED_ARTISTS
@@ -98,4 +102,18 @@ pub fn is_unwanted_text(title: &str, subtitle: &str) -> bool {
         return true;
     }
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_punctuation_without_false_positive() {
+        assert!(is_unwanted_text("LK, Nhạc Vàng Bất Hủ", "Various"));
+        assert!(is_unwanted_text("Chèo cổ", "Nghệ nhân"));
+        assert!(is_unwanted_text("Lệ Quyên - Đêm đông", ""));
+        assert!(!is_unwanted_text("Organic Chemistry", "Billie"));
+        assert!(!is_unwanted_text("Sơn Tùng M-TP - Chúng Ta Của Hiện Tại", ""));
+    }
 }

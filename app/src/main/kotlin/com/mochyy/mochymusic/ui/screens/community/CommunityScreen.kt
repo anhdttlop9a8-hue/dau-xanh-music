@@ -829,11 +829,16 @@ fun CommunityScreen(navController: NavController) {
 
     if (showProfileEditDialog) {
         val cur = session
+        val localDb = com.mochyy.mochymusic.LocalDatabase.current
+        val localListenMs by localDb.totalListeningTimeMs().collectAsState(initial = 0L)
+        val totalListenMs = maxOf(localListenMs, cur?.totalListenMs ?: 0L)
         com.mochyy.mochymusic.ui.component.ProfileEditDialog(
             initialName = localUsername.ifBlank { cur?.username.orEmpty() },
             initialPhoto = localProfilePic.ifBlank { cur?.avatarUrl.orEmpty() },
             initialFrameId = localAvatarFrame.takeIf { it.isNotBlank() && it != "none" } ?: cur?.avatarFrame ?: "none",
             googleAvatarFallback = cur?.avatarUrl.orEmpty(),
+            totalListenMs = totalListenMs,
+            isAdmin = cur?.isAdmin == true,
             onSave = { newName, newPhoto, newFrame ->
                 manager.updateMyProfile(newName, newPhoto, newFrame)
             },
