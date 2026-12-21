@@ -1,0 +1,104 @@
+name: Dau xanh iOS Rust (.ipa)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version name (e.g. 2.8.1)'
+        required: true
+        default: '2.8.1'
+      attach_release:
+        description: 'Attach .ipa to existing GitHub Release for v<version>'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    name: Build iOS Rust (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Rust iOS target & XcodeGen
+        run: |
+          rustup target add aarch64-apple-ios
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VER="${{ github.event.inputs.version }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build Rust static library (libdauxanh_core.a for aarch64-apple-ios)
+        run: |
+          export IPHONEOS_DEPLOYMENT_TARGET=15.0
+          cargo build --release --manifest-path dauxanh-rust/Cargo.toml -p dauxanh-ios-ffi --target aarch64-apple-ios
+          mkdir -p dauxanh-rust/ios/Libs
+          cp dauxanh-rust/target/aarch64-apple-ios/release/libdauxanh_core.a dauxanh-rust/ios/Libs/libdauxanh_core.a
+          ls -lh dauxanh-rust/ios/Libs/libdauxanh_core.a
+          lipo -info dauxanh-rust/ios/Libs/libdauxanh_core.a
+
+      - name: Generate Xcode project & build arm64 unsigned .ipa
+        run: |
+          VER="${{ steps.ver.outputs.version }}"
+          cd dauxanh-rust/ios
+          xcodegen generate
+          xcodebuild \
+            -project DauXanhMusic.xcodeproj \
+            -scheme DauXanhMusic \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            MARKETING_VERSION="$VER" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+          APP_PATH="build/Build/Products/Release-iphoneos/DauXanhMusic.app"
+          test -d "$APP_PATH"
+          lipo -info "$APP_PATH/DauXanhMusic"
+          mkdir -p "$GITHUB_WORKSPACE/out/Payload"
+          cp -R "$APP_PATH" "$GITHUB_WORKSPACE/out/Payload/DauXanhMusic.app"
+          cd "$GITHUB_WORKSPACE/out"
+          zip -qry "dauxanh-${VER}-ios-rust.ipa" Payload
+          rm -rf Payload
+          unzip -t "dauxanh-${VER}-ios-rust.ipa" | tail -n 5
+          ls -lh "dauxanh-${VER}-ios-rust.ipa"
+
+      - name: Upload iOS .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dauxanh-ios-rust
+          path: out/*.ipa
+          if-no-files-found: error
+
+      - name: Attach .ipa to GitHub Release
+        if: github.event_name == 'push' || github.event.inputs.attach_release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          IPA="out/dauxanh-${{ steps.ver.outputs.version }}-ios-rust.ipa"
+          for i in 1 2 3 4 5; do
+            if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+              gh release upload "$TAG" "$IPA" --clobber --repo "${{ github.repository }}"
+              exit 0
+            fi
+            echo "Waiting for release $TAG (attempt $i)..."
+            sleep 25
+          done
+          echo "Release $TAG not published yet; .ipa remains available as workflow artifact."

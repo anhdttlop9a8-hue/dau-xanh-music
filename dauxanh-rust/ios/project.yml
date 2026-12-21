@@ -1,0 +1,51 @@
+name: DauXanhMusic
+options:
+  bundleIdPrefix: com.dauxanh
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "15.0"
+settings:
+  base:
+    MARKETING_VERSION: "2.8.1"
+    CURRENT_PROJECT_VERSION: "281"
+    SWIFT_VERSION: "5.9"
+    ENABLE_BITCODE: NO
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: NO
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  DauXanhMusic:
+    type: application
+    platform: iOS
+    sources:
+      - path: DauXanhMusic
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dauxanh.music
+        INFOPLIST_FILE: DauXanhMusic/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: DauXanhMusic/DauXanhMusic-Bridging-Header.h
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Libs"
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/../crates/dauxanh-ios-ffi/include"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-ldauxanh_core"
+          - "-lresolv"
+          - "-liconv"
+          - "-framework"
+          - "Security"
+          - "-framework"
+          - "SystemConfiguration"
+          - "-framework"
+          - "CoreFoundation"
+          - "-framework"
+          - "AVFoundation"
+          - "-framework"
+          - "WebKit"
+          - "-ObjC"
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
