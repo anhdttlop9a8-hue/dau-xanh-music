@@ -405,15 +405,16 @@ private fun KyantLiquidGlassBackdrop(
                         },
                         shadow = null,
                         onDrawSurface = {
-                            val lit = currentPill(size) ?: return@onDrawSurface
-                            if (lit.shown <= 0.02f) return@onDrawSurface
-                            val r = (lit.rect.height * 0.5f).coerceAtLeast(1f)
-                            drawRoundRect(
-                                color = pillSurface.copy(alpha = pillSurface.alpha * lit.shown),
-                                topLeft = androidx.compose.ui.geometry.Offset(lit.rect.left, lit.rect.top),
-                                size = androidx.compose.ui.geometry.Size(lit.rect.width, lit.rect.height),
-                                cornerRadius = CornerRadius(r, r),
-                            )
+                            val lit = currentPill(size)
+                            if (lit != null && lit.shown > 0.02f) {
+                                val r = (lit.rect.height * 0.5f).coerceAtLeast(1f)
+                                drawRoundRect(
+                                    color = pillSurface.copy(alpha = pillSurface.alpha * lit.shown),
+                                    topLeft = androidx.compose.ui.geometry.Offset(lit.rect.left, lit.rect.top),
+                                    size = androidx.compose.ui.geometry.Size(lit.rect.width, lit.rect.height),
+                                    cornerRadius = CornerRadius(r, r),
+                                )
+                            }
                         },
                     ),
             )
