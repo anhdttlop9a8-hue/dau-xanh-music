@@ -171,14 +171,14 @@ private fun ReadingCard(reading: AudioAnalysisRepository.State.Reading?, key: St
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.aa_reading),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = stringResource(R.string.aa_percent, (progress * 100).toInt().toString()),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -201,7 +201,7 @@ private fun ReadingCard(reading: AudioAnalysisRepository.State.Reading?, key: St
                 .height(6.dp)
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2f)
-                    drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = radius)
+                    drawRoundRect(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f), cornerRadius = radius)
                     drawRoundRect(AnalysisColors.Accent, size = Size(size.width * shown, size.height), cornerRadius = radius)
                 },
         )
@@ -230,7 +230,7 @@ private fun ReadingCard(reading: AudioAnalysisRepository.State.Reading?, key: St
 @Composable
 private fun FailedCard(onRetry: () -> Unit) {
     InfoCard {
-        Text(text = stringResource(R.string.aa_failed), color = Color.White, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = stringResource(R.string.aa_failed), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(12.dp))
         InfoPill(text = stringResource(R.string.aa_try_again), filled = true, onClick = onRetry)
     }
@@ -253,7 +253,7 @@ fun AudioAnalysisBanner(onClick: () -> Unit) {
         BannerGlyph()
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.aa_banner_title), color = Color.White, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(R.string.aa_banner_title), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(2.dp))
             Text(text = stringResource(R.string.aa_banner_desc), color = InfoMuted, fontSize = 12.sp, lineHeight = 16.sp)
         }
@@ -261,7 +261,7 @@ fun AudioAnalysisBanner(onClick: () -> Unit) {
         Icon(
             painter = painterResource(R.drawable.navigate_next),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.6f),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
             modifier = Modifier.size(22.dp),
         )
     }

@@ -120,7 +120,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
             Spacer(modifier = Modifier.height(22.dp))
             Text(
                 text = stringResource(R.string.ps_speed_title),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -159,7 +159,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(R.string.ps_speed_reset),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -179,7 +179,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = RemoteFocus,
@@ -189,7 +189,7 @@ fun PlaybackSpeedSheet(onDismiss: () -> Unit) {
             ) {
                 Text(
                     text = stringResource(android.R.string.ok),
-                    color = Color.Black,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -219,7 +219,7 @@ private fun OnlyThisSongRow(checked: Boolean, songTitle: String?, enabled: Boole
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.speed_only_this_song),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -250,7 +250,7 @@ private fun ValueSlider(label: String, value: Float, onValueChange: (Float) -> U
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = label,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f),

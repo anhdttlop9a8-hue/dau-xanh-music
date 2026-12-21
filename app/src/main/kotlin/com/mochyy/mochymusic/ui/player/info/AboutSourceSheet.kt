@@ -106,7 +106,7 @@ private fun SourceRow(source: AboutSource, preview: String, isSelected: Boolean,
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = source.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(text = source.label, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(
                 text = preview,
                 color = InfoMuted,
@@ -122,9 +122,9 @@ private fun SourceRow(source: AboutSource, preview: String, isSelected: Boolean,
                 .size(24.dp)
                 .graphicsLayer { alpha = checkAlpha }
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.Black, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Check, contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, modifier = Modifier.size(16.dp))
         }
     }
 }

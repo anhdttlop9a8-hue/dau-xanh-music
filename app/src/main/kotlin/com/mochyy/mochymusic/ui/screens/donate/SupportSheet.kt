@@ -85,7 +85,7 @@ private fun SupportSheetContent() {
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-1).sp,
                 textAlign = TextAlign.Center,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
             Spacer(Modifier.height(14.dp))
             Text(

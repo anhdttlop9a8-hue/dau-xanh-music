@@ -93,7 +93,7 @@ internal fun PickRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -101,7 +101,7 @@ internal fun PickRow(
             )
             Text(
                 text = if (inPlaylist) "In this playlist · $artists" else artists,
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 fontSize = 12.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -124,12 +124,12 @@ internal fun PickBox(checked: Boolean) {
             .size(18.dp)
             .clip(RoundedCornerShape(5.dp))
             // Read in the draw pass, so the tick animating doesn't recompose the row.
-            .drawBehind { drawRect(lerp(Color.White.copy(alpha = 0.2f), Color.White, fill)) },
+            .drawBehind { drawRect(lerp(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.2f), com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fill)) },
     ) {
         Icon(
             painter = painterResource(R.drawable.check),
             contentDescription = null,
-            tint = Color.Black,
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
             modifier = Modifier
                 .size(14.dp)
                 .graphicsLayer {
@@ -149,7 +149,7 @@ internal fun AddMusicChip(text: String, selected: Boolean, onClick: () -> Unit) 
         modifier = Modifier
             .heightIn(min = 32.dp)
             .clip(RoundedCornerShape(percent = 50))
-            .background(if (selected) Color.White else MenuRowSurface)
+            .background(if (selected) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk else MenuRowSurface)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = RemoteFocus,
@@ -159,7 +159,7 @@ internal fun AddMusicChip(text: String, selected: Boolean, onClick: () -> Unit) 
     ) {
         Text(
             text = text,
-            color = if (selected) Color.Black else Color.White,
+            color = if (selected) com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -193,7 +193,7 @@ internal fun PickRowBones(rows: Int = 6) {
 internal fun SheetNote(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.55f),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
         fontSize = 14.sp,
         textAlign = TextAlign.Center,
         modifier = Modifier

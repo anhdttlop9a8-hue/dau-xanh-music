@@ -51,7 +51,7 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import java.io.File
 
 /** the darker card a module's row and the empty slots sit on, the mock's #131313 */
-internal val ModuleRowColor = Color(0xFF131314)
+internal val ModuleRowColor: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
 
 /** green on, grey off, amber when it needs something (signing in, a server that didn't answer) */
 internal val StatusOn = Color(0xFF30D158)
@@ -273,10 +273,10 @@ internal fun DashedSlot(text: String, onClick: () -> Unit, compact: Boolean = fa
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PlusSquare(size = 38.dp)
                 Spacer(Modifier.width(14.dp))
-                Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = Color.White.copy(alpha = 0.88f))
+                Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f))
             }
         } else {
-            Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp, letterSpacing = (-0.3).sp, color = Color.White.copy(alpha = 0.88f))
+            Text(text, fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp, letterSpacing = (-0.3).sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f))
             Spacer(Modifier.height(14.dp))
             PlusSquare(size = 48.dp)
         }
@@ -293,6 +293,6 @@ private fun PlusSquare(size: Dp) {
             .background(Color(0xFF28282D)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.add), null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(size * 0.46f))
+        Icon(painterResource(R.drawable.add), null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f), modifier = Modifier.size(size * 0.46f))
     }
 }

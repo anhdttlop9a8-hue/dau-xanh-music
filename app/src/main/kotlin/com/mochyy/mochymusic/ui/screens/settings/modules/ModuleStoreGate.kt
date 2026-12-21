@@ -75,19 +75,23 @@ internal fun PopupSheetState.showStoreWelcome(name: String, onNext: () -> Unit, 
         surface = WelcomeSurface,
         onClosed = { if (!agreed) onNotNow() },
         buttonBar = {
-            val read = rememberReadToEnd(scroll)
-            SheetPillButton(
-                text = stringResource(if (read) R.string.module_store_next else R.string.module_store_read_first),
-                enabled = read,
-                onClick = {
-                    agreed = true
-                    onNext()
-                    sheet?.dismiss()
-                },
-            )
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+                val read = rememberReadToEnd(scroll)
+                SheetPillButton(
+                    text = stringResource(if (read) R.string.module_store_next else R.string.module_store_read_first),
+                    enabled = read,
+                    onClick = {
+                        agreed = true
+                        onNext()
+                        sheet?.dismiss()
+                    },
+                )
+            }
         },
     ) {
-        WelcomeContent(name, scroll)
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+            WelcomeContent(name, scroll)
+        }
     }
 }
 

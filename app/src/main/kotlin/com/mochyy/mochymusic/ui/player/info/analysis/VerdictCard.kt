@@ -91,10 +91,10 @@ internal fun VerdictCard(report: AudioReport) {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f))
                     .padding(horizontal = 9.dp, vertical = 4.dp),
             ) {
-                Text(text = look.chip.uppercase(), color = Color.White.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em)
+                Text(text = look.chip.uppercase(), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.04.em)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -102,14 +102,14 @@ internal fun VerdictCard(report: AudioReport) {
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(look.title),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 22.sp,
             lineHeight = 26.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.02).em,
         )
         Spacer(Modifier.height(4.dp))
-        Text(text = detailOf(report), color = Color.White.copy(alpha = 0.82f), fontSize = 14.sp, lineHeight = 19.sp)
+        Text(text = detailOf(report), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.82f), fontSize = 14.sp, lineHeight = 19.sp)
         Hairline()
         StatRow {
             BitDepthStat(report, Modifier.weight(1f))
@@ -213,11 +213,11 @@ private fun ScoreRing(score: Int, color: Color) {
             val stroke = 7.dp.toPx()
             val inset = stroke / 2f
             val arcSize = Size(size.width - stroke, size.height - stroke)
-            drawArc(Color.White.copy(alpha = 0.08f), 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+            drawArc(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f), 0f, 360f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
             drawArc(color, -90f, 360f * score / 100f, useCenter = false, topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(text = score.toString(), color = Color.White, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+            Text(text = score.toString(), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
             Text(text = stringResource(R.string.aa_out_of_100), color = InfoMuted, fontSize = 10.sp)
         }
     }
@@ -232,19 +232,19 @@ private fun ScorePart(label: String, value: Int, outOf: Int) {
                 .weight(1f)
                 .height(5.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)),
         ) {
             Box(
                 Modifier
                     .fillMaxWidth(value / outOf.toFloat())
                     .height(5.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(Color.White.copy(alpha = 0.75f)),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.75f)),
             )
         }
         Text(
             text = stringResource(R.string.aa_score_part, value, outOf),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier

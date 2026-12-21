@@ -77,7 +77,7 @@ private fun PathCard(icon: Painter, title: String, description: String, onClick:
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
             PageBadge(icon = icon, size = 44.dp)
             Spacer(Modifier.height(34.dp))
-            Text(title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = OnbTitleTracking)
+            Text(title, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = OnbTitleTracking)
             Spacer(Modifier.height(4.dp))
             Text(description, color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 16.sp)
         }
@@ -99,7 +99,7 @@ internal fun WelcomeBackPage(
     val clouds = if (driveAvailable) OnboardingClouds + CloudKind.GoogleDrive else OnboardingClouds
     OnboardingPage(
         badge = {
-            Icon(painterResource(R.drawable.ic_mochy_mark), contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
+            Icon(painterResource(R.drawable.ic_mochy_mark), contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(40.dp))
         },
         title = stringResource(R.string.onb_welcome_back_title),
         subtitle = stringResource(R.string.onb_welcome_back_subtitle),
@@ -174,12 +174,12 @@ private fun BackRow(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 if (label != null) Text(label, color = Onb.Muted, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 if (description != null) Text(description, color = Onb.Muted, fontSize = 12.sp, maxLines = 2)
             }
             if (busy) {
                 Spacer(Modifier.width(10.dp))
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
             }
         }
     }

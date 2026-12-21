@@ -301,7 +301,7 @@ internal fun CollectionItemCard(
                 Icon(
                     painter = painterResource(R.drawable.playlist_add),
                     contentDescription = stringResource(R.string.svc_integration_import_playlist),
-                    tint = Color.White,
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -336,7 +336,7 @@ internal fun ArtworkTile(
             Icon(
                 painter = painterResource(fallbackIcon),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.75f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.75f),
                 modifier = Modifier.size((sizeDp * 0.45f).dp),
             )
         }

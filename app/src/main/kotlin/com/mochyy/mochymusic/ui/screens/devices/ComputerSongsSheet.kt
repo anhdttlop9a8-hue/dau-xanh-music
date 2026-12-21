@@ -111,14 +111,14 @@ private fun SongLine(song: MediaMetadata, onPlay: () -> Unit, onSave: () -> Unit
             song.thumbnailUrl?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(44.dp)) }
         }
         Column(Modifier.weight(1f)) {
-            Text(song.title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(song.title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             song.artists.firstOrNull()?.let {
                 Text(it.name, fontFamily = InterFontFamily, fontSize = 12.sp, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.width(4.dp))
         IconButton(onClick = onSave) {
-            Icon(Icons.Rounded.Download, contentDescription = stringResource(R.string.computer_save), tint = Color.White)
+            Icon(Icons.Rounded.Download, contentDescription = stringResource(R.string.computer_save), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
         }
     }
 }

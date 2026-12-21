@@ -53,7 +53,7 @@ private const val Floor16 = -98.1f
 private const val Floor24 = -146.3f
 private val AxisWidth = 40.dp
 private val FreqAxisHeight = 16.dp
-private val LabelStyle = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp)
+private val LabelStyle: TextStyle get() = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 9.sp)
 
 @Composable
 internal fun SpectrumCard(spectrum: Spectrum, cutoffHz: Float?) {
@@ -64,7 +64,7 @@ internal fun SpectrumCard(spectrum: Spectrum, cutoffHz: Float?) {
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Legend(AnalysisColors.Accent, stringResource(R.string.aa_spectrum_peak))
-            Legend(Color.White.copy(alpha = 0.7f), stringResource(R.string.aa_spectrum_average))
+            Legend(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f), stringResource(R.string.aa_spectrum_average))
         }
         Spacer(Modifier.height(12.dp))
         SpectrumPlot(
@@ -99,7 +99,7 @@ private fun SpectrumReadout(spectrum: Spectrum, probe: () -> Offset?, plot: () -
             context.getString(R.string.aa_db, level(spectrum.peakDb[index].coerceAtLeast(BottomDb), 0)),
         )
     }
-    Text(text = text, color = if (point == null) InfoMuted else Color.White, fontSize = 12.sp, lineHeight = 16.sp)
+    Text(text = text, color = if (point == null) InfoMuted else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 12.sp, lineHeight = 16.sp)
 }
 
 @Composable
@@ -157,29 +157,29 @@ private fun SpectrumPlot(
                     drawRect(AnalysisColors.Plot, topLeft = area.topLeft, size = area.size)
                     dbLabels.forEach { (i, label) ->
                         val yy = y(-25f * i)
-                        drawLine(Color.White.copy(alpha = 0.07f), Offset(area.left, yy), Offset(area.right, yy), strokeWidth = 1f)
+                        drawLine(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.07f), Offset(area.left, yy), Offset(area.right, yy), strokeWidth = 1f)
                         drawText(label, topLeft = Offset(area.left - label.size.width - 5.dp.toPx(), (yy - label.size.height / 2f).coerceAtLeast(0f)))
                     }
                     freqLabels.forEach { (hz, label) ->
                         val xx = area.left + area.width * hz / spectrum.nyquistHz
-                        drawLine(Color.White.copy(alpha = 0.07f), Offset(xx, area.top), Offset(xx, area.bottom), strokeWidth = 1f)
+                        drawLine(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.07f), Offset(xx, area.top), Offset(xx, area.bottom), strokeWidth = 1f)
                         drawText(label, topLeft = Offset(xx - label.size.width / 2f, area.bottom + 3.dp.toPx()))
                     }
                     floorLabels.forEach { (db, label) ->
                         val yy = y(db)
-                        drawLine(Color.White.copy(alpha = 0.3f), Offset(area.left, yy), Offset(area.right, yy), strokeWidth = 1f, pathEffect = dash)
+                        drawLine(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.3f), Offset(area.left, yy), Offset(area.right, yy), strokeWidth = 1f, pathEffect = dash)
                         drawText(label, topLeft = Offset(area.right - label.size.width - 4.dp.toPx(), yy - label.size.height - 1.dp.toPx()))
                     }
                     drawPath(fill, fillBrush)
                     drawPath(peak, AnalysisColors.Accent, style = Stroke(width = 1.5.dp.toPx()))
-                    drawPath(average, Color.White.copy(alpha = 0.7f), style = Stroke(width = 1.dp.toPx()))
+                    drawPath(average, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f), style = Stroke(width = 1.dp.toPx()))
                     cutoffHz?.let { hz ->
                         val xx = area.left + area.width * hz / spectrum.nyquistHz
                         drawLine(AnalysisColors.Bad, Offset(xx, area.top), Offset(xx, area.bottom), strokeWidth = 1.2.dp.toPx(), pathEffect = dash)
                     }
                     probe()?.let { point ->
                         val xx = point.x.coerceIn(area.left, area.right)
-                        drawLine(Color.White.copy(alpha = 0.8f), Offset(xx, area.top), Offset(xx, area.bottom), strokeWidth = 1.dp.toPx())
+                        drawLine(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f), Offset(xx, area.top), Offset(xx, area.bottom), strokeWidth = 1.dp.toPx())
                     }
                 }
             },
@@ -202,7 +202,7 @@ internal fun ToneCard(tone: Tone) {
         rows.forEach { (name, range, db) ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 5.dp)) {
                 Column(modifier = Modifier.width(92.dp)) {
-                    Text(text = stringResource(name), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(text = stringResource(name), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text(text = stringResource(range), color = InfoMuted, fontSize = 10.5.sp)
                 }
                 // -48 db and under is an empty bar, 0 db (all the energy) a full one
@@ -212,7 +212,7 @@ internal fun ToneCard(tone: Tone) {
                         .weight(1f)
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color.White.copy(alpha = 0.06f)),
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.06f)),
                 ) {
                     Box(
                         Modifier
@@ -224,7 +224,7 @@ internal fun ToneCard(tone: Tone) {
                 }
                 Text(
                     text = stringResource(R.string.aa_db, level(db)),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier

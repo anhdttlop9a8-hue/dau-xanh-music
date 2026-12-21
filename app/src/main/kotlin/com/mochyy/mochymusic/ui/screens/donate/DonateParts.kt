@@ -39,7 +39,7 @@ internal const val CharacterAspect = 1013f / 768f
 // gap between the sheet's handle row and the top of her hair
 internal val CharacterTop = 24.dp
 
-internal val DonateSoftText = Color.White.copy(alpha = 0.72f)
+internal val DonateSoftText: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
 
 /** about half the sheet wide like the mocks, but small enough on a short or sideways screen that the words still fit */
 internal fun characterWidth(maxWidth: Dp, maxHeight: Dp): Dp =
@@ -93,7 +93,7 @@ internal fun DonatePillButton(
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.4).sp,
-            color = if (quiet) Color.White.copy(alpha = 0.38f) else Color.White,
+            color = if (quiet) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.38f) else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

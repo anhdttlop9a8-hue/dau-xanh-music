@@ -174,7 +174,7 @@ private fun PairingCodeBlock(code: PairingCode?) {
         fontFamily = FontFamily.Monospace,
         fontSize = 40.sp,
         letterSpacing = 10.sp,
-        color = Color.White,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         maxLines = 1,
     )
     Spacer(Modifier.height(8.dp))
@@ -183,7 +183,7 @@ private fun PairingCodeBlock(code: PairingCode?) {
         val unit = size.width / bars.sum()
         var x = 0f
         bars.forEachIndexed { index, width ->
-            if (index % 2 == 0) drawRect(Color.White.copy(alpha = 0.85f), Offset(x, 0f), Size(width * unit, size.height))
+            if (index % 2 == 0) drawRect(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f), Offset(x, 0f), Size(width * unit, size.height))
             x += width * unit
         }
     }
@@ -225,7 +225,7 @@ private fun LookingRow() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.devices_looking), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
+            Text(stringResource(R.string.devices_looking), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
             Text(stringResource(R.string.devices_looking_detail), fontFamily = InterFontFamily, fontSize = 12.sp, lineHeight = 16.sp, color = Muted)
         }
         Spacer(Modifier.width(10.dp))
@@ -237,7 +237,7 @@ private fun LookingRow() {
                         .size(6.dp)
                         .graphicsLayer { alpha = if (phase.toInt() == index) 0.9f else 0.25f }
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                 )
             }
         }
@@ -256,10 +256,10 @@ private fun DetectedRow(peer: LinkPeer, onConnect: () -> Unit) {
             .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(peer.kind.icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(peer.kind.icon, contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(peer.name, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(peer.name, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(peer.kind.label(), fontFamily = InterFontFamily, fontSize = 12.sp, color = Muted)
         }
         PillButton(stringResource(R.string.devices_connect), onClick = onConnect)
@@ -278,8 +278,8 @@ private fun EnterCodeField(enabled: Boolean, onCode: (String) -> Unit) {
         },
         enabled = enabled,
         singleLine = true,
-        textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White, letterSpacing = 4.sp),
-        cursorBrush = SolidColor(Color.White),
+        textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, letterSpacing = 4.sp),
+        cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         modifier = Modifier
             .fillMaxWidth()
@@ -288,7 +288,7 @@ private fun EnterCodeField(enabled: Boolean, onCode: (String) -> Unit) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         decorationBox = { inner ->
             if (code.isEmpty()) {
-                Text(stringResource(R.string.devices_enter_code), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Color.White.copy(alpha = 0.8f))
+                Text(stringResource(R.string.devices_enter_code), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f))
             }
             inner()
         },

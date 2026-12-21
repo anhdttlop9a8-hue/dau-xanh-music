@@ -141,11 +141,11 @@ private fun ModuleMenuRow(title: String, picture: Any?, enabled: Boolean, onClic
                 alpha = alpha,
             )
         } else {
-            SheetIcon(R.drawable.puzzle, tint = Color.White.copy(alpha = alpha))
+            SheetIcon(R.drawable.puzzle, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = alpha))
         }
         Spacer(Modifier.width(14.dp))
         Text(
-            title, color = Color.White.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            title, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = alpha), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
     }

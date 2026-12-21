@@ -106,12 +106,12 @@ internal fun PackMissingHeroCard(
                 .fillMaxWidth()
                 .height(46.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                 .clickable(onClick = onOpenModules),
         ) {
             Text(
                 text = stringResource(R.string.svc_pack_install_button),
-                color = Color.Black,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -228,7 +228,7 @@ internal fun ServiceAccountHeroCard(
                 dotColor = when {
                     signedIn -> ConnectedGreen
                     expired != null -> WarningAmber
-                    else -> Color.White.copy(alpha = 0.3f)
+                    else -> com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.3f)
                 },
             )
             profile?.planLabel?.takeIf { signedIn }?.let { plan ->
@@ -250,7 +250,7 @@ internal fun ServiceAccountHeroCard(
             ) {
                 Text(
                     text = stringResource(R.string.svc_integration_module_settings),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -258,7 +258,7 @@ internal fun ServiceAccountHeroCard(
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f),
                     modifier = Modifier.size(13.dp),
                 )
             }
@@ -301,7 +301,7 @@ internal fun CompactPillAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     loading: Boolean = false,
-    textColor: Color = Color.White,
+    textColor: Color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
 ) {
     Box(
         contentAlignment = Alignment.Center,
@@ -316,7 +316,7 @@ internal fun CompactPillAction(
             CircularProgressIndicator(
                 modifier = Modifier.size(15.dp),
                 strokeWidth = 2.dp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
         } else {
             Text(
@@ -375,7 +375,7 @@ internal fun ServiceLinkPasteCard(
             ) {
                 Text(
                     text = stringResource(R.string.svc_integration_paste_button),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -387,19 +387,19 @@ internal fun ServiceLinkPasteCard(
                     .weight(1f)
                     .height(38.dp)
                     .clip(CircleShape)
-                    .background(if (canImport) Color.White else DiscordColors.FieldSelected)
+                    .background(if (canImport) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk else DiscordColors.FieldSelected)
                     .clickable(enabled = canImport, onClick = onImport),
             ) {
                 if (resolving) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     )
                 } else {
                     Text(
                         text = stringResource(R.string.svc_integration_import_button),
-                        color = if (canImport) Color.Black else DiscordColors.Secondary,
+                        color = if (canImport) com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground else DiscordColors.Secondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )

@@ -54,7 +54,7 @@ internal fun ModuleStoreCard(onClick: () -> Unit, modifier: Modifier = Modifier)
         Text(
             stringResource(R.string.settings_module_store),
             fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 24.sp,
-            letterSpacing = (-0.7).sp, color = Color.White, modifier = Modifier.weight(1f),
+            letterSpacing = (-0.7).sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.weight(1f),
         )
     }
 }

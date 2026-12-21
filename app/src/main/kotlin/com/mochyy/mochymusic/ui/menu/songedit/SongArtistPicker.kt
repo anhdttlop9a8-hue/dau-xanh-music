@@ -167,7 +167,7 @@ private fun ArtistCircle(artist: EditedArtist, picked: Boolean, label: String, o
                     Icon(
                         painter = painterResource(R.drawable.person),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.6f),
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
                         modifier = Modifier.size(30.dp),
                     )
                 }
@@ -194,7 +194,7 @@ private fun ArtistCircle(artist: EditedArtist, picked: Boolean, label: String, o
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            color = Color.White.copy(alpha = if (picked) 1f else 0.7f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (picked) 1f else 0.7f),
             fontSize = 11.sp,
             fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 2,

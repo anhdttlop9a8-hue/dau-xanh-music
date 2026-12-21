@@ -191,7 +191,7 @@ private fun EditablePhoto(photo: Any?, onClick: () -> Unit) {
             Icon(
                 painterResource(R.drawable.add),
                 contentDescription = stringResource(R.string.profile_picture_add_cd),
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f),
                 modifier = Modifier.size(34.dp),
             )
         }

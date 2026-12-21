@@ -122,7 +122,7 @@ private fun ScriptWarningContent(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(if (isCodeModule) R.string.module_script_warn_code_title else R.string.module_script_warn_title),
-                    color = Color.White, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp,
                 )
                 Text(
                     targetName, color = SearchColors.Secondary, fontFamily = InterFontFamily, fontSize = 13.sp, maxLines = 1,
@@ -148,7 +148,7 @@ private fun ScriptWarningContent(
             title = stringResource(R.string.module_script_risks_title),
             body = stringResource(R.string.module_script_risks_body),
             fill = LabColors.Card,
-            titleColor = Color.White,
+            titleColor = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         )
 
         if (scan != null && scan.scriptNames.isNotEmpty()) {
@@ -157,7 +157,7 @@ private fun ScriptWarningContent(
                 title = stringResource(R.string.module_script_files_title),
                 body = scan.scriptNames.joinToString("\n") { "• $it" },
                 fill = LabColors.Card,
-                titleColor = Color.White,
+                titleColor = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
         }
 
@@ -227,7 +227,7 @@ internal fun BlockedModuleContent(
         Spacer(Modifier.height(22.dp))
         Text(
             text = reason,
-            color = Color.White.copy(alpha = 0.88f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
             fontFamily = InterFontFamily,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -236,7 +236,7 @@ internal fun BlockedModuleContent(
             Spacer(Modifier.height(18.dp))
             Text(
                 text = note,
-                color = Color.White.copy(alpha = 0.88f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
                 fontFamily = InterFontFamily,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -267,7 +267,7 @@ private fun BlockedHelp(creator: String?, onOpenDevUrl: () -> Unit) {
         Spacer(Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.modules_blocked_what_you_can_do),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
@@ -276,7 +276,7 @@ private fun BlockedHelp(creator: String?, onOpenDevUrl: () -> Unit) {
         Spacer(Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.modules_blocked_as_user),
-            color = Color.White.copy(alpha = 0.65f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
@@ -288,7 +288,7 @@ private fun BlockedHelp(creator: String?, onOpenDevUrl: () -> Unit) {
             } else {
                 stringResource(R.string.modules_blocked_contact_dev)
             },
-            color = Color.White.copy(alpha = 0.88f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
             fontFamily = InterFontFamily,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -297,7 +297,7 @@ private fun BlockedHelp(creator: String?, onOpenDevUrl: () -> Unit) {
         Spacer(Modifier.height(18.dp))
         Text(
             text = stringResource(R.string.modules_blocked_as_dev),
-            color = Color.White.copy(alpha = 0.65f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
@@ -305,14 +305,14 @@ private fun BlockedHelp(creator: String?, onOpenDevUrl: () -> Unit) {
         Spacer(Modifier.height(2.dp))
         Text(
             text = stringResource(R.string.modules_blocked_dev_update),
-            color = Color.White.copy(alpha = 0.88f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
             fontFamily = InterFontFamily,
             fontSize = 14.sp,
             lineHeight = 20.sp,
         )
         Text(
             text = stringResource(R.string.modules_blocked_dev_url),
-            color = Color.White.copy(alpha = 0.9f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f),
             fontFamily = InterFontFamily,
             fontSize = 14.sp,
             textDecoration = TextDecoration.Underline,
@@ -339,7 +339,7 @@ internal fun WarningHeader(title: String) {
             )
             Text(
                 text = "!",
-                color = Color(0xFF18181A),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Black,
                 fontSize = 30.sp,
@@ -348,7 +348,7 @@ internal fun WarningHeader(title: String) {
         Spacer(Modifier.height(14.dp))
         Text(
             text = title,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 28.sp,
@@ -367,12 +367,12 @@ internal fun ModuleGoBackButton(onClick: () -> Unit, modifier: Modifier = Modifi
             .fillMaxWidth()
             .height(48.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.14f))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f))
             .clickable(onClick = onClick),
     ) {
         Text(
             text = stringResource(R.string.modules_go_back),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
@@ -391,6 +391,6 @@ private fun SecurityInfoCard(title: String, body: String, fill: Color, titleColo
             .padding(16.dp),
     ) {
         Text(title, color = titleColor, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(body, color = Color.White.copy(alpha = 0.78f), fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(body, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.78f), fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 18.sp)
     }
 }

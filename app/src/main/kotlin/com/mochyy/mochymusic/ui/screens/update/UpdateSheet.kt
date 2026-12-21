@@ -101,6 +101,7 @@ import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 @Composable
@@ -158,21 +159,22 @@ private fun PopupSheetState.showUpdateDetailSheet(release: GithubRelease) {
 @Composable
 internal fun SheetPrimaryButton(text: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
+    val contentInk = androidx.compose.material3.LocalContentColor.current
     Box(
         modifier = Modifier
             .pressBounce(interaction, pressedScale = 0.97f)
             .fillMaxWidth()
             .height(50.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.26f))
+            .background(contentInk.copy(alpha = if (LookTheme.systemIsDark) 0.22f else 0.12f))
             .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
+        Text(text = text, color = contentInk, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
     }
 }
 
-private val StableGreen = Color(0xFF9CF58A)
+private val StableGreen: Color get() = if (LookTheme.systemIsDark) Color(0xFF9CF58A) else Color(0xFF0E7A3E)
 private const val StableLabel = "STABLE"
 
 /** "8.1.0 build#1165" -> "8.1.0", "8.0.2 (1100)" -> "8.0.2" */
@@ -242,7 +244,7 @@ private fun ColumnScope.UpdateSheetContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = LookTheme.primaryInk,
                     modifier = Modifier.size(38.dp),
                 )
             }
@@ -440,8 +442,8 @@ private fun StatusRow(
                 modifier = Modifier
                     .pressBounce(interaction)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.2f))
-                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                    .background(LookTheme.primaryInk.copy(alpha = if (LookTheme.systemIsDark) 0.2f else 0.1f))
+                    .border(1.dp, LookTheme.primaryInk.copy(alpha = 0.22f), CircleShape)
                     .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onAction)
                     .padding(horizontal = 16.dp, vertical = 7.dp),
             )
@@ -490,12 +492,12 @@ private fun ActionRow(
                 .graphicsLayer { alpha = contentAlpha }
                 .size(28.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFDADADA)),
+                .background(if (LookTheme.systemIsDark) Color(0xFFDADADA) else Color(0xFF1C1C1E)),
         ) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                tint = Color(0xFF1C1C1E),
+                tint = if (LookTheme.systemIsDark) Color(0xFF1C1C1E) else Color.White,
                 modifier = Modifier
                     .size(17.dp)
                     .graphicsLayer { rotationZ = spin.value },
@@ -507,13 +509,13 @@ private fun ActionRow(
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
-            color = Color.White.copy(alpha = contentAlpha),
+            color = LookTheme.primaryInk.copy(alpha = contentAlpha),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         if (hint != null) {
-            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.4f))
+            Text(hint, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = LookTheme.primaryInk.copy(alpha = 0.5f))
         }
     }
 }

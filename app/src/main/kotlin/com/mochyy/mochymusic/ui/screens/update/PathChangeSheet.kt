@@ -54,15 +54,19 @@ fun PopupSheetState.showPathChangeSheet(toNightly: Boolean, onConfirm: () -> Uni
         topFade = false,
         surface = PathSurface,
         buttonBar = {
-            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SheetPrimaryButton(
-                    text = stringResource(R.string.channel_yes),
-                    onClick = {
-                        onConfirm()
-                        popup.dismiss()
-                    },
-                )
-                SheetPrimaryButton(text = stringResource(R.string.channel_no), onClick = popup::dismiss)
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides Color.White,
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SheetPrimaryButton(
+                        text = stringResource(R.string.channel_yes),
+                        onClick = {
+                            onConfirm()
+                            popup.dismiss()
+                        },
+                    )
+                    SheetPrimaryButton(text = stringResource(R.string.channel_no), onClick = popup::dismiss)
+                }
             }
         },
     ) {

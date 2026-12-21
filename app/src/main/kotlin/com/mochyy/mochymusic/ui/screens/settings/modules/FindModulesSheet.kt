@@ -81,7 +81,7 @@ import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 import com.mochyy.mochymusic.viewmodels.ModulesViewModel
 import kotlinx.coroutines.launch
 
-internal val ProblemColor = Color(0xFFFF8A80)
+internal val ProblemColor: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFFFF8A80) else Color(0xFFC62828)
 private const val ModulesTroubleUrl = "https://github.com/anhdttlop9a8-hue/dau-xanh-music"
 
 // android file pickers have no mime type for custom .mochypck files, so accept all files and check magic bytes on open
@@ -212,7 +212,7 @@ private fun AddCheckedContent(ready: LinkCheck.Ready, viewModel: ModulesViewMode
         if (ready.localNetwork || ready.phonePort != null) {
             Text(
                 stringResource(if (ready.phonePort != null) R.string.module_this_phone_added else R.string.module_local_network_added),
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 fontSize = 12.sp,
                 lineHeight = 17.sp,
                 modifier = Modifier.padding(top = 10.dp, start = 4.dp),
@@ -327,7 +327,7 @@ private fun FindModulesContent(
         ) {
             Text(
                 stringResource(R.string.modules_add_new_title),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontFamily = InterFontFamily,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
@@ -504,7 +504,7 @@ private fun AddModuleHomeStep(
     ) {
         Text(
             text = stringResource(R.string.modules_add_new_title),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -539,10 +539,10 @@ private fun AddModuleHomeStep(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(top = 14.dp, start = 4.dp),
             ) {
-                CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                CircularProgressIndicator(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                 Text(
                     text = stringResource(R.string.modules_link_checking),
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.72f),
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
                 )
@@ -554,7 +554,7 @@ private fun AddModuleHomeStep(
             Spacer(Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.modules_add_or),
-                color = Color.White.copy(alpha = 0.65f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(start = 2.dp),
@@ -565,7 +565,7 @@ private fun AddModuleHomeStep(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color(0xFF2B2B2F))
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface)
                     .clickable(enabled = !checking, onClick = onOpenStore)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
@@ -578,7 +578,7 @@ private fun AddModuleHomeStep(
                 Spacer(Modifier.width(14.dp))
                 Text(
                     text = stringResource(R.string.settings_module_store),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp,
@@ -607,14 +607,14 @@ internal fun AddSourceTile(
         modifier = modifier
             .height(70.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF2B2B2F))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = Color.White,
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             modifier = Modifier
                 .size(26.dp)
                 .rotate(iconRotation),
@@ -622,7 +622,7 @@ internal fun AddSourceTile(
         Spacer(Modifier.width(10.dp))
         Text(
             text = label,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.5.sp,
@@ -650,7 +650,7 @@ private fun AddModuleByLinkStep(
     ) {
         Text(
             text = stringResource(R.string.modules_add_new_title),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
@@ -664,13 +664,13 @@ private fun AddModuleByLinkStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color.White.copy(alpha = 0.22f))
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.22f))
                 .padding(horizontal = 18.dp, vertical = 13.dp),
         ) {
             if (link.isEmpty()) {
                 Text(
                     text = stringResource(R.string.modules_link_hint),
-                    color = Color.White.copy(alpha = 0.48f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.48f),
                     fontFamily = InterFontFamily,
                     fontSize = 14.sp,
                 )
@@ -679,11 +679,11 @@ private fun AddModuleByLinkStep(
                 value = link,
                 onValueChange = onLinkChange,
                 textStyle = TextStyle(
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 14.sp,
                 ),
-                cursorBrush = SolidColor(Color.White),
+                cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                 singleLine = false,
                 maxLines = 4,
                 keyboardOptions = KeyboardOptions(
@@ -714,7 +714,7 @@ private fun AddModuleByLinkStep(
         Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.modules_rules_heading),
-            color = Color.White.copy(alpha = 0.85f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.5.sp,
@@ -730,7 +730,7 @@ private fun AddModuleByLinkStep(
             rules.forEach { res ->
                 Text(
                     text = stringResource(res),
-                    color = Color.White.copy(alpha = 0.78f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.78f),
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -738,7 +738,7 @@ private fun AddModuleByLinkStep(
             }
             Text(
                 text = stringResource(R.string.modules_rule_5),
-                color = Color.White.copy(alpha = 0.88f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -753,7 +753,7 @@ private fun AddModuleByLinkStep(
         Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.modules_rules_footnote),
-            color = Color.White.copy(alpha = 0.72f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.72f),
             fontFamily = InterFontFamily,
             fontSize = 13.sp,
             lineHeight = 18.sp,
@@ -800,7 +800,7 @@ private fun ConfirmAdd(ready: LinkCheck.Ready, adding: Boolean, onAdd: () -> Uni
             ModuleLogo(ready.from, ready.name, size = 46)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(ready.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(ready.name, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(ready.from, color = SearchColors.Secondary, fontSize = 12.sp)
             }
         }
@@ -857,7 +857,7 @@ private fun ConfirmAddPack(
         mutableStateOf(prepared.bundled.map { it.entry }.filter { it.selectedByDefault && problems[it] == null }.toSet())
     }
     val caps = index.capabilitySet.map { it.label }.sorted()
-    val badgeBg = if (prepared.official) Color(0xFF1F3B2C) else Color(0xFF3E2D15)
+    val badgeBg = if (prepared.official) (if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF1F3B2C) else Color(0xFFD9F3E4)) else (if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF3E2D15) else Color(0xFFFFF0D4))
     val badgeFg = if (prepared.official) Color(0xFF69F0AE) else Color(0xFFFFB340)
 
     Column(
@@ -871,7 +871,7 @@ private fun ConfirmAddPack(
             ModuleLogo(index.packId, index.name, size = 46)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(index.name, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(index.name, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(
                     "${prepared.fileName} · v${index.version}" + index.author.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
                     color = SearchColors.Secondary,
@@ -902,7 +902,7 @@ private fun ConfirmAddPack(
             Spacer(Modifier.height(10.dp))
             Text(
                 caps.joinToString(" · "),
-                color = Color.White.copy(alpha = 0.85f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -910,7 +910,7 @@ private fun ConfirmAddPack(
         Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.modules_pack_providers_count, index.providers.size),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
         )

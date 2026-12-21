@@ -184,7 +184,7 @@ private fun HeroCard() {
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         )
     }
 }
@@ -208,7 +208,7 @@ private fun DeviceRow(
             .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(device.kind.icon, contentDescription = device.kind.label(), tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(device.kind.icon, contentDescription = device.kind.label(), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -216,12 +216,12 @@ private fun DeviceRow(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (live != null) LiveGreen else Color.White.copy(alpha = 0.3f)))
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (live != null) LiveGreen else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.3f)))
                 Spacer(Modifier.width(6.dp))
                 Text(
                     statusOf(device, live, steering, now),
@@ -247,11 +247,11 @@ private fun DeviceRow(
             Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f))
                 .clickable(onClick = onOpen),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.devices_device_settings), tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.devices_device_settings), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -272,7 +272,7 @@ internal fun statusOf(device: PairedDevice, live: LiveDevice?, steering: Boolean
 // the dashed box under the list that opens "add device"; greyed out once the phone has all it keeps
 @Composable
 private fun AddDevicesBox(full: Boolean, onClick: () -> Unit) {
-    val edge = Color.White.copy(alpha = if (full) 0.15f else 0.35f)
+    val edge = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (full) 0.15f else 0.35f)
     Column(
         Modifier
             .fillMaxWidth()
@@ -292,14 +292,14 @@ private fun AddDevicesBox(full: Boolean, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.White.copy(alpha = if (full) 0.3f else 0.8f), modifier = Modifier.size(22.dp))
+        Icon(Icons.Rounded.Add, contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (full) 0.3f else 0.8f), modifier = Modifier.size(22.dp))
         Spacer(Modifier.height(4.dp))
         Text(
             stringResource(if (full) R.string.devices_full else R.string.devices_add_more),
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            color = Color.White.copy(alpha = if (full) 0.4f else 0.8f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (full) 0.4f else 0.8f),
         )
     }
 }

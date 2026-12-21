@@ -2955,8 +2955,13 @@ class MusicService :
                 ?.let { return it }
         }
 
-        // seed a fresh radio from the latest online song not seeded yet, so the queue keeps moving forward
-        val seedItem = (player.mediaItemCount - 1 downTo 0)
+        // Prefer the currently playing SoundCloud/Zing track as seed if unseeded, otherwise latest online song in the queue
+        val activeDirectSeed = player.currentMediaItem?.takeIf {
+            (it.mediaId.startsWith("sc:") || it.mediaId.startsWith("zmp3:")) &&
+                it.mediaId !in usedInfiniteSeeds &&
+                !it.unwanted()
+        }
+        val seedItem = activeDirectSeed ?: (player.mediaItemCount - 1 downTo 0)
             .asSequence()
             .map { player.getMediaItemAt(it) }
             .firstOrNull { !it.mediaId.startsWith("LOCAL_") && it.mediaId !in usedInfiniteSeeds && !it.unwanted() }

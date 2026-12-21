@@ -566,7 +566,7 @@ fun MenuSheetSurface(
                                 refractStrength = sheetRefract,
                                 dispersionStrength = sheetDisp,
                                 fresnelStrength = sheetFresnel,
-                                isLightTheme = false,
+                                isLightTheme = !com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark,
                                 lowEnd = false,
                             )
                         }
@@ -606,6 +606,7 @@ fun MenuSheetSurface(
             CompositionLocalProvider(
                 LocalMenuSheetClose provides closeSheet,
                 LocalSheetHandleRoom provides room,
+                androidx.compose.material3.LocalContentColor provides com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             ) {
                 Column(
                     Modifier

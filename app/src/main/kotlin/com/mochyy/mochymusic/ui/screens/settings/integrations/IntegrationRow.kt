@@ -23,10 +23,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
 
-private val CardColor = Color(0xFF232323)
+private val CardColor: Color get() = LookTheme.cardSurface
 private val CardShape by squarable { RoundedCornerShape(16.dp) }
 private val IconShape by squarable { RoundedCornerShape(8.dp) }
 
@@ -35,7 +36,7 @@ private val IconShape by squarable { RoundedCornerShape(8.dp) }
 internal fun IntegrationPageSubtitle(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.5f),
+        color = LookTheme.secondaryInk,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 2.dp, bottom = 18.dp),
@@ -77,7 +78,7 @@ internal fun IntegrationRow(
         Column(Modifier.padding(start = 12.dp)) {
             Text(
                 text = name,
-                color = Color.White,
+                color = LookTheme.primaryInk,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -86,7 +87,7 @@ internal fun IntegrationRow(
             )
             Text(
                 text = description,
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 maxLines = 1,

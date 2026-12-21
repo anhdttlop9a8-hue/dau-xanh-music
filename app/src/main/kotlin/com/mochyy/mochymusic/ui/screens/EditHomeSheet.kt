@@ -230,7 +230,7 @@ internal fun EditHomeSheetContent(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.profiles_edit_home),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
@@ -238,7 +238,7 @@ internal fun EditHomeSheetContent(
                 )
                 Text(
                     text = stringResource(R.string.edit_home_subtitle),
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                     fontFamily = InterFontFamily,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(top = 3.dp),
@@ -254,19 +254,19 @@ internal fun EditHomeSheetContent(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f))
                         .clickable(onClick = ::resetAll)
                         .padding(horizontal = 13.dp, vertical = 8.dp),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.restore),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.9f),
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f),
                         modifier = Modifier.size(15.dp),
                     )
                     Text(
                         text = stringResource(R.string.edit_home_reset),
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -302,7 +302,7 @@ internal fun EditHomeSheetContent(
                 item(key = "hidden_header", contentType = "header") {
                     Text(
                         text = stringResource(R.string.edit_home_hidden),
-                        color = Color.White.copy(alpha = 0.52f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.52f),
                         fontFamily = InterFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -350,7 +350,7 @@ private fun ReorderableCollectionItemScope.ActiveCategoryRow(
         label = "categoryLift",
     )
     val rowBg by animateColorAsState(
-        targetValue = if (isDragging) lerp(MenuRowSurface, Color.White, 0.11f) else MenuRowSurface,
+        targetValue = if (isDragging) lerp(MenuRowSurface, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, 0.11f) else MenuRowSurface,
         animationSpec = tween(160),
         label = "categoryBg",
     )
@@ -383,7 +383,7 @@ private fun ReorderableCollectionItemScope.ActiveCategoryRow(
                 Icon(
                     painter = painterResource(R.drawable.delete),
                     contentDescription = stringResource(R.string.edit_home_remove_cd),
-                    tint = Color.White,
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier
                         .size(22.dp)
                         .graphicsLayer {
@@ -452,19 +452,19 @@ private fun ReorderableCollectionItemScope.ActiveCategoryRow(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f)),
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)),
                 ) {
                     Icon(
                         painter = painterResource(slot.iconRes),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.9f),
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f),
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(slot.titleRes),
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -483,7 +483,7 @@ private fun ReorderableCollectionItemScope.ActiveCategoryRow(
                 Icon(
                     painter = painterResource(R.drawable.remove),
                     contentDescription = stringResource(R.string.edit_home_remove_cd),
-                    tint = Color.White.copy(alpha = 0.45f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.45f),
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -496,7 +496,7 @@ private fun ReorderableCollectionItemScope.ActiveCategoryRow(
                 Icon(
                     painter = painterResource(R.drawable.queue_drag_handle),
                     contentDescription = stringResource(R.string.edit_home_reorder_cd),
-                    tint = Color.White.copy(alpha = if (isDragging) 0.95f else 0.5f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (isDragging) 0.95f else 0.5f),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -537,7 +537,7 @@ private fun HiddenCategoryRow(
                 Icon(
                     painter = painterResource(R.drawable.add),
                     contentDescription = stringResource(R.string.edit_home_add_cd),
-                    tint = Color.White,
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier
                         .size(22.dp)
                         .graphicsLayer {
@@ -598,19 +598,19 @@ private fun HiddenCategoryRow(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.06f)),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.06f)),
             ) {
                 Icon(
                     painter = painterResource(slot.iconRes),
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.55f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                     modifier = Modifier.size(18.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))
             Text(
                 text = stringResource(slot.titleRes),
-                color = Color.White.copy(alpha = 0.65f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
                 fontFamily = InterFontFamily,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
@@ -623,12 +623,12 @@ private fun HiddenCategoryRow(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.12f)),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f)),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.add),
                     contentDescription = stringResource(R.string.edit_home_add_cd),
-                    tint = Color.White,
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier.size(18.dp),
                 )
             }

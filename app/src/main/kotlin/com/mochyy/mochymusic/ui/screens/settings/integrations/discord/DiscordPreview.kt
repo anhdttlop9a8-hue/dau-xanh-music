@@ -147,7 +147,7 @@ internal fun DiscordProfileCard(
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 10.dp)) {
             Text(
                 text = profile?.displayName ?: stringResource(R.string.discord_not_connected),
-                color = DiscordColors.Primary,
+                color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -157,7 +157,7 @@ internal fun DiscordProfileCard(
                 text =
                     profile?.let { listOfNotNull(it.username, it.pronouns).joinToString(" · ") }
                         ?: stringResource(R.string.discord_login_to_show_profile),
-                color = DiscordColors.Secondary,
+                color = Color.White.copy(alpha = 0.65f),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -166,7 +166,7 @@ internal fun DiscordProfileCard(
             profile?.bio?.let { bio ->
                 Text(
                     text = bio,
-                    color = DiscordColors.Secondary,
+                    color = Color.White.copy(alpha = 0.65f),
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     fontWeight = FontWeight.Normal,
@@ -262,7 +262,7 @@ internal fun DiscordActivityPreview(
             }
         Text(
             text = "${prefix.trimEnd()} ${activity.name}",
-            color = DiscordColors.Primary,
+            color = Color.White,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -276,7 +276,7 @@ internal fun DiscordActivityPreview(
                     .weight(1f)
                     .padding(start = 14.dp),
             ) {
-                activity.details?.let { Line(it, size = 16, weight = FontWeight.Bold, color = DiscordColors.Primary) }
+                activity.details?.let { Line(it, size = 16, weight = FontWeight.Bold, color = Color.White) }
                 activity.state?.let { Line(it) }
                 activity.largeText?.let { Line(it) }
                 Times(activity, now)
@@ -295,7 +295,7 @@ internal fun DiscordActivityPreview(
                                 .clip(CircleShape)
                                 .background(DiscordColors.Profile),
                     ) {
-                        Text(button.label, color = DiscordColors.Primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(button.label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
             }
@@ -308,7 +308,7 @@ private fun Line(
     text: String,
     size: Int = 11,
     weight: FontWeight = FontWeight.Normal,
-    color: Color = DiscordColors.Secondary,
+    color: Color = Color.White.copy(alpha = 0.65f),
 ) {
     Text(text, color = color, fontSize = size.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
@@ -325,7 +325,7 @@ private fun Times(
     if (end == null) {
         Text(
             stringResource(R.string.discord_time_elapsed, clock(now - start)),
-            color = DiscordColors.Secondary,
+            color = Color.White.copy(alpha = 0.65f),
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace,
             modifier = mono,
@@ -335,7 +335,7 @@ private fun Times(
     val total = (end - start).coerceAtLeast(1L)
     val elapsed = (now - start).coerceIn(0L, total)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = mono) {
-        Text(clock(elapsed), color = DiscordColors.Secondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+        Text(clock(elapsed), color = Color.White.copy(alpha = 0.65f), fontSize = 9.sp, fontFamily = FontFamily.Monospace)
         Box(
             Modifier
                 .weight(1f)
@@ -351,7 +351,7 @@ private fun Times(
                     .background(Color.White),
             )
         }
-        Text(clock(total), color = DiscordColors.Secondary, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+        Text(clock(total), color = Color.White.copy(alpha = 0.65f), fontSize = 9.sp, fontFamily = FontFamily.Monospace)
     }
 }
 

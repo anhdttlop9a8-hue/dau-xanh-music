@@ -403,7 +403,7 @@ private fun RoleCustomizerCard(
             fontWeight = FontWeight.Bold,
             fontSize = titleSize,
             letterSpacing = (-0.03).em,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         )
     }
     val caps = resolved.capabilities
@@ -446,7 +446,7 @@ private fun RoleCustomizerCard(
                 Icon(
                     painter = painterResource(R.drawable.refresh),
                     contentDescription = null,
-                    tint = if (canReset) StyleChipActiveInk else Color.White.copy(alpha = 0.35f),
+                    tint = if (canReset) StyleChipActiveInk else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.35f),
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -479,7 +479,7 @@ private fun RoleCustomizerCard(
                     fontFamily = resolved.family,
                     fontWeight = FontWeight.Medium,
                     fontSize = 13.sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -489,7 +489,7 @@ private fun RoleCustomizerCard(
             Icon(
                 painter = painterResource(R.drawable.expand_more),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.65f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -668,7 +668,7 @@ private fun RoleFontPickerContent(
                     Icon(
                         imageVector = Icons.Outlined.UploadFile,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         modifier = Modifier.size(20.dp),
                     )
                 },
@@ -751,7 +751,7 @@ private fun FontOptionPickerRow(
         ) {
             Text(
                 text = "Aa",
-                style = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White),
+                style = TextStyle(fontFamily = family, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                 maxLines = 1,
             )
         }
@@ -759,14 +759,14 @@ private fun FontOptionPickerRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = name,
-                style = TextStyle(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Color.White),
+                style = TextStyle(fontFamily = family, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = CaptionStyle.copy(fontSize = 12.sp),
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -782,7 +782,7 @@ private fun FontOptionPickerRow(
                 Icon(
                     painter = painterResource(R.drawable.delete),
                     contentDescription = stringResource(R.string.customise_font_remove),
-                    tint = Color.White.copy(alpha = 0.65f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.65f),
                     modifier = Modifier.size(18.dp),
                 )
             }

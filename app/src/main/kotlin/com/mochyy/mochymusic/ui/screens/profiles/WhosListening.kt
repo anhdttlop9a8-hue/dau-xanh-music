@@ -474,7 +474,7 @@ private fun PickCircle(
     ) {
         Box(contentAlignment = Alignment.Center) {
             ProfileCircle(profile, size)
-            if (busy) CircularProgressIndicator(color = Color.White, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.36f))
+            if (busy) CircularProgressIndicator(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, strokeWidth = 3.dp, modifier = Modifier.size(size * 0.36f))
             if (profile.hasPasscode) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -490,7 +490,7 @@ private fun PickCircle(
                     Icon(
                         painterResource(R.drawable.lock),
                         contentDescription = stringResource(R.string.profiles_locked_cd),
-                        tint = Color.White,
+                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         modifier = Modifier.size(13.dp),
                     )
                 }

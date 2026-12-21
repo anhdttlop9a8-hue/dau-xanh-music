@@ -131,7 +131,7 @@ internal fun TypedWarningContent(
                     typed = it
                     check(it)
                 },
-                textStyle = TextStyle(color = Color.White, fontFamily = InterFontFamily, fontSize = 14.sp),
+                textStyle = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontFamily = InterFontFamily, fontSize = 14.sp),
                 cursorBrush = SolidColor(Color.White),
                 singleLine = true,
                 // no autocorrect or capitals, the keyboard would otherwise change the words being typed
@@ -169,7 +169,7 @@ private fun WarningColumn(content: @Composable () -> Unit) {
 private fun WarningText(text: String, alpha: Float = 0.88f, size: Int = 14, weight: FontWeight = FontWeight.Medium) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = alpha),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = alpha),
         fontFamily = InterFontFamily,
         fontWeight = weight,
         fontSize = size.sp,

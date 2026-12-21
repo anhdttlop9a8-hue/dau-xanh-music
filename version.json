@@ -1,13 +1,14 @@
 {
-  "tag": "v2.8.1",
-  "version": "2.8.1",
-  "title": "Đậu xanh Music 2.8.1 — Liquid Glass Thật (NavBar & SeekBar), 10 Khung Avatar Động 16 Frame, Đa Luồng Audio & Tìm Kiếm Spotify Thật",
-  "publishedAt": "2026-12-21T07:46:00Z",
-  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.8.1",
-  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.1/dauxanh-2.8.1-rust.apk",
-  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.1/dauxanh-2.8.1-arm64.apk",
-  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.1/dauxanh-2.8.1-universal.apk",
-  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.1/dauxanh-2.8.1-windows-x64.exe",
+  "tag": "v2.8.2",
+  "version": "2.8.2",
+  "title": "Đậu xanh Music 2.8.2 — Sửa Triệt Để Nền Sáng (Chữ Trắng Toàn App & Update) + Hồi Sinh Đề Xuất Nhạc SoundCloud",
+  "publishedAt": "2026-12-21T08:40:00Z",
+  "htmlUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/tag/v2.8.2",
+  "rustUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.2/dauxanh-2.8.2-rust.apk",
+  "arm64Url": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.2/dauxanh-2.8.2-arm64.apk",
+  "universalUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.2/dauxanh-2.8.2-universal.apk",
+  "windowsUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.2/dauxanh-2.8.2-windows-x64.exe",
+  "iosUrl": "https://github.com/anhdttlop9a8-hue/dau-xanh-music/releases/download/v2.8.2/dauxanh-2.8.2-ios-rust.ipa",
   "webUrl": "https://anhdttlop9a8-hue.github.io/dau-xanh-music/",
-  "body": "Đậu xanh Music v2.8.1: (1) Nâng cấp toàn bộ thanh menu (NavBar + viên thuốc trượt) và thanh mini-player sang thư viện thật io.github.kyant0:backdrop:1.0.6, hết méo kính khi kéo thu/mở trình phát, lò xo mượt kiểu iOS. (2) Thêm hiệu ứng giọt kính lỏng nở mượt trên thanh tua nhạc (SeekBar). (3) Thay 10 khung avatar sang WebP động thật 16 frame (coil-gif:3.3.0) xào nấu từ nguồn mở, mở khóa theo giờ nghe 0h -> 500h (Admin mở sẵn 10/10). (4) Bật sẵn âm thanh đa luồng (song song app khác) + công tắc nhanh ngay dưới thanh âm lượng riêng trong app (không đụng âm lượng hệ thống) + mặc định tự chọn chất lượng âm thanh cao nhất (HIGH). (5) Sửa thông báo Admin theo fingerprint (cập nhật/ghim lại không bị bỏ sót, kiểm tra quyền Android 13+), thêm kéo-để-làm-mới và hộp thoại xác nhận hành động Admin + sửa màu chữ badge tương phản sáng/tối. (6) Sửa lỗi thiếu hàm search trong SpotifyModule + thêm SpotifyPublicSearch để tìm kiếm nhạc ra nguồn Spotify thật ngay cả khi chưa đăng nhập Spotify. (7) Tối ưu lõi Rust FFT f32 không cấp phát mỗi frame & nối trực tiếp vào sóng nhạc live bản rust."
+  "body": "Đậu xanh Music v2.8.2: (1) Sửa triệt để lỗi chữ trắng trên nền trắng ở chế độ nền sáng (126 file Kotlin): cấp LocalContentColor theo LookTheme.primaryInk trong MenuSheetSurface & MochyTheme, sửa isLightTheme = !LookTheme.systemIsDark cho kính lỏng menu, sửa toàn bộ cụm Cập nhật (UpdatePromptSheet, UpdateSheet, ChangelogMarkdown, VersionRing, PathChangeSheet, ModuleUpdatesSheet), TopToast, 17 menu/info sheet (ui/player/menu = 0 hit sót), Settings, Modules, Integrations, Discord (card preview giữ nền tối đúng chất), Library, Equalizer, Profile, Devices, Onboarding (Onb.Page), và giữ nguyên chữ trắng có chủ đích trên các sheet nền tối/coverTintBackground/Video/Share Card. (2) Khôi phục và nâng cấp đề xuất nhạc SoundCloud & Zing MP3: thêm DirectSourceRadioQueue (isSongRadio = true, tải trực tiếp bài liên quan ngay khi phát bất kể Autoplay/thứ tự Queue), ưu tiên bài sc:/zmp3: đang phát làm seed trong loadCatalogRadio(), lọc bỏ bài preview 30s (SNIP) và thêm tìm kiếm dự phòng nhiều tầng."
 }

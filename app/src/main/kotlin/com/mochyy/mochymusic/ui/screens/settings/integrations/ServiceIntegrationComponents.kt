@@ -165,7 +165,7 @@ internal fun ServiceIntegrationPage(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(CircleShape)
-                        .background(if (syncing) DiscordColors.FieldSelected else Color.White)
+                        .background(if (syncing) DiscordColors.FieldSelected else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                         .clickable(enabled = !syncing, onClick = viewModel::syncNow),
                 ) {
                     if (syncing) {
@@ -173,12 +173,12 @@ internal fun ServiceIntegrationPage(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             )
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 text = state.syncStatus.label.ifBlank { stringResource(R.string.svc_integration_sync_now) },
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -188,13 +188,13 @@ internal fun ServiceIntegrationPage(
                             Icon(
                                 painter = painterResource(R.drawable.sync),
                                 contentDescription = null,
-                                tint = Color.Black,
+                                tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.svc_integration_sync_now),
-                                color = Color.Black,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -285,7 +285,7 @@ internal fun ServiceIntegrationPage(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             )
                             Spacer(Modifier.width(12.dp))
                             Text(
@@ -438,12 +438,12 @@ private fun SignInPill(title: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(50.dp)
             .clip(CircleShape)
-            .background(Color.White)
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
             .clickable(onClick = onClick),
     ) {
         Text(
             text = stringResource(R.string.svc_integration_sign_in, title),
-            color = Color.Black,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
         )

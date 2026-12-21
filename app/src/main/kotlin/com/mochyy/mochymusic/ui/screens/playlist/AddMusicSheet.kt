@@ -179,7 +179,7 @@ private fun AddMusicContent(playlistId: String, startInLibrary: Boolean, picks: 
     ) {
         Text(
             text = stringResource(R.string.add_music),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.03).em,

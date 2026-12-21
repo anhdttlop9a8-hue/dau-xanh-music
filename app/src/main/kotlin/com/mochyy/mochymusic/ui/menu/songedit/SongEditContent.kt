@@ -81,7 +81,7 @@ internal fun SongEditContent(state: SongEditState, audioLab: AudioLabStore) {
     ) {
         Text(
             text = stringResource(R.string.edit_song),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,

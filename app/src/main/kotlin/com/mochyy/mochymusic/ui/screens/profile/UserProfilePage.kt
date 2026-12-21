@@ -90,7 +90,7 @@ internal val ProfilePhotoGrey = Color(0xFF4F4F4F)
 
 // both match the id card's name and number in weight and tracking so the copies flying between them are the same text at both ends only bigger or smaller
 private val ProfileNameStyleCache = com.mochyy.mochymusic.ui.theme.headingTextStyle(
-    TextStyle(fontWeight = FontWeight.Bold, fontSize = 60.sp, lineHeight = 1.1.em, letterSpacing = (-0.05).em, color = Color.White),
+    TextStyle(fontWeight = FontWeight.Bold, fontSize = 60.sp, lineHeight = 1.1.em, letterSpacing = (-0.05).em, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
 )
 internal val ProfileNameStyle: TextStyle get() = ProfileNameStyleCache.current()
 
@@ -105,13 +105,13 @@ internal val ProfileTagStyle = TextStyle(
 internal fun profileTag(cardNumber: String) = "PROFILE USR#$cardNumber"
 
 private val NameTagGap = 10.dp
-private val PillGrey = Color(0xFF2E2E2E)
-private val DividerGrey = Color(0xFF262626)
-private val ListensCardGrey = Color(0xFF111111)
-private val FigureGrey = Color(0xFF707070)
+private val PillGrey: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
+private val DividerGrey: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.dividerLine
+private val ListensCardGrey: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+private val FigureGrey: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
 
 private val EmptyStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyle(
-    TextStyle(fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White.copy(alpha = 0.45f)),
+    TextStyle(fontWeight = FontWeight.Medium, fontSize = 13.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.45f)),
 )
 private val EmptyStyle: TextStyle get() = EmptyStyleCache.current()
 
@@ -253,7 +253,7 @@ private fun EditProfilePill(onClick: () -> Unit, modifier: Modifier = Modifier) 
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.5.sp,
             letterSpacing = (-0.03).em,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         ),
         modifier = modifier
             .clip(CircleShape)
@@ -303,7 +303,7 @@ private fun ListensCard(total: ListenTotal, width: Dp, onClick: () -> Unit, modi
         Row {
             Text(
                 text = stringResource(R.string.profile_total_listens),
-                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.04).em, color = Color.White),
+                style = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = (-0.04).em, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                 modifier = Modifier.alignByBaseline(),
             )
             Spacer(Modifier.width(6.dp))
@@ -471,7 +471,7 @@ private fun PlaylistsSection(state: ProfileMorphState, viewModel: UserProfileVie
                             Icon(
                                 painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
                                 modifier = Modifier.size(size / 3),
                             )
                         },

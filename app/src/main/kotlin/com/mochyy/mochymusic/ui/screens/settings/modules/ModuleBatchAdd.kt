@@ -157,7 +157,7 @@ private fun BatchRow(item: BatchItem, problem: String?) {
     ) {
         ModuleLogo(ready?.from ?: pack?.index?.packId ?: item.label, name, size = 38)
         Column(Modifier.weight(1f)) {
-            Text(name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 problem ?: when {
                     pack != null -> packLine(pack)

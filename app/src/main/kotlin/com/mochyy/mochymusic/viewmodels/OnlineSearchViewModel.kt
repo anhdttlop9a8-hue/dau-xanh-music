@@ -33,6 +33,7 @@ import com.mochyy.mochymusic.module.catalog.filterExplicit
 import com.mochyy.mochymusic.module.catalog.filterVideoSongs
 import com.mochyy.mochymusic.module.catalog.filterYoutubeShorts
 import com.mochyy.mochymusic.playback.PlayerConnection
+import com.mochyy.mochymusic.playback.queues.DirectSourceRadioQueue
 import com.mochyy.mochymusic.playback.queues.ListQueue
 import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.component.TopToaster
@@ -227,12 +228,7 @@ constructor(
     }
 
     fun playDirectSourceTrack(song: SongItem, playerConnection: PlayerConnection) {
-        playerConnection.playQueue(
-            ListQueue(
-                title = song.title,
-                items = listOf(song.toMediaItem()),
-            ),
-        )
+        playerConnection.playQueue(DirectSourceRadioQueue(song))
     }
 
     fun playSpotifyQuickTrack(track: IntegrationTrack, playerConnection: PlayerConnection) {

@@ -52,9 +52,10 @@ import kotlinx.coroutines.launch
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
-private val CardSurface = MenuRowSurface
+private val CardSurface: Color get() = MenuRowSurface
 
 @Composable
 fun UpdatePromptSheet(
@@ -120,7 +121,7 @@ fun UpdatePromptSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = LookTheme.primaryInk,
                     modifier = Modifier.size(52.dp),
                 )
             }
@@ -129,7 +130,7 @@ fun UpdatePromptSheet(
 
             Text(
                 text = if (userName.isBlank()) stringResource(R.string.update_available_title) else stringResource(R.string.supplemental_update_personal, userName),
-                color = Color.White,
+                color = LookTheme.primaryInk,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -147,7 +148,7 @@ fun UpdatePromptSheet(
             ) {
                 Text(
                     text = stringResource(R.string.supplemental_update_changes, release.version),
-                    color = Color.White,
+                    color = LookTheme.primaryInk,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -159,7 +160,7 @@ fun UpdatePromptSheet(
 
             Text(
                 text = stringResource(R.string.supplemental_update_install_target),
-                color = Color(0xFF8A8A8A),
+                color = LookTheme.secondaryInk,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -183,7 +184,7 @@ fun UpdatePromptSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = release.apkName ?: "mochy.apk",
-                        color = Color.White,
+                        color = LookTheme.primaryInk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -191,7 +192,7 @@ fun UpdatePromptSheet(
                     )
                     Text(
                         text = "${BuildConfig.APPLICATION_ID} · ${formatBytes(release.apkSizeBytes)}",
-                        color = Color(0xFF9A9A9A),
+                        color = LookTheme.secondaryInk,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -201,7 +202,7 @@ fun UpdatePromptSheet(
 
             error?.let {
                 Spacer(modifier = Modifier.height(10.dp))
-                Text(text = it, color = Color(0xFFE0736B), fontSize = 12.sp)
+                Text(text = it, color = androidx.compose.material3.MaterialTheme.colorScheme.error, fontSize = 12.sp)
             }
 
             Spacer(modifier = Modifier.height(22.dp))
@@ -294,12 +295,12 @@ private fun PromptButton(
                     .align(Alignment.CenterStart)
                     .fillMaxHeight()
                     .fillMaxWidth(fraction = progress)
-                    .background(Color(0xFF444444))
+                    .background(androidx.compose.material3.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
             )
         }
         Text(
             text = label,
-            color = Color.White.copy(alpha = if (dimmed) 0.5f else 1f),
+            color = LookTheme.primaryInk.copy(alpha = if (dimmed) 0.5f else 1f),
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
         )

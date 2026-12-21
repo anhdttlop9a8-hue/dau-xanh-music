@@ -27,7 +27,7 @@ import com.mochyy.mochymusic.ui.screens.setup.onboarding.BrowserSheetBar
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProviderSquircle
 
 // the browser sheet's own grey, the same as the library import's browser
-internal val SignInSheetSurface = Color(0xFF1C1C1C)
+internal val SignInSheetSurface: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
 
 // what a sign-in sheet's page gets: where to report the address it's on, a way to close the sheet, and the size to fill
 typealias SignInPage = @Composable (onUrlChange: (String) -> Unit, close: () -> Unit, modifier: Modifier) -> Unit

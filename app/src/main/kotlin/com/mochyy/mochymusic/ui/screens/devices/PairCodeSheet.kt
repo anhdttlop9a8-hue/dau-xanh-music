@@ -55,7 +55,7 @@ import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import kotlinx.coroutines.launch
 
-private val BoxColor = Color(0xFF2A2A2E)
+private val BoxColor: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
 
 // the code from the other device's screen, typed into six boxes on a sheet; peer is null when it's linked by its address instead
 fun PopupSheetState.showPairCode(link: DevicesLink, peer: LinkPeer?) {
@@ -105,7 +105,7 @@ private fun ColumnScope.PairCodeContent(link: DevicesLink, tv: LinkPeer?, onClos
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 17.sp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 )
                 Spacer(Modifier.height(20.dp))
                 SheetPrimaryButton(stringResource(R.string.tv_done), onClick = onClose)
@@ -129,8 +129,8 @@ private fun ColumnScope.PairCodeContent(link: DevicesLink, tv: LinkPeer?, onClos
                         value = address,
                         onValueChange = { address = it.filter { char -> char.isDigit() || char == '.' || char == ':' }.take(21) },
                         singleLine = true,
-                        textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White),
-                        cursorBrush = SolidColor(Color.White),
+                        textStyle = TextStyle(fontFamily = InterFontFamily, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
+                        cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -139,7 +139,7 @@ private fun ColumnScope.PairCodeContent(link: DevicesLink, tv: LinkPeer?, onClos
                             .focusRequester(addressFocus)
                             .padding(horizontal = 16.dp, vertical = 14.dp),
                         decorationBox = { inner ->
-                            if (address.isEmpty()) Text(stringResource(R.string.tv_pair_address_hint), color = Color.White.copy(alpha = 0.3f), fontSize = 18.sp, fontFamily = InterFontFamily)
+                            if (address.isEmpty()) Text(stringResource(R.string.tv_pair_address_hint), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.3f), fontSize = 18.sp, fontFamily = InterFontFamily)
                             inner()
                         },
                     )

@@ -170,7 +170,7 @@ fun EqGraphSection(
                         .clickable { onAdd(freeFrequency(nodes), 0.0) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(painterResource(R.drawable.add), stringResource(R.string.eqx_add_band), tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(painterResource(R.drawable.add), stringResource(R.string.eqx_add_band), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(18.dp))
                 }
             }
         },
@@ -336,7 +336,7 @@ private fun EqGraph(
             fillCurvePath(scratchCurve, plot, total)
             drawPath(
                 scratchCurve,
-                Color.White,
+                com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 style = totalStroke,
             )
         }
@@ -350,9 +350,9 @@ private fun EqGraph(
             if (isSelected) {
                 drawCircle(color.copy(alpha = 0.18f + 0.1f * pulse), r * 2.1f, center)
             }
-            drawCircle(Color.Black, r + 2.dp.toPx(), center)
+            drawCircle(com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, r + 2.dp.toPx(), center)
             drawCircle(color, r, center)
-            if (isSelected) drawCircle(Color.White, r + 2.dp.toPx(), center, style = selectedStroke)
+            if (isSelected) drawCircle(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, r + 2.dp.toPx(), center, style = selectedStroke)
         }
     }
 }
@@ -397,8 +397,8 @@ internal fun DrawScope.drawGrid(
     style: TextStyle,
     yLabels: List<Pair<Double, String>> = DefaultYLabels,
 ) {
-    val line = Color.White.copy(alpha = 0.06f)
-    val zeroLine = Color.White.copy(alpha = 0.16f)
+    val line = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.06f)
+    val zeroLine = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.16f)
     val strokeW = 1.dp.toPx()
     val pad6 = 6.dp.toPx()
     val pad4 = 4.dp.toPx()
@@ -417,7 +417,7 @@ internal fun DrawScope.drawGrid(
     }
 }
 
-private val SpectrumGradientColors = listOf(Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.01f))
+private val SpectrumGradientColors: List<Color> get() = listOf(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.09f), com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.01f))
 
 private fun DrawScope.drawSpectrum(
     plot: Plot,
@@ -450,7 +450,7 @@ private fun DrawScope.drawSpectrum(
             endY = plot.bottom,
         ),
     )
-    drawPath(strokePath, Color.White.copy(alpha = 0.12f), style = stroke)
+    drawPath(strokePath, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f), style = stroke)
 }
 
 @Composable
@@ -468,7 +468,7 @@ private fun NodeDetail(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.eqx_node_title, frequencyLabel(node.frequency)),
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.White,
+                    fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 )
                 Text(
                     "${stringResource(filterTypeRes(node.filterType)).lowercase()} · Q ${String.format("%.1f", node.q)}" +
@@ -482,8 +482,8 @@ private fun NodeDetail(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(FilterType.LSC, FilterType.PK, FilterType.HSC).forEach { type ->
                 val picked = node.filterType == type
-                val bg by animateColorAsState(if (picked) Color(0xFFD1D1D6) else Color.Black, tween(160), label = "type")
-                val fg by animateColorAsState(if (picked) Color.Black else Color.White, tween(160), label = "typeText")
+                val bg by animateColorAsState(if (picked) com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface else com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, tween(160), label = "type")
+                val fg by animateColorAsState(if (picked) com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, tween(160), label = "typeText")
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -541,7 +541,7 @@ private fun NodeDetail(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(stringResource(R.string.eqx_remove_node), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                    color = Color(0xFFFF8A80))
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.error)
             }
         }
     }

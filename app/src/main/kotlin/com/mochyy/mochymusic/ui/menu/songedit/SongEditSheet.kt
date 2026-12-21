@@ -101,7 +101,7 @@ private class SongEditFlow(
         ) {
             Text(
                 text = stringResource(R.string.song_edit_need_library),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,

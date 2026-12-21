@@ -214,8 +214,8 @@ fun ProviderSearchSheet(
                                 .height(34.dp)
                                 .clip(shape)
                                 .then(
-                                    if (selected) Modifier.background(Color.White)
-                                    else Modifier.background(MenuRowSurface).border(1.dp, Color.White.copy(alpha = 0.16f), shape),
+                                    if (selected) Modifier.background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
+                                    else Modifier.background(MenuRowSurface).border(1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.16f), shape),
                                 )
                                 .clickable(
                                     enabled = switchState !is ProviderSwitchState.Working,
@@ -228,7 +228,7 @@ fun ProviderSearchSheet(
                             Spacer(Modifier.width(7.dp))
                             Text(
                                 text = modules.nameOf(pid),
-                                color = if (selected) Color.Black else Color.White.copy(alpha = 0.88f),
+                                color = if (selected) com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -247,7 +247,7 @@ fun ProviderSearchSheet(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(MenuRowSurface)
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+                        .border(1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Icon(
@@ -272,11 +272,11 @@ fun ProviderSearchSheet(
                             onValueChange = { query = it },
                             singleLine = true,
                             textStyle = TextStyle(
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
-                            cursorBrush = SolidColor(Color.White),
+                            cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(
                                 onSearch = {
@@ -315,7 +315,7 @@ fun ProviderSearchSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.12f))
+                            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f))
                             .clickable(enabled = !busy) {
                                 keyboard?.hide()
                                 service.providerSwitch.forceWithQuery(
@@ -331,12 +331,12 @@ fun ProviderSearchSheet(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.16f)),
+                                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.16f)),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.search_outline),
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -344,7 +344,7 @@ fun ProviderSearchSheet(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.pc_provider_search_direct, trimmed, modules.nameOf(activePid)),
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -368,7 +368,7 @@ fun ProviderSearchSheet(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
                     ) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(26.dp),
                         )
@@ -439,7 +439,7 @@ private fun ProviderMatchRow(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)),
             )
         } else {
             Box(
@@ -447,7 +447,7 @@ private fun ProviderMatchRow(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.10f)),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.10f)),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.music_note),
@@ -461,7 +461,7 @@ private fun ProviderMatchRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = candidate.title,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 14.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -512,16 +512,16 @@ private fun ProviderSearchSwitchStatus(state: ProviderSwitchState, nameOf: (Stri
         ) {
             when (state) {
                 is ProviderSwitchState.Working -> {
-                    Text(stringResource(R.string.pc_force_fetching, nameOf(state.providerId)), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.pc_force_fetching, nameOf(state.providerId)), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.pc_force_try_of, state.attempt, state.of), color = InfoMuted, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
                     val progress by animateFloatAsState(state.attempt / state.of.toFloat(), label = "providerSearchProgress")
-                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f))) {
-                        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(CircleShape).background(Color.White))
+                    Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f))) {
+                        Box(Modifier.fillMaxWidth(progress).fillMaxHeight().clip(CircleShape).background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk))
                     }
                 }
                 is ProviderSwitchState.Failed -> {
-                    Text(stringResource(R.string.pc_force_unavailable), color = Color(0xFFFF7A7A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.pc_force_unavailable), color = androidx.compose.material3.MaterialTheme.colorScheme.error, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(
                         stringResource(R.string.pc_force_failed, nameOf(state.providerId), ProviderSwitch.SearchMaxTries),
                         color = InfoMuted,
@@ -529,7 +529,7 @@ private fun ProviderSearchSwitchStatus(state: ProviderSwitchState, nameOf: (Stri
                     )
                 }
                 is ProviderSwitchState.Done -> {
-                    Text(stringResource(R.string.pc_force_now_playing, nameOf(state.providerId)), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.pc_force_now_playing, nameOf(state.providerId)), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 ProviderSwitchState.Idle -> Unit
             }

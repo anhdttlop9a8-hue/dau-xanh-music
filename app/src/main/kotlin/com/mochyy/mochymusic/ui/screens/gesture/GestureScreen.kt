@@ -202,7 +202,7 @@ fun CustomisationScreen(navController: NavController) {
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black),
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground),
         ) {
             LazyColumn(
                 state = listState,
@@ -228,7 +228,7 @@ fun CustomisationScreen(navController: NavController) {
                             Text(
                                 text = stringResource(R.string.customise_title),
                                 style = PageTitleStyle.copy(fontSize = 26.sp, lineHeight = 30.sp),
-                                color = Color.White,
+                                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -242,7 +242,7 @@ fun CustomisationScreen(navController: NavController) {
                         Column(Modifier.fillMaxWidth()) {
                             LabBackButton(onBack = { navController.navigateUp() })
                             Spacer(Modifier.height(14.dp))
-                            Text(text = stringResource(R.string.customise_title), style = PageTitleStyle, color = Color.White)
+                            Text(text = stringResource(R.string.customise_title), style = PageTitleStyle, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                             Spacer(Modifier.height(16.dp))
                             SubSettingsSearchBar(query = query, onQueryChange = { query = it })
                             Spacer(Modifier.height(18.dp))
@@ -256,7 +256,7 @@ fun CustomisationScreen(navController: NavController) {
                             text = stringResource(R.string.customise_nothing_matches, query),
                             fontFamily = InterFontFamily,
                             fontSize = 15.sp,
-                            color = Color.White.copy(alpha = 0.6f),
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
                         )
                     }
@@ -390,7 +390,7 @@ private fun GestureSection() {
                 fontSize = 24.sp,
                 letterSpacing = (-0.05).em,
             ),
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         )
         Spacer(Modifier.height(14.dp))
         SwipeCard(
@@ -441,7 +441,7 @@ private fun Modifier.highlightTarget(keys: List<String>): Modifier {
             val a = flash.value
             if (a > 0f) {
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.9f * a),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f * a),
                     cornerRadius = CornerRadius(22.dp.toPx()),
                     style = Stroke(width = 2.dp.toPx()),
                 )
@@ -453,7 +453,7 @@ private fun Modifier.highlightTarget(keys: List<String>): Modifier {
 private fun SectionRule() {
     HorizontalDivider(
         thickness = 1.dp,
-        color = Color.White.copy(alpha = 0.1f),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.1f),
         modifier = Modifier.padding(top = 18.dp, bottom = 20.dp),
     )
 }

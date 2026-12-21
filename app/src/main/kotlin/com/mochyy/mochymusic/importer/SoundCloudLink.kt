@@ -106,7 +106,8 @@ object SoundCloudLink {
         fun appendFromArray(arr: List<JsonElement>) {
             for (elem in arr) {
                 val obj = elem.obj() ?: continue
-                if (obj.string("policy")?.equals("BLOCK", ignoreCase = true) == true) continue
+                val policy = obj.string("policy")
+                if (policy?.equals("BLOCK", ignoreCase = true) == true || policy?.equals("SNIP", ignoreCase = true) == true) continue
                 val scId = obj.idString("id") ?: continue
                 val fullId = "sc:$scId"
                 if (!seen.add(fullId)) continue
@@ -137,11 +138,19 @@ object SoundCloudLink {
         }
 
         if (out.size < 6) {
-            val query = listOfNotNull(
-                artist?.trim()?.takeIf { it.isNotBlank() },
-                title?.trim()?.takeIf { it.isNotBlank() && artist.isNullOrBlank() },
-            ).joinToString(" ").ifBlank { title?.trim().orEmpty() }
-            if (query.isNotBlank()) {
+            val cleanTitle = title.orEmpty()
+                .replace(Regex("""\([^)]*\)|\[[^\]]*]|\|.*$"""), " ")
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+            val cleanArtist = artist?.trim().orEmpty()
+            val shortTitle = cleanTitle.split(" ").take(3).joinToString(" ").trim()
+            val queries = listOfNotNull(
+                cleanArtist.takeIf { it.length >= 2 },
+                cleanTitle.takeIf { it.length >= 2 },
+                shortTitle.takeIf { it.length >= 2 && it != cleanTitle },
+            ).distinct()
+            for (query in queries) {
+                if (out.size >= limit) break
                 val fallback = searchTracks(query, limit = limit)
                 for (song in fallback) {
                     if (seen.add(song.id) && !com.mochyy.mochymusic.utils.FreshTasteFilter.isUnwantedText(song.title, song.artists.joinToString { it.name })) {

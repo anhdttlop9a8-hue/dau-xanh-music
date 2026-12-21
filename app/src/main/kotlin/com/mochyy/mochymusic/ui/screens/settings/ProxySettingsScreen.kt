@@ -99,7 +99,7 @@ fun ProxySettingsScreen(navController: NavController) {
         Text(
             text = stringResource(R.string.proxy_intro),
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.6f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 14.dp),
         )
 

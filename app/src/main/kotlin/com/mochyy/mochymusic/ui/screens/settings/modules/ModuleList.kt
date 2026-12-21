@@ -230,7 +230,7 @@ private fun ModuleCard(entry: ModuleEntry, lifted: Boolean, updating: Boolean, o
             .fillMaxWidth()
             .fillMaxHeight()
             .clip(RoundedCornerShape(26.dp))
-            .background(if (lifted) Color(0xFF222225) else ModuleRowColor)
+            .background(if (lifted) com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface else ModuleRowColor)
             .clickable(onClick = onClick)
             // after the click, so a hold that lets go without moving eats the release instead of opening the module
             .then(hold)
@@ -243,14 +243,14 @@ private fun ModuleCard(entry: ModuleEntry, lifted: Boolean, updating: Boolean, o
                 Column(Modifier.weight(1f)) {
                     Text(
                         info.name, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 21.sp,
-                        letterSpacing = (-0.6).sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        letterSpacing = (-0.6).sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StatusDot(statusColor(entry), size = 7.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             moduleStatus(entry), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-                            color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

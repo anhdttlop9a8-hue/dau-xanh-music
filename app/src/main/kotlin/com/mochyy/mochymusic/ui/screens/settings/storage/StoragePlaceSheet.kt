@@ -273,7 +273,7 @@ private fun PlaceIcon(painter: Painter) {
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.1f)),
     ) {
-        Icon(painter, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Icon(painter, contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(20.dp))
     }
 }
 

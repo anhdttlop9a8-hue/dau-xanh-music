@@ -157,7 +157,7 @@ private fun ColumnScope.DuplicateList(review: DuplicateReview, songs: List<Playl
                         else -> R.string.duplicates_hint
                     },
                 ),
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 fontSize = 13.sp,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 4.dp),
             )
@@ -171,7 +171,7 @@ private fun ColumnScope.DuplicateList(review: DuplicateReview, songs: List<Playl
                         first.song.song.title,
                         first.song.artists.joinToString { it.name },
                     ),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,

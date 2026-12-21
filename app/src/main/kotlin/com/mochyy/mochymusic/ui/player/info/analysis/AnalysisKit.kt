@@ -96,7 +96,7 @@ internal fun CardTitle(text: String, modifier: Modifier = Modifier, trailing: @C
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Text(
             text = text,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 18.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -183,7 +183,7 @@ internal fun ToggleChips(options: List<String>, selected: Int, onSelect: (Int) -
             ) {
                 Text(
                     text = option,
-                    color = Color.White.copy(alpha = if (picked) 1f else 0.6f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (picked) 1f else 0.6f),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 )

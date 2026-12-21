@@ -111,7 +111,7 @@ private fun LinkField(text: String, onCopy: (() -> Unit)?) {
     ) {
         SocialText(text, 14.sp, color = if (onCopy != null) Color.White else SocialColors.Soft, weight = FontWeight.Medium, modifier = Modifier.weight(1f))
         if (onCopy != null) {
-            Icon(painterResource(R.drawable.content_copy), contentDescription = stringResource(R.string.playlist_copy_invite), tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.content_copy), contentDescription = stringResource(R.string.playlist_copy_invite), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(18.dp))
         }
     }
 }

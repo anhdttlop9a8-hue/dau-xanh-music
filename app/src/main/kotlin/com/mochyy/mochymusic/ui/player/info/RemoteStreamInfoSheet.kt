@@ -48,7 +48,7 @@ fun RemoteStreamInfoSheet(song: MediaMetadata, deviceName: String, stream: Remot
                 // a song the device itself streams from another phone names that phone instead of a provider
                 Text(
                     text = stringResource(R.string.ps_remote_stream_from, deviceName, stream.from ?: stream.provider),
-                    color = Color.White.copy(alpha = 0.7f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f),
                     fontSize = 14.sp,
                 )
                 NerdsDivider()

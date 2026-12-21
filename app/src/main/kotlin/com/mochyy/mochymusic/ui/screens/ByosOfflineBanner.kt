@@ -45,13 +45,13 @@ fun ByosOfflineBanner(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Color.White.copy(alpha = 0.12f))
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.12f))
                 .padding(horizontal = 10.dp, vertical = 4.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.offline),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
                 modifier = Modifier.size(13.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -60,7 +60,7 @@ fun ByosOfflineBanner(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.5.sp,
-                color = Color.White.copy(alpha = 0.88f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -69,7 +69,7 @@ fun ByosOfflineBanner(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         )
         Spacer(Modifier.height(4.dp))
         Text(
@@ -84,7 +84,7 @@ fun ByosOfflineBanner(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Color.White)
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                 .clickable(onClick = onOpenModules)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
@@ -93,7 +93,7 @@ fun ByosOfflineBanner(
                 fontFamily = InterFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                color = Color.Black,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
             )
         }
     }

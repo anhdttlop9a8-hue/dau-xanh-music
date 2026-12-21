@@ -278,8 +278,8 @@ private fun BannerLinkSheetContent(current: String?, onSave: (String?) -> Unit) 
             value = text,
             onValueChange = { text = it.take(600) },
             singleLine = true,
-            textStyle = TextStyle(color = Color.White, fontFamily = InterFontFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-            cursorBrush = SolidColor(Color.White),
+            textStyle = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontFamily = InterFontFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+            cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { if (valid) onSave(text.trim()) }),
             decorationBox = { field ->
@@ -319,7 +319,7 @@ private fun BannerLinkSheetContent(current: String?, onSave: (String?) -> Unit) 
                 text = stringResource(R.string.social_banner_save),
                 icon = R.drawable.check,
                 enabled = valid,
-                color = if (valid) Color(0xFF4A4A4F) else Color(0xFF2B2B2E),
+                color = if (valid) com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface else com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface,
                 onClick = { if (valid) onSave(text.trim()) },
             )
         }
@@ -335,7 +335,7 @@ private fun BannerBox(banner: String?, onClick: () -> Unit, onRemove: () -> Unit
             .fillMaxWidth()
             .height(156.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFF28282B))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface)
             .clickable(onClick = onClick),
     ) {
         if (banner != null) {
@@ -369,8 +369,8 @@ private fun NameField(name: String, onChange: (String) -> Unit, onDone: () -> Un
         value = name,
         onValueChange = onChange,
         singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-        cursorBrush = SolidColor(Color.White),
+        textStyle = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+        cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = {
             onDone()
@@ -393,7 +393,7 @@ private fun AvatarRow(localPhoto: String?, discordAvatar: String?, onPick: () ->
             modifier = Modifier
                 .size(92.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF28282B))
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface)
                 .clickable(onClick = onPick),
         ) {
             val preview = localPhoto?.let(ProfileStore::toCoilModel) ?: discordAvatar
@@ -425,7 +425,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF262629))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface)
             .clickable { onChange(!checked) }
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {

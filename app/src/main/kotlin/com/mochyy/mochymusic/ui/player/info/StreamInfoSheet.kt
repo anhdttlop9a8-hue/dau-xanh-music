@@ -181,7 +181,7 @@ private fun ProviderRow(
             ) {
                 Text(
                     text = from.name,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontSize = 18.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -195,12 +195,12 @@ private fun ProviderRow(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(Color.White.copy(alpha = 0.14f))
+                            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.14f))
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = quality,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
                             fontSize = 11.sp,
                             lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -249,7 +249,7 @@ internal fun StatCardView(card: StatCard) {
     InfoCard(modifier = Modifier.animateContentSize(spring(stiffness = 500f))) {
         Text(
             text = card.title,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.02).em,

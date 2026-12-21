@@ -47,7 +47,7 @@ private val BarGap = 8.dp
 private val BarWidth = 7.dp
 private val BarLabels = 28.dp
 private val TimeAxisHeight = 18.dp
-private val LabelStyle = TextStyle(color = Color.White.copy(alpha = 0.5f), fontSize = 9.sp)
+private val LabelStyle: TextStyle get() = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk, fontSize = 9.sp)
 
 @Composable
 internal fun SpectrogramCard(spectrogram: Spectrogram, durationMs: Long, cutoffHz: Float?) {
@@ -135,7 +135,7 @@ private fun ProbeReadout(
             context.getString(R.string.aa_db, level(db.coerceAtLeast(ViewFloorDb), 0)),
         )
     }
-    Text(text = text, color = if (point == null) InfoMuted else Color.White, fontSize = 12.sp, lineHeight = 16.sp)
+    Text(text = text, color = if (point == null) InfoMuted else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 12.sp, lineHeight = 16.sp)
 }
 
 @Composable
@@ -156,7 +156,7 @@ private fun SpectrogramPlot(
     val frequencyLabels = remember(frequencyTicks) { frequencyTicks.map { measurer.measure(shortHz(it), LabelStyle) } }
     val timeLabels = remember(durationMs) { (0..4).map { measurer.measure(clock(durationMs * it / 4), LabelStyle) } }
     val dbLabels = remember { (0..4).map { measurer.measure((-30 * it).toString(), LabelStyle) } }
-    val cutoffLabel = remember(cutoffHz) { cutoffHz?.let { measurer.measure(hzText(context, it), LabelStyle.copy(color = Color.White)) } }
+    val cutoffLabel = remember(cutoffHz) { cutoffHz?.let { measurer.measure(hzText(context, it), LabelStyle.copy(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)) } }
 
     Canvas(
         modifier = modifier
@@ -181,7 +181,7 @@ private fun SpectrogramPlot(
         }
         frequencyTicks.forEachIndexed { index, hz ->
             val y = area.bottom - fractionOf(hz, scale, spectrogram) * area.height
-            drawLine(Color.White.copy(alpha = 0.10f), Offset(area.left, y), Offset(area.right, y), strokeWidth = 1f)
+            drawLine(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.10f), Offset(area.left, y), Offset(area.right, y), strokeWidth = 1f)
             val label = frequencyLabels[index]
             drawText(label, topLeft = Offset(area.left - label.size.width - 5.dp.toPx(), y - label.size.height / 2f))
         }
@@ -217,7 +217,7 @@ private fun DrawScope.drawCutoff(area: Rect, fraction: Float, label: TextLayoutR
     val y = area.bottom - fraction * area.height
     if (y < area.top || y > area.bottom) return
     drawLine(
-        color = Color.White.copy(alpha = 0.85f),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
         start = Offset(area.left, y),
         end = Offset(area.right, y),
         strokeWidth = 1.2.dp.toPx(),
@@ -229,10 +229,10 @@ private fun DrawScope.drawCutoff(area: Rect, fraction: Float, label: TextLayoutR
 private fun DrawScope.drawCrosshair(area: Rect, point: Offset) {
     val x = point.x.coerceIn(area.left, area.right)
     val y = point.y.coerceIn(area.top, area.bottom)
-    val line = Color.White.copy(alpha = 0.7f)
+    val line = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f)
     drawLine(line, Offset(x, area.top), Offset(x, area.bottom), strokeWidth = 1.dp.toPx())
     drawLine(line, Offset(area.left, y), Offset(area.right, y), strokeWidth = 1.dp.toPx())
-    drawCircle(Color.White, radius = 3.5.dp.toPx(), center = Offset(x, y))
+    drawCircle(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, radius = 3.5.dp.toPx(), center = Offset(x, y))
 }
 
 /** where [hz] sits up the picture, 0 at the bottom row and 1 at nyquist */

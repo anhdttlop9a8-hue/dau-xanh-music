@@ -121,6 +121,7 @@ fun PopupSheetState.showListenTogetherSheet(local: Boolean, navController: NavCo
     val popup = this
     var hubHandle: PopupSheetHandle? = null
     hubHandle = showWithHandle(fullBleed = true, surface = TogetherColors.Sheet, tag = "together_hub") {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
         val context = LocalContext.current
         val entry = remember { EntryPointAccessors.fromApplication(context.applicationContext, SocialsEntryPoint::class.java) }
         val together = entry.together()
@@ -149,42 +150,49 @@ fun PopupSheetState.showListenTogetherSheet(local: Boolean, navController: NavCo
                 }
             },
         )
+        }
     }
 }
 
 fun PopupSheetState.showTogetherServersSheet() {
     show(surface = TogetherColors.Sheet, tag = "together_servers") {
-        TogetherServersSheetBody()
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+            TogetherServersSheetBody()
+        }
     }
 }
 
 fun PopupSheetState.showCreateRoomSheet(local: Boolean, onEntered: () -> Unit) {
     var handle: PopupSheetHandle? = null
     handle = showWithHandle(fullBleed = true, surface = TogetherColors.Sheet, tag = "together_create") {
-        CreateRoomBody(
-            local = local,
-            inSheet = true,
-            onBack = { handle?.dismiss() },
-            onEntered = {
-                handle?.dismiss()
-                onEntered()
-            },
-        )
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+            CreateRoomBody(
+                local = local,
+                inSheet = true,
+                onBack = { handle?.dismiss() },
+                onEntered = {
+                    handle?.dismiss()
+                    onEntered()
+                },
+            )
+        }
     }
 }
 
 fun PopupSheetState.showJoinRoomSheet(local: Boolean, onEntered: () -> Unit) {
     var handle: PopupSheetHandle? = null
     handle = showWithHandle(fullBleed = true, surface = TogetherColors.Sheet, tag = "together_join") {
-        JoinRoomBody(
-            local = local,
-            inSheet = true,
-            onBack = { handle?.dismiss() },
-            onEntered = {
-                handle?.dismiss()
-                onEntered()
-            },
-        )
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+            JoinRoomBody(
+                local = local,
+                inSheet = true,
+                onBack = { handle?.dismiss() },
+                onEntered = {
+                    handle?.dismiss()
+                    onEntered()
+                },
+            )
+        }
     }
 }
 
@@ -193,12 +201,14 @@ fun PopupSheetState.showRoomSheet(navController: NavController? = null) {
     val popup = this
     var handle: PopupSheetHandle? = null
     handle = showWithHandle(fullBleed = true, surface = TogetherColors.Room, topFade = false, tag = "together_room") {
-        RoomSheetBody(
-            popup = popup,
-            inSheet = true,
-            navController = navController,
-            onClose = { handle?.dismiss() },
-        )
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
+            RoomSheetBody(
+                popup = popup,
+                inSheet = true,
+                navController = navController,
+                onClose = { handle?.dismiss() },
+            )
+        }
     }
 }
 
@@ -706,6 +716,7 @@ private fun ActiveRoomSheetContent(
         val canKick = room.isHost && !member.host
         if (canViewProfile || canTransfer || canKick) {
             popup.show(surface = TogetherColors.Sheet, tag = "together_member_action") {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) {
                 val items = buildList {
                     if (canViewProfile) {
                         val handle = member.handle
@@ -758,6 +769,7 @@ private fun ActiveRoomSheetContent(
                     )
                     Spacer(Modifier.height(SheetHeaderGap))
                     Material3MenuGroup(items = items)
+                }
                 }
             }
         }

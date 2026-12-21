@@ -577,7 +577,7 @@ private fun MorphAvatarCircle(
             if (initial.isNotEmpty()) {
                 Text(
                     text = initial,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
@@ -586,7 +586,7 @@ private fun MorphAvatarCircle(
                 Icon(
                     painter = painterResource(R.drawable.person),
                     contentDescription = stringResource(R.string.profile_label),
-                    tint = Color.White.copy(alpha = 0.8f),
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.8f),
                     modifier = Modifier.fillMaxSize(0.54f),
                 )
             }

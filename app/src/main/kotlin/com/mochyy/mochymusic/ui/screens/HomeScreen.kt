@@ -953,7 +953,7 @@ fun HomeScreen(
                             Icon(
                                 painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk.copy(alpha = 0.7f),
                                 modifier = Modifier.size(size / 3)
                             )
                         },
@@ -1356,7 +1356,7 @@ fun HomeScreen(
                                     Icon(
                                         painter = painterResource(R.drawable.queue_music),
                                         contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.6f),
+                                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk.copy(alpha = 0.7f),
                                         modifier = Modifier.size(size / 3)
                                     )
                                 },
@@ -1738,7 +1738,7 @@ fun HomeScreen(
                                                     Icon(
                                                         painter = painterResource(id = R.drawable.person),
                                                         contentDescription = null,
-                                                        tint = Color.White.copy(alpha = 0.69f),
+                                                        tint = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk.copy(alpha = 0.75f),
                                                         modifier = Modifier.size(30.dp)
                                                     )
                                                 }

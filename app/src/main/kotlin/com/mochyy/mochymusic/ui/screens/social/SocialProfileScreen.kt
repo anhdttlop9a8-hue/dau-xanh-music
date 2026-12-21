@@ -177,7 +177,7 @@ internal fun SocialProfileContent(
 
     SocialPage(transparent = morphState != null) {
         when (val state = load) {
-            ProfileLoad.Loading -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.align(Alignment.Center).size(30.dp))
+            ProfileLoad.Loading -> CircularProgressIndicator(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, strokeWidth = 2.5.dp, modifier = Modifier.align(Alignment.Center).size(30.dp))
             ProfileLoad.Missing -> Message(stringResource(R.string.social_not_found))
             ProfileLoad.Offline -> Message(stringResource(R.string.socials_offline), onClick = viewModel::load)
             ProfileLoad.Unofficial -> Message(stringResource(R.string.socials_unofficial))
@@ -370,7 +370,7 @@ private fun MoreButton(onClick: () -> Unit) {
             .background(Color(0xFF5E5E62).copy(alpha = 0.85f))
             .clickable(onClick = onClick),
     ) {
-        Icon(painterResource(R.drawable.more_horiz), contentDescription = stringResource(R.string.social_more), tint = Color.White, modifier = Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.more_horiz), contentDescription = stringResource(R.string.social_more), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(20.dp))
     }
 }
 

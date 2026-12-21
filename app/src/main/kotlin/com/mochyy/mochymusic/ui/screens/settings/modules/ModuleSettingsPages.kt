@@ -35,14 +35,15 @@ import com.mochyy.mochymusic.ui.screens.settings.SettingsGridCardCornerRadius
 import com.mochyy.mochymusic.ui.screens.settings.settingsCardTransformKey
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
 import dagger.hilt.android.EntryPointAccessors
 
-private val BubbleColor = Color(0xFF1C1C1E)
-private val SelectedBubbleColor = Color(0xFF3A3A3E)
-private val GridCardColor = Color(0xFF171718)
-private val GridSelectedCardColor = Color(0xFF2B2B2F)
+private val BubbleColor: Color get() = LookTheme.cardSurface
+private val SelectedBubbleColor: Color get() = LookTheme.rowSelectedSurface
+private val GridCardColor: Color get() = LookTheme.cardSurface
+private val GridSelectedCardColor: Color get() = LookTheme.rowSelectedSurface
 private val GridCardShape by squarable { RoundedCornerShape(SettingsGridCardCornerRadius) }
 private val BubbleShape by squarable { RoundedCornerShape(22.dp) }
 private val GridIconShape by squarable { RoundedCornerShape(16.dp) }
@@ -61,7 +62,7 @@ fun ModuleSettingsPages(open: (String) -> Unit, selected: String? = null) {
                 .clickable { open(row.route) }
                 .padding(horizontal = 16.dp),
         ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF333338)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(LookTheme.rowSurface), contentAlignment = Alignment.Center) {
                 ModuleLogo(row.moduleId, row.moduleName, size = 40, corner = 0.5f)
                 if (row.icon != null) {
                     AsyncImage(
@@ -74,8 +75,8 @@ fun ModuleSettingsPages(open: (String) -> Unit, selected: String? = null) {
             }
             Spacer(Modifier.width(12.dp))
             Column {
-                Text(row.title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(row.subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = Color.White.copy(alpha = 0.55f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.title, fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = LookTheme.primaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(row.subtitle, fontFamily = InterFontFamily, fontSize = 12.sp, color = LookTheme.secondaryInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -129,7 +130,7 @@ fun ModuleSettingsGridPages(
                     fontFamily = InterFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.5.sp,
-                    color = Color.White.copy(alpha = 0.94f),
+                    color = LookTheme.primaryInk.copy(alpha = 0.94f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -137,7 +138,7 @@ fun ModuleSettingsGridPages(
                     row.subtitle,
                     fontFamily = InterFontFamily,
                     fontSize = 11.5.sp,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = LookTheme.secondaryInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

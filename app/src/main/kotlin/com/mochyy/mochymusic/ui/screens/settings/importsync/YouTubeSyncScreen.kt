@@ -637,7 +637,7 @@ private fun YouTubeLiveSyncCard(
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
@@ -687,7 +687,7 @@ private fun SyncSectionChip(label: String, status: SyncStatus) {
         is SyncStatus.Syncing -> StatusAmber
         is SyncStatus.Completed -> StatusGreen
         is SyncStatus.Error -> StatusRed
-        is SyncStatus.Idle -> Color.White.copy(alpha = 0.25f)
+        is SyncStatus.Idle -> com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.25f)
     }
     StatusPill(text = label, dotColor = dotColor)
 }
@@ -734,7 +734,7 @@ private fun PrimaryPillButton(
             .fillMaxWidth()
             .height(50.dp)
             .clip(CircleShape)
-            .background(if (enabled) Color.White else Color.White.copy(alpha = 0.55f))
+            .background(if (enabled) com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp),
     ) {
@@ -743,13 +743,13 @@ private fun PrimaryPillButton(
                 CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
                     strokeWidth = 2.dp,
-                    color = Color.Black,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                 )
                 Spacer(Modifier.width(10.dp))
             }
             Text(
                 text = text,
-                color = Color.Black,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -778,7 +778,7 @@ private fun SecondaryPillButton(
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -809,7 +809,7 @@ private fun QuickActionCard(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = Color.White,
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             modifier = Modifier.size(18.dp),
         )
         Spacer(Modifier.width(8.dp))
@@ -852,7 +852,7 @@ private fun ActionRowCard(
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
-                    tint = if (destructive) StatusRed else Color.White,
+                    tint = if (destructive) StatusRed else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier = Modifier.size(18.dp),
                 )
             }

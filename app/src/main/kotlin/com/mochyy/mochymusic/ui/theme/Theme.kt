@@ -117,15 +117,23 @@ fun MochyTheme(
         shapes = if (LookShapes.square) SquareShapes else DefaultShapes,
     ) {
         // material put its ripple here; a theme that flickers taps puts its flash on every plain tap instead
+        val contentInk = colorScheme.onBackground
         if (look?.flickerPress == true) {
-            CompositionLocalProvider(LocalIndication provides FlickerTap) {
+            CompositionLocalProvider(
+                LocalIndication provides FlickerTap,
+                androidx.compose.material3.LocalContentColor provides contentInk,
+            ) {
                 ProvideTextStyle(value = typography.bodyLarge, content = content)
             }
         } else {
-            ProvideTextStyle(
-                value = typography.bodyLarge,
-                content = content
-            )
+            CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides contentInk,
+            ) {
+                ProvideTextStyle(
+                    value = typography.bodyLarge,
+                    content = content
+                )
+            }
         }
     }
 }

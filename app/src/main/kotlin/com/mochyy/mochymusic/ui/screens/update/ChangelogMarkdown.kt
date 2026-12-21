@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
 private sealed interface MdBlock {
@@ -179,7 +180,7 @@ private fun AnnotatedString.Builder.appendInline(text: String, strong: SpanStyle
                 appendInline(g[3], strong, link)
             }
             g[4].isNotEmpty() -> withStyle(
-                SpanStyle(fontFamily = FontFamily.Monospace, background = Color.White.copy(alpha = 0.08f))
+                SpanStyle(fontFamily = FontFamily.Monospace, background = LookTheme.primaryInk.copy(alpha = 0.08f))
             ) { append(g[4]) }
             g[5].isNotEmpty() -> withLink(LinkAnnotation.Url(g[6], TextLinkStyles(style = link))) {
                 appendInline(g[5], strong, link)
@@ -205,8 +206,8 @@ private fun inline(text: String, strongColor: Color): AnnotatedString = buildAnn
 fun ChangelogMarkdown(
     markdown: String,
     modifier: Modifier = Modifier,
-    color: Color = Color(0xFF9A9A9A),
-    strongColor: Color = Color.White,
+    color: Color = LookTheme.secondaryInk,
+    strongColor: Color = LookTheme.primaryInk,
     fontSize: TextUnit = 12.sp,
     lineHeight: TextUnit = 17.sp,
     emptyText: String = "No changelog for this release.",
@@ -283,7 +284,7 @@ fun ChangelogMarkdown(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White.copy(alpha = 0.06f))
+                        .background(strongColor.copy(alpha = 0.06f))
                         .padding(10.dp),
                 )
 

@@ -38,7 +38,7 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import dagger.hilt.android.EntryPointAccessors
 import kotlin.math.abs
 
-private val EmeraldAccent = Color(0xFF36DA7C)
+private val EmeraldAccent: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF36DA7C) else Color(0xFF129954)
 
 private data class SoundProfileOption(
     val id: String,
@@ -84,14 +84,14 @@ fun AudioQuickSheet(
                 fontFamily = InterFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Chế độ xử lý âm thanh TikTok Punch đã được khóa tối ưu mặc định trên toàn ứng dụng",
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.68f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.68f),
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -100,7 +100,7 @@ fun AudioQuickSheet(
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.85f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(
@@ -133,7 +133,7 @@ fun AudioQuickSheet(
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.85f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
             )
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -147,7 +147,7 @@ fun AudioQuickSheet(
                             .background(if (selected) EmeraldAccent.copy(alpha = 0.16f) else MenuRowSurface)
                             .border(
                                 width = 1.dp,
-                                color = if (selected) EmeraldAccent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.08f),
+                                color = if (selected) EmeraldAccent.copy(alpha = 0.85f) else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f),
                                 shape = RoundedCornerShape(14.dp),
                             )
                             .clickable(
@@ -164,14 +164,14 @@ fun AudioQuickSheet(
                                     fontFamily = InterFontFamily,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (selected) EmeraldAccent else Color.White,
+                                    color = if (selected) EmeraldAccent else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = option.subtitle,
                                     fontFamily = InterFontFamily,
                                     fontSize = 12.sp,
-                                    color = Color.White.copy(alpha = 0.62f),
+                                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.62f),
                                 )
                             }
                             if (selected) {
@@ -207,7 +207,7 @@ private fun VibeChip(
             .background(if (active) EmeraldAccent else MenuRowSurface)
             .border(
                 width = 1.dp,
-                color = if (active) EmeraldAccent else Color.White.copy(alpha = 0.1f),
+                color = if (active) EmeraldAccent else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.1f),
                 shape = RoundedCornerShape(14.dp),
             )
             .clickable(onClick = onClick)
@@ -218,7 +218,7 @@ private fun VibeChip(
             fontFamily = InterFontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = if (active) Color(0xFF0A140E) else Color.White,
+            color = if (active) (if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF0A140E) else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk) else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             maxLines = 1,
         )
     }

@@ -266,7 +266,7 @@ private fun SteeredChoiceSheet(
         ) {
             Text(
                 text = setting.title,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontFamily = InterFontFamily,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,

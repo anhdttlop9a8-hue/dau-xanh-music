@@ -83,18 +83,18 @@ import kotlin.math.roundToInt
 
 /** the mock's colours, read straight off it */
 internal object DiscordColors {
-    val Card = Color(0xFF1F1F1F)
-    val ToggleCard = Color(0xFF232323)
-    val Field = Color(0xFF171717)
-    val FieldSelected = Color(0xFF2B2B2B)
+    val Card: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+    val ToggleCard: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+    val Field: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
+    val FieldSelected: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface
     val Profile = Color(0xFF0D0D0D)
     val Activity = Color(0xFF1E1E1E)
     val Cover = Color(0xFF0C0C0C)
     val Banner = Color(0xFF3C3C3C)
-    val Primary = Color.White
-    val Secondary = Color.White.copy(alpha = 0.55f)
-    val Hint = Color.White.copy(alpha = 0.32f)
-    val Menu = Color(0xFF1E1F23)
+    val Primary: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+    val Secondary: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
+    val Hint: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk.copy(alpha = 0.6f)
+    val Menu: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
     val Blurple = Color(0xFF5865F2)
 }
 
@@ -111,7 +111,7 @@ internal fun DiscordSectionTitle(
 ) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.5f),
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
         fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp),
@@ -206,7 +206,7 @@ internal fun DiscordTextField(
                 fontSize = 13.sp,
                 color = DiscordColors.Primary,
             ),
-        cursorBrush = SolidColor(Color.White),
+        cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Box(
@@ -280,7 +280,7 @@ internal fun <T> DiscordDropdown(
             Icon(
                 painter = painterResource(R.drawable.expand_more),
                 contentDescription = if (open) stringResource(R.string.discord_cd_close) else stringResource(R.string.discord_cd_open),
-                tint = Color.White,
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 modifier =
                     Modifier
                         .size(22.dp)
@@ -485,7 +485,7 @@ private fun CustomPictureRow(
         ) {
             Text(
                 text = stringResource(if (picture.isBlank()) R.string.discord_custom_pick else R.string.discord_custom_change),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -557,7 +557,7 @@ internal fun <T> DiscordSegmented(
                     Modifier
                         .width(1.dp)
                         .height(12.dp)
-                        .background(Color.White.copy(alpha = if (option == selected || options[index - 1] == selected) 0f else 0.25f)),
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = if (option == selected || options[index - 1] == selected) 0f else 0.25f)),
                 )
             }
             val isSelected = option == selected
@@ -619,13 +619,13 @@ internal fun DiscordStepSlider(
                     val thickness = 3.dp.toPx()
                     val radius = CornerRadius(thickness / 2)
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.18f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.18f),
                         topLeft = Offset(0f, y - thickness / 2),
                         size = Size(size.width, thickness),
                         cornerRadius = radius,
                     )
                     drawRoundRect(
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         topLeft = Offset(0f, y - thickness / 2),
                         size = Size(size.width * fraction.coerceAtLeast(0.02f), thickness),
                         cornerRadius = radius,
@@ -671,7 +671,7 @@ internal fun DiscordPlaceholderCard() {
             fontWeight = FontWeight.Normal,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            color = Color.White.copy(alpha = 0.85f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.85f),
         )
     val placeholders =
         listOf(

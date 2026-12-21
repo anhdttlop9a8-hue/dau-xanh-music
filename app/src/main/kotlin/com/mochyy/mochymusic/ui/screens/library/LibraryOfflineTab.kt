@@ -126,7 +126,7 @@ private fun OfflineHeaderPill(icon: Int, text: String, onClick: () -> Unit) {
     }
 }
 
-private val OfflinePillFill = Color(0xFF2E2E31)
+private val OfflinePillFill: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
 
 // left queues the song, right adds it to the library or takes it out, as on Songs
 private fun LazyListScope.offlineRows(

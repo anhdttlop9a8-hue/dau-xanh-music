@@ -88,7 +88,7 @@ internal fun OnboardingBrowserSheet(
                 translationY = (1f - presence.value) * size.height + dragPx
             }
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Color(0xFF1C1C1C)),
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface),
     ) {
         // the page starts right under the bar's solid part; the bar's fade then lies over the page
         content({ url = it }, { }, Modifier.fillMaxSize().padding(top = BarSolidHeight).navigationBarsPadding())
@@ -100,7 +100,7 @@ internal fun OnboardingBrowserSheet(
                 .background(
                     Brush.verticalGradient(
                         0f to Color(0xFF4A4A4A),
-                        BarSolidHeight / (BarSolidHeight + BarFadeHeight) to Color(0xFF3A3A3A),
+                        BarSolidHeight / (BarSolidHeight + BarFadeHeight) to com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface,
                         1f to Color(0x003A3A3A),
                     )
                 )
@@ -122,7 +122,7 @@ internal fun OnboardingBrowserSheet(
                 },
         ) {
             Box(Modifier.fillMaxWidth().height(14.dp), contentAlignment = Alignment.TopCenter) {
-                SheetGrabber(bend = { bend.value }, modifier = Modifier.offset(y = 5.dp), color = Color.White.copy(alpha = 0.9f))
+                SheetGrabber(bend = { bend.value }, modifier = Modifier.offset(y = 5.dp), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f))
             }
             BrowserSheetBar(
                 icon = { ProviderSquircle(service, size = 38.dp) },
@@ -152,7 +152,7 @@ internal fun BrowserSheetBar(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -160,7 +160,7 @@ internal fun BrowserSheetBar(
             )
             Text(
                 url.removePrefix("https://").removePrefix("www.").substringBefore('?').ifEmpty { "https://" },
-                color = Color.White.copy(alpha = 0.6f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -176,7 +176,7 @@ internal fun BrowserSheetBar(
                 .clickable(onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.close), contentDescription = stringResource(R.string.onb_close), tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.close), contentDescription = stringResource(R.string.onb_close), tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(20.dp))
         }
     }
 }

@@ -842,12 +842,12 @@ fun ProfileScreen(navController: NavController) {
                             if (invalid) {
                                 Text(
                                     text = (recap as? RecapAvailability.NotYet)?.comeBackText?.invoke(context).orEmpty(),
-                                    style = PageTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = Color.White.copy(alpha = 0.6f)),
+                                    style = PageTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f)),
                                     modifier = Modifier.padding(top = 6.dp),
                                 )
                                 Text(
                                     text = stringResource(R.string.profile_swipe_up_to_close),
-                                    style = MonoSmall.copy(color = Color.White.copy(alpha = 0.35f)),
+                                    style = MonoSmall.copy(color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk),
                                     modifier = Modifier.padding(top = 26.dp),
                                 )
                             }

@@ -114,7 +114,7 @@ private fun DonateSheetContent() {
                 lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-1.2).sp,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -138,7 +138,7 @@ private fun DonateSheetContent() {
                     subtitle = stringResource(R.string.donate_sociabuzz_desc),
                     icon = R.drawable.link,
                     iconSize = 16.dp,
-                    iconTint = Color.Black,
+                    iconTint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
                     onClick = { context.openUrl(SocialBuzzUrl) },
                 )
                 DonateLinkRow(
@@ -192,7 +192,7 @@ private fun DonateLinkRow(
                 Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White),
+                    .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         ) {
             Icon(
                 painter = painterResource(icon),
@@ -208,14 +208,14 @@ private fun DonateLinkRow(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.3).sp,
-                color = Color.White.copy(alpha = 0.88f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.88f),
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.45f),
                 )
             }
         }

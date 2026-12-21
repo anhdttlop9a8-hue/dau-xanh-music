@@ -62,12 +62,12 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 internal val StatsAccent = Color(0xFF88FF76)
-internal val StatsInk = Color.White
-internal val StatsInkSecondary = Color(0xFFB8B8B8)
-internal val StatsInkMuted = Color(0xFF7A7A7A)
-private val Grid = Color(0xFF242424)
+internal val StatsInk: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk
+internal val StatsInkSecondary: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk
+internal val StatsInkMuted: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk.copy(alpha = 0.78f)
+private val Grid: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.dividerLine
 private val BarRest = Color(0xFF3A3A3A)
-private val TooltipBg = Color(0xFF2C2C2C)
+private val TooltipBg: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface
 
 /** Categorical order for genres on the dark card (validated: CVD ΔE ≥ 8.4, normal ≥ 19.3 adjacent). */
 internal val GenreColors = listOf(Color(0xFF3987E5), Color(0xFFD95926), Color(0xFF199E70), Color(0xFFC98500), Color(0xFFD55181))
@@ -159,7 +159,7 @@ internal fun ListeningLine(
         if (shown in values.indices && grow.value > 0.98f) {
             val p = pt(shown)
             if (touched >= 0) drawLine(StatsInkMuted, Offset(p.x, top), Offset(p.x, bottom), strokeWidth = 1.dp.toPx())
-            drawCircle(Color(0xFF0F0F0F), radius = 6.dp.toPx(), center = p)
+            drawCircle(com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface, radius = 6.dp.toPx(), center = p)
             drawCircle(StatsAccent, radius = 4.dp.toPx(), center = p)
             drawTooltip(measurer, "${nameOf(shown)} · ${shortDuration(values[shown])}", p)
         }
@@ -263,8 +263,8 @@ internal fun RankList(
                         model = row.image?.resize(160, 160),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        placeholder = ColorPainter(Color(0xFF2A2A2A)),
-                        error = ColorPainter(Color(0xFF2A2A2A)),
+                        placeholder = ColorPainter(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
+                        error = ColorPainter(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
                         modifier = Modifier
                             .size(40.dp)
                             .clip(if (circle) CircleShape else RoundedCornerShape(8.dp)),

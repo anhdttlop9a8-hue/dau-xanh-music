@@ -244,6 +244,6 @@ private fun RowIcon(icon: Int) {
             .clip(CircleShape)
             .background(Color.White.copy(alpha = 0.1f)),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(20.dp))
     }
 }

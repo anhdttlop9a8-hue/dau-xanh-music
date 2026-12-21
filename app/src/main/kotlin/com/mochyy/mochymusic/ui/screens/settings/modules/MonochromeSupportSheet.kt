@@ -97,7 +97,7 @@ private fun MonochromeSupportSheet(onDismiss: () -> Unit) {
             Icon(
                 painter = painterResource(R.drawable.monochrome_mark),
                 contentDescription = null,
-                tint = Color.White,
+                tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 modifier = Modifier.size(64.dp),
             )
             Spacer(Modifier.height(24.dp))
@@ -108,7 +108,7 @@ private fun MonochromeSupportSheet(onDismiss: () -> Unit) {
                 fontSize = 19.sp,
                 lineHeight = 23.sp,
                 letterSpacing = (-0.02).em,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
@@ -118,7 +118,7 @@ private fun MonochromeSupportSheet(onDismiss: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = Color.White.copy(alpha = 0.5f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.5f),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(26.dp))
@@ -156,7 +156,7 @@ private fun SupportCard(title: String, detail: String?, modifier: Modifier, onCl
         modifier = modifier
             .height(88.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Color.White.copy(alpha = 0.09f))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.09f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
@@ -166,7 +166,7 @@ private fun SupportCard(title: String, detail: String?, modifier: Modifier, onCl
             fontWeight = FontWeight.Bold,
             fontSize = 15.sp,
             letterSpacing = (-0.01).em,
-            color = Color.White.copy(alpha = 0.82f),
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.82f),
             maxLines = 1,
         )
         if (detail != null) {
@@ -176,7 +176,7 @@ private fun SupportCard(title: String, detail: String?, modifier: Modifier, onCl
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 10.sp,
                 lineHeight = 12.sp,
-                color = Color.White.copy(alpha = 0.6f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.6f),
                 maxLines = 1,
             )
         }

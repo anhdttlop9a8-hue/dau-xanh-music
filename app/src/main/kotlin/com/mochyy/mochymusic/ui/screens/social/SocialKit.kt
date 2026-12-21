@@ -149,7 +149,7 @@ internal fun SocialTile(
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
+        Icon(painterResource(icon), contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(30.dp))
         SocialText(label, 14.sp, maxLines = 2)
     }
 }

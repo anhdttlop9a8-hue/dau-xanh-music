@@ -256,7 +256,7 @@ private fun ImportProgressBanner(progress: ImportProgress, onClick: () -> Unit) 
                 .background(Color.White.copy(alpha = 0.14f))
                 .drawBehind {
                     drawRoundRect(
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         size = Size(size.width * fraction.value.coerceAtLeast(0.02f), size.height),
                         cornerRadius = CornerRadius(size.height / 2f),
                     )

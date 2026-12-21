@@ -229,14 +229,14 @@ private fun DiscordCard(connecting: Boolean, onClick: () -> Unit, modifier: Modi
             .fillMaxWidth()
             .height(78.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF232325))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface)
             .clickable(enabled = !connecting, onClick = onClick)
             .padding(horizontal = 26.dp),
     ) {
         if (connecting) {
-            CircularProgressIndicator(color = Color.White, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
+            CircularProgressIndicator(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
         } else {
-            Icon(painterResource(R.drawable.discord), contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+            Icon(painterResource(R.drawable.discord), contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(36.dp))
         }
         SocialText(stringResource(if (connecting) R.string.socials_connecting else R.string.socials_login_discord), 15.sp)
     }
@@ -249,7 +249,7 @@ private fun SocialForkCard(onGetOfficial: () -> Unit, modifier: Modifier = Modif
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color(0xFF232325))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface)
             .padding(20.dp),
     ) {
         Row(
@@ -269,8 +269,8 @@ private fun SocialForkCard(onGetOfficial: () -> Unit, modifier: Modifier = Modif
             text = stringResource(R.string.module_store_fork_get),
             onClick = onGetOfficial,
             icon = null,
-            color = Color.White,
-            ink = Color.Black,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+            ink = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground,
         )
     }
 }

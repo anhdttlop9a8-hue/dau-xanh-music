@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import com.mochyy.mochymusic.ui.component.damageBoundary
 import com.mochyy.mochymusic.ui.component.rememberElementBlurAvailable
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import kotlin.math.PI
 import kotlin.math.floor
 
@@ -54,8 +55,8 @@ fun VersionRing(
     scrollProgress: () -> Float = { 0f },
     radius: Dp = 140.dp,
     band: Dp = 46.dp,
-    ringColor: Color = Color.White.copy(alpha = 0.08f),
-    textColor: Color = Color.White.copy(alpha = 0.3f),
+    ringColor: Color = LookTheme.primaryInk.copy(alpha = 0.08f),
+    textColor: Color = LookTheme.primaryInk.copy(alpha = 0.3f),
     turnMillis: Int = 26_000,
 ) {
     val canBlur = rememberElementBlurAvailable()

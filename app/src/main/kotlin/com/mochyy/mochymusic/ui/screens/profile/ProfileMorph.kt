@@ -90,7 +90,7 @@ private val SocialFlyingNameStyle = TextStyle(
     fontSize = 34.sp,
     lineHeight = 34.sp * 1.12f,
     letterSpacing = (-0.045).em,
-    color = Color.White,
+    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
 )
 
 @Stable

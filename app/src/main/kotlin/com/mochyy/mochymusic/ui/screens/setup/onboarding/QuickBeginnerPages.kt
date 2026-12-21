@@ -36,7 +36,7 @@ import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 
-private val Emerald = Color(0xFF36DA7C)
+private val Emerald: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF36DA7C) else Color(0xFF129954)
 
 @Composable
 internal fun QuickProfileAndPerformancePage(
@@ -102,7 +102,7 @@ internal fun QuickProfileAndPerformancePage(
                 singleLine = true,
                 cursorBrush = SolidColor(Emerald),
                 textStyle = TextStyle(
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Medium,
@@ -157,7 +157,7 @@ private fun PerformanceChoiceCard(
     ) {
         Text(
             text = title,
-            color = if (selected) Emerald else Color.White,
+            color = if (selected) Emerald else com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontFamily = InterFontFamily,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -209,7 +209,7 @@ internal fun QuickSmartSetupPage(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Tự động dịch lời sang Tiếng Việt",
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         fontFamily = InterFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
@@ -234,7 +234,7 @@ internal fun QuickSmartSetupPage(
             ) {
                 Text(
                     text = "Kho nguồn nhạc mặc định",
-                    color = Color.White,
+                    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     fontFamily = InterFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
@@ -265,12 +265,12 @@ internal fun QuickSmartSetupPage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0xFF1F2A23))
+                                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSelectedSurface)
                                         .clickable(enabled = installingId == null) { onInstallPack(pack) }
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(pack.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(pack.name, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                         Text(pack.description, color = Onb.Muted, fontSize = 11.sp, maxLines = 1)
                                     }
                                     Spacer(Modifier.width(8.dp))

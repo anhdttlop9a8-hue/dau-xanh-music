@@ -45,7 +45,7 @@ internal fun PackBundledList(
     Spacer(Modifier.height(10.dp))
     Text(
         pluralStringResource(R.plurals.modules_pack_brings, bundled.size, bundled.size),
-        color = Color.White,
+        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
     )
@@ -56,7 +56,7 @@ internal fun PackBundledList(
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         ) {
             Column(Modifier.weight(1f)) {
-                Text(module.entry.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(module.entry.name, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Text(
                     problem ?: stringResource(if (module.entry.isStore) R.string.modules_pack_module_from_store else R.string.modules_pack_module_in_pack),
                     color = if (problem != null) Color(0xFFFFB340) else SearchColors.Secondary,

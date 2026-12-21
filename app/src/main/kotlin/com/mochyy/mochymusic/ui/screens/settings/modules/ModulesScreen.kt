@@ -63,6 +63,7 @@ import com.mochyy.mochymusic.ui.screens.settings.appmanager.appManagerRoute
 import com.mochyy.mochymusic.ui.screens.settings.devspace.openDevUrl
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
@@ -75,7 +76,7 @@ fun moduleRoute(id: String) = "module/${android.net.Uri.encode(id)}"
 /** how to make a module, the guide on mochy's wiki */
 const val ModuleDocsUrl = "https://github.com/anhdttlop9a8-hue/dau-xanh-music"
 
-private val HubTileColor = Color(0xFF1A1A1D)
+private val HubTileColor: Color get() = LookTheme.cardSurface
 
 /** the shelves the hub shows, in the mockup's order */
 private val HubShelves = listOf(
@@ -97,7 +98,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
     val top = WindowInsets.stableStatusBars.asPaddingValues().calculateTopPadding()
     val bottom = WindowInsets.stableSystemBars.asPaddingValues().calculateBottomPadding()
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(LookTheme.pageBackground)) {
         val columns = when {
             maxWidth >= 900.dp -> 4
             maxWidth >= 600.dp -> 3
@@ -116,7 +117,7 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
             Text(
                 stringResource(R.string.module_manager_title),
                 fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 44.sp, lineHeight = 46.sp,
-                letterSpacing = (-0.03).em, color = Color.White,
+                letterSpacing = (-0.03).em, color = LookTheme.primaryInk,
                 modifier = Modifier.padding(top = 10.dp, bottom = 8.dp),
             )
             WideHubCard(
@@ -145,14 +146,14 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
             }
             WideHubCard(
                 title = stringResource(R.string.app_nodes),
-                leading = { Icon(painterResource(R.drawable.network_node), null, tint = Color.White, modifier = Modifier.size(34.dp)) },
+                leading = { Icon(painterResource(R.drawable.network_node), null, tint = LookTheme.primaryInk, modifier = Modifier.size(34.dp)) },
                 onClick = { navController.navigate(appManagerRoute()) },
             )
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.Center) {
                 Row(
                     Modifier
                         .clip(CircleShape)
-                        .background(Color(0xFF232327))
+                        .background(LookTheme.rowSurface)
                         .clickable {
                             overlay.showFindModulesSheet(
                                 viewModel = viewModel,
@@ -162,14 +163,14 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("+", fontFamily = InterFontFamily, fontSize = 16.sp, color = Color.White)
+                    Text("+", fontFamily = InterFontFamily, fontSize = 16.sp, color = LookTheme.primaryInk)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.module_manager_add), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = Color.White)
+                    Text(stringResource(R.string.module_manager_add), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = LookTheme.primaryInk)
                 }
             }
             Text(
                 stringResource(R.string.module_manager_make_one),
-                fontFamily = InterFontFamily, fontSize = 12.sp, color = Color(0xFF8A8A8E),
+                fontFamily = InterFontFamily, fontSize = 12.sp, color = LookTheme.secondaryInk,
                 modifier = Modifier.align(Alignment.CenterHorizontally).clip(CircleShape).clickable { context.openDevUrl(ModuleDocsUrl) }.padding(10.dp),
             )
         }
@@ -179,10 +180,10 @@ fun ModulesScreen(navController: NavController, viewModel: ModulesViewModel = hi
 @Composable
 private fun HubBack(onClick: () -> Unit) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF1F1F23)).clickable(onClick = onClick),
+        Modifier.size(40.dp).clip(CircleShape).background(LookTheme.rowSurface).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.arrow_back_ios), stringResource(R.string.back_content_desc), tint = Color.White, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.arrow_back_ios), stringResource(R.string.back_content_desc), tint = LookTheme.primaryInk, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -199,7 +200,7 @@ private fun WideHubCard(title: String, leading: @Composable () -> Unit, onClick:
     ) {
         Box(Modifier.size(66.dp), contentAlignment = Alignment.Center) { leading() }
         Spacer(Modifier.width(16.dp))
-        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.02).em, color = Color.White)
+        Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 23.sp, letterSpacing = (-0.02).em, color = LookTheme.primaryInk)
     }
 }
 
@@ -216,8 +217,8 @@ private fun ShelfTile(category: ModuleCategory, count: Int, onClick: () -> Unit,
         Icon(category.icon(), null, tint = category.tint, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(stringResource(category.label), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, color = Color.White, maxLines = 2)
-            Text(pluralStringResource(R.plurals.module_manager_count, count, count), fontFamily = InterFontFamily, fontSize = 11.sp, color = Color(0xFF8A8A8E))
+            Text(stringResource(category.label), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 18.sp, color = LookTheme.primaryInk, maxLines = 2)
+            Text(pluralStringResource(R.plurals.module_manager_count, count, count), fontFamily = InterFontFamily, fontSize = 11.sp, color = LookTheme.secondaryInk)
         }
     }
 }
@@ -235,4 +236,4 @@ private fun ModuleCategory.icon(): Painter = when (this) {
 
 // the looks tile wears the mockup's yellow squiggle, the rest stay white
 private val ModuleCategory.tint: Color
-    get() = if (this == ModuleCategory.Looks) Color(0xFFF2D14B) else Color.White
+    get() = if (this == ModuleCategory.Looks) (if (LookTheme.systemIsDark) Color(0xFFF2D14B) else Color(0xFFB58900)) else LookTheme.primaryInk

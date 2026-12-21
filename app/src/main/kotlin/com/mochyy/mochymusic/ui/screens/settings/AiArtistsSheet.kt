@@ -55,7 +55,7 @@ private fun ColumnScope.AiArtistsList() {
         item(key = "hint", contentType = "hint") {
             Text(
                 text = stringResource(if (artists.isEmpty()) R.string.ai_artists_empty else R.string.ai_artists_hint),
-                color = Color.White.copy(alpha = 0.55f),
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.55f),
                 fontSize = 13.sp,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
             )
@@ -68,7 +68,7 @@ private fun ColumnScope.AiArtistsList() {
                 trailing = {
                     Text(
                         text = stringResource(R.string.ai_artists_show_again),
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.7f),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                     )

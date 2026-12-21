@@ -77,7 +77,7 @@ internal object Onb {
 }
 
 /** what went wrong, soft enough to sit on the dark pages */
-internal val OnbError = Color(0xFFFF8A80)
+internal val OnbError: Color get() = if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFFFF8A80) else Color(0xFFC62828)
 
 /** title tracking as tight as home's headings, the old looser values made them read wider than the text around them */
 internal val OnbTitleTracking = (-0.04).em
@@ -163,7 +163,7 @@ internal fun PageBadge(icon: Painter, size: Dp = 40.dp) {
             .background(Onb.Badge),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color(0xFF1C1C1C), modifier = Modifier.size(size * 0.52f))
+        Icon(icon, contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, modifier = Modifier.size(size * 0.52f))
     }
 }
 
@@ -199,7 +199,7 @@ internal fun OnbButton(
     ) {
         Text(
             text = text,
-            color = if (style == OnbButtonStyle.Primary) Color.White else Onb.Muted,
+            color = if (style == OnbButtonStyle.Primary) (if (com.mochyy.mochymusic.ui.theme.LookTheme.systemIsDark) Color(0xFF05140B) else Color.White) else Onb.Muted,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -223,8 +223,8 @@ internal fun OnbTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em),
-        cursorBrush = SolidColor(Color.White),
+        textStyle = TextStyle(color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontFamily = InterFontFamily, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em),
+        cursorBrush = SolidColor(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
         keyboardActions = if (onDone != null) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
         modifier = modifier,
@@ -299,7 +299,7 @@ internal fun OnbToggleCard(
                     Spacer(Modifier.width(14.dp))
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(title, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     if (description.isNotEmpty()) {
                         Spacer(Modifier.height(3.dp))
                         Text(description, color = Onb.Muted, fontSize = 11.sp, lineHeight = 14.sp)

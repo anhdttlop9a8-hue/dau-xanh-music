@@ -460,7 +460,7 @@ fun LibraryIndexRail(
                         Text(
                             text = label,
                             style = if (isTag) RailTagStyle else RailLabelStyle,
-                            color = Color.White,
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.graphicsLayer {

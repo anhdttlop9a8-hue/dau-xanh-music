@@ -41,7 +41,7 @@ internal fun CanvasQualitySheet(onDismiss: () -> Unit) {
         ) {
             Text(
                 text = stringResource(R.string.canvas_quality),
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontFamily = InterFontFamily,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,

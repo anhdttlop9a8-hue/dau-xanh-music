@@ -1098,7 +1098,7 @@ fun SearchLoadingDots(modifier: Modifier = Modifier) {
 
 fun Modifier.searchCardBorder(radius: Dp = 16.dp): Modifier = this.border(
     width = androidx.compose.ui.unit.Dp.Hairline,
-    color = Color.White.copy(alpha = 0.05f),
+    color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.06f),
     shape = RoundedCornerShape(radius),
 )
 

@@ -201,13 +201,13 @@ internal fun SongHeader(song: MediaMetadata) {
             modifier = Modifier
                 .size(52.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f)),
         )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                color = Color.White,
+                color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Bold,
@@ -259,7 +259,7 @@ private fun DetailRow(
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = title,
-            color = Color.White,
+            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -277,12 +277,12 @@ private fun DetailGlyph(icon: Int) {
         modifier = Modifier
             .size(DetailImageSize)
             .clip(RoundedCornerShape(7.dp))
-            .background(Color.White.copy(alpha = 0.9f)),
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f)),
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = Color.Black.copy(alpha = 0.75f),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground.copy(alpha = 0.75f),
             modifier = Modifier.size(16.dp),
         )
     }
@@ -296,12 +296,12 @@ private fun DetailImage(url: String?, shape: Shape, placeholder: Int) {
         modifier = Modifier
             .size(DetailImageSize)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.9f)),
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.9f)),
     ) {
         Icon(
             painter = painterResource(placeholder),
             contentDescription = null,
-            tint = Color.Black.copy(alpha = 0.6f),
+            tint = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground.copy(alpha = 0.6f),
             modifier = Modifier.size(16.dp),
         )
         if (url != null) {
@@ -324,14 +324,14 @@ private fun DoneButton(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(46.dp)
             .clip(RoundedCornerShape(50))
-            .background(Color.White.copy(alpha = 0.24f))
+            .background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.24f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = RemoteFocus,
                 onClick = onClick,
             ),
     ) {
-        Text(text = stringResource(R.string.ps_offset_done), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(text = stringResource(R.string.ps_offset_done), color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, fontSize = 14.sp, fontWeight = FontWeight.Bold)
     }
 }
 

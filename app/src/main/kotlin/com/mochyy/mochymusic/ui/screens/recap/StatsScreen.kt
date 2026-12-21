@@ -97,8 +97,8 @@ import java.util.Locale
 import java.time.format.TextStyle as JavaTextStyle
 import com.mochyy.mochymusic.ui.component.sheetHandleRoom
 
-private val StatsCard = Color(0xFF0F0F0F)
-private val ChipBg = Color(0xFF2A2A2A)
+private val StatsCard: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.cardSurface
+private val ChipBg: Color get() = com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface
 private val PagePadding = 20.dp
 
 private fun statsText(
@@ -203,7 +203,7 @@ fun StatsScreen(navController: NavController) {
             }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    Box(modifier = Modifier.fillMaxSize().background(com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground)) {
         Box(modifier = Modifier.fillMaxSize().glassRoot(glassState, isActive = { collapse > 0f })) {
             LazyColumn(
                 state = listState,
@@ -328,7 +328,7 @@ fun StatsScreen(navController: NavController) {
                 ProgressiveGlassBackground(
                     state = glassState,
                     maxBlurRadius = { 50f * collapse },
-                    foundationColor = Color.Black.copy(alpha = 0.5f),
+                    foundationColor = com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground.copy(alpha = 0.5f),
                     direction = BlurDirection.BottomToTop,
                     steps = 3,
                     modifier = Modifier.fillMaxSize(),
@@ -340,10 +340,10 @@ fun StatsScreen(navController: NavController) {
             Box(
                 Modifier.fillMaxSize().background(
                     if (progressiveBar) {
-                        Brush.verticalGradient(listOf(Color.Black, Color.Black.copy(alpha = 0.7f), Color.Transparent))
+                        Brush.verticalGradient(listOf(com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground, com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground.copy(alpha = 0.7f), Color.Transparent))
                     } else {
                         androidx.compose.ui.graphics.SolidColor(
-                            Color.Black.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha),
+                            com.mochyy.mochymusic.ui.theme.LookTheme.pageBackground.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha),
                         )
                     },
                 ),
@@ -368,7 +368,7 @@ fun StatsScreen(navController: NavController) {
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = "Mochy",
-                    tint = Color.White,
+                    tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                     modifier =
                         Modifier
                             .size(width = 31.dp, height = 34.dp)
@@ -410,7 +410,7 @@ fun StatsScreen(navController: NavController) {
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF2A2A2A)),
+                        .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
             )
         }
     }
@@ -484,7 +484,7 @@ private fun Chevron(
     Icon(
         painter = painterResource(R.drawable.expand_more),
         contentDescription = stringResource(if (open) R.string.rc_stats_cd_collapse else R.string.rc_stats_cd_expand),
-        tint = Color.White,
+        tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
         modifier = Modifier.size(size.dp).graphicsLayer { rotationZ = turn },
     )
 }
@@ -704,7 +704,7 @@ private fun ArtistCard(
                 model = top.thumbnailUrl?.resize(240, 240),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(80.dp).clip(CircleShape).background(Color(0xFF2A2A2A)),
+                modifier = Modifier.size(80.dp).clip(CircleShape).background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
             )
             Spacer(Modifier.width(16.dp))
             Column {
@@ -755,7 +755,7 @@ private fun SongCard(
                 model = top.thumbnailUrl?.resize(240, 240),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(78.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2A2A)),
+                modifier = Modifier.size(78.dp).clip(RoundedCornerShape(12.dp)).background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
             )
             Spacer(Modifier.width(16.dp))
             Column {
@@ -875,7 +875,7 @@ private fun RepeatCard(repeat: RepeatDay) {
                 model = repeat.song.thumbnailUrl?.resize(240, 240),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2A2A)),
+                modifier = Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)).background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
             )
             Spacer(Modifier.width(14.dp))
             Column {
@@ -928,7 +928,7 @@ private fun NewFindsCard(
                     model = best.thumbnailUrl?.resize(160, 160),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2A2A)),
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface),
                 )
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -991,7 +991,7 @@ private fun RowScope.HabitTile(
             Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF1A1A1A))
+                .background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(label, style = statsText(12f, FontWeight.SemiBold, StatsInkMuted, 0f))
@@ -1069,11 +1069,11 @@ private fun ColumnScope.StatsPicker(
                         .padding(vertical = 5.dp)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(if (on) Color(0xFF4A4A4A) else Color(0xFF2A2A2A))
+                        .background(if (on) Color(0xFF4A4A4A) else com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface)
                         .then(
                             if (on) {
                                 Modifier.border(
-                                    BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                                    BorderStroke(1.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.45f)),
                                     RoundedCornerShape(14.dp),
                                 )
                             } else {
@@ -1083,7 +1083,7 @@ private fun ColumnScope.StatsPicker(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFFD9D9D9)), contentAlignment = Alignment.Center) {
-                    if (on) Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFF2A2A2A)))
+                    if (on) Box(Modifier.size(12.dp).clip(CircleShape).background(com.mochyy.mochymusic.ui.theme.LookTheme.rowSurface))
                 }
                 Spacer(Modifier.width(14.dp))
                 Text(label, style = statsText(18f), modifier = Modifier.weight(1f))

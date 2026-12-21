@@ -89,7 +89,7 @@ private fun StageRow(stage: SignalStage, first: Boolean, last: Boolean) {
                 .clip(CircleShape)
                 .background(rail),
         ) {
-            Icon(painterResource(stage.icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(painterResource(stage.icon), contentDescription = null, tint = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -98,7 +98,7 @@ private fun StageRow(stage: SignalStage, first: Boolean, last: Boolean) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = stage.title,
-                        color = Color.White,
+                        color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
                         fontSize = 19.sp,
                         lineHeight = 23.sp,
                         fontWeight = FontWeight.Bold,

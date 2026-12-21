@@ -49,13 +49,14 @@ import com.mochyy.mochymusic.ui.component.PopupSheetRowSurface
 import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.component.SheetPillButton
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
+import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.ModuleBrowserViewModel
 import com.mochyy.mochymusic.viewmodels.ModulesViewModel
 import kotlinx.coroutines.launch
 
 // the button on a row that's done
-private val BrowserDone = Color(0xFF3A3A3A)
+private val BrowserDone: Color get() = LookTheme.rowSelectedSurface
 
 /** an added module with a newer copy waiting: at its own link it updates right here, a newer post in the store goes through the add sheet again */
 internal class PendingUpdate(
@@ -145,10 +146,10 @@ private fun ModuleUpdatesContent(browser: ModuleBrowserViewModel, modules: Modul
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
         Text(
             if (left > 0) pluralStringResource(R.plurals.module_updates_available, left, left) else stringResource(R.string.module_updates_done),
-            color = Color.White, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.6).sp,
+            color = LookTheme.primaryInk, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 22.sp, letterSpacing = (-0.6).sp,
         )
         Spacer(Modifier.height(4.dp))
-        Text(stringResource(R.string.module_updates_body), color = BrowserSoft, fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 18.sp)
+        Text(stringResource(R.string.module_updates_body), color = LookTheme.secondaryInk, fontFamily = InterFontFamily, fontSize = 13.sp, lineHeight = 18.sp)
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             shown.forEach { update ->
@@ -184,7 +185,7 @@ private fun UpdateSheetRow(update: PendingUpdate, done: Boolean, busy: Boolean, 
         UpdateLogo(update, 42, Modifier)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(update.name, color = Color.White, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(update.name, color = LookTheme.primaryInk, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val from = update.from?.takeIf { it.isNotBlank() }
             val to = update.to?.takeIf { it.isNotBlank() }
             val detail = if (from != null && to != null && from != to) {
@@ -192,7 +193,7 @@ private fun UpdateSheetRow(update: PendingUpdate, done: Boolean, busy: Boolean, 
             } else {
                 stringResource(R.string.module_updates_newer)
             }
-            Text(detail, color = BrowserSoft, fontFamily = InterFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = LookTheme.secondaryInk, fontFamily = InterFontFamily, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(10.dp))
         Box(
@@ -200,17 +201,17 @@ private fun UpdateSheetRow(update: PendingUpdate, done: Boolean, busy: Boolean, 
                 .height(30.dp)
                 .widthIn(min = 72.dp)
                 .clip(RoundedCornerShape(15.dp))
-                .background(if (done) BrowserDone else Color.White)
+                .background(if (done) BrowserDone else LookTheme.primaryInk)
                 .clickable(enabled = !busy && !done, onClick = onUpdate)
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (busy) {
-                CircularProgressIndicator(color = Color.Black, strokeWidth = 1.5.dp, modifier = Modifier.size(13.dp))
+                CircularProgressIndicator(color = LookTheme.pageBackground, strokeWidth = 1.5.dp, modifier = Modifier.size(13.dp))
             } else {
                 Text(
                     stringResource(if (done) R.string.module_updates_row_done else R.string.module_update),
-                    color = if (done) BrowserSoft else Color.Black, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
+                    color = if (done) LookTheme.secondaryInk else LookTheme.pageBackground, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1,
                 )
             }
         }
