@@ -21,7 +21,7 @@ permissions:
 jobs:
   build-ios-ipa:
     name: Build iOS Rust (.ipa)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
 
