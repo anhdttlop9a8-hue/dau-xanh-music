@@ -14,8 +14,19 @@ object AnnouncementNotifier {
     private const val CHANNEL_ID = "dauxanh_admin_announce"
     private const val NOTIF_BASE_ID = 7700
 
-    fun notify(context: Context, announcement: AdminAnnouncement) {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+    fun canPost(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) return false
+        }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) manager.areNotificationsEnabled() else true
+    }
+
+    fun notify(context: Context, announcement: AdminAnnouncement): Boolean {
+        if (!canPost(context)) return false
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
@@ -47,9 +58,10 @@ object AnnouncementNotifier {
             .setContentIntent(pi)
             .build()
 
-        runCatching {
+        return runCatching {
             val id = NOTIF_BASE_ID + ((announcement.id % 500).toInt().coerceAtLeast(1))
             manager.notify(id, notification)
-        }
+            true
+        }.getOrDefault(false)
     }
 }

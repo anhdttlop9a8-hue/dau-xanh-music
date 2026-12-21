@@ -167,37 +167,16 @@ fun FramedAvatar(
         modifier = modifier.size(size),
     ) {
         if (hasAsset) {
+            // Subtle static ambient backing halo so frame colors pop cleanly on both Light & Dark pages
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val r = this.size.minDimension * 0.5f
-                val auraAlpha = (0.14f + 0.14f * pulse) + tier.level * 0.012f
                 drawCircle(
                     brush = Brush.radialGradient(
-                        0.55f to tier.accentColor.copy(alpha = auraAlpha.coerceAtMost(0.42f)),
+                        0.58f to tier.accentColor.copy(alpha = 0.16f + tier.level * 0.012f),
                         1.0f to Color.Transparent,
                     ),
                     radius = r,
                 )
-                if (tier.level >= 3) {
-                    val ringStroke = (1.1.dp.toPx() + tier.level * 0.12.dp.toPx()).coerceAtMost(2.5.dp.toPx())
-                    val ringR = r * 0.80f
-                    rotate(degrees = phase) {
-                        drawArc(
-                            brush = Brush.sweepGradient(
-                                0.00f to Color.Transparent,
-                                0.18f to tier.accentColor.copy(alpha = 0.55f),
-                                0.30f to Color.White.copy(alpha = if (tier.level >= 8) 0.78f else 0.52f),
-                                0.42f to Color.Transparent,
-                                1.00f to Color.Transparent,
-                            ),
-                            startAngle = 0f,
-                            sweepAngle = 360f,
-                            useCenter = false,
-                            topLeft = Offset(center.x - ringR, center.y - ringR),
-                            size = androidx.compose.ui.geometry.Size(ringR * 2f, ringR * 2f),
-                            style = Stroke(width = ringStroke, cap = StrokeCap.Round),
-                        )
-                    }
-                }
             }
         }
 
@@ -238,18 +217,22 @@ fun FramedAvatar(
         }
 
         if (tier.drawableRes != null) {
-            Image(
-                painter = painterResource(tier.drawableRes),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val breathe = if (animate) 1f + (pulse - 0.5f) * (0.016f + tier.level * 0.002f) else 1f
-                        scaleX = breathe
-                        scaleY = breathe
-                    },
-            )
+            if (animate) {
+                // AsyncImage uses Coil 3.3.0 coil-gif AnimatedImageDecoder to play true 16-frame animated WebPs natively
+                AsyncImage(
+                    model = tier.drawableRes,
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Image(
+                    painter = painterResource(tier.drawableRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
     }
 }
@@ -432,9 +415,9 @@ fun ProfileEditDialog(
                         FramedAvatar(
                             photo = previewPhoto,
                             frameId = selectedFrame.id,
-                            size = 112.dp,
+                            size = 120.dp,
                             fallbackText = displayName.ifBlank { "Đ" },
-                            modifier = Modifier.alpha(if (selectedUnlocked) 1f else 0.72f),
+                            modifier = Modifier.alpha(if (selectedUnlocked) 1f else 0.78f),
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
@@ -563,10 +546,10 @@ fun ProfileEditDialog(
                                         FramedAvatar(
                                             photo = previewPhoto,
                                             frameId = tier.id,
-                                            size = 62.dp,
+                                            size = 68.dp,
                                             fallbackText = displayName.ifBlank { "Đ" },
-                                            animate = picked,
-                                            modifier = Modifier.alpha(if (unlocked) 1f else 0.45f),
+                                            animate = unlocked || picked,
+                                            modifier = Modifier.alpha(if (unlocked) 1f else 0.52f),
                                         )
                                         if (!unlocked) {
                                             Box(

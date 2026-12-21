@@ -137,7 +137,7 @@ private fun CodeBox(digit: Char?, active: Boolean, masked: Boolean, color: Color
             .aspectRatio(0.8f)
             .clip(boxShape)
             .background(fill)
-            .then(if (outlined) Modifier.border(1.5.dp, Color.White.copy(alpha = 0.06f + 0.68f * ring), boxShape) else Modifier),
+            .then(if (outlined) Modifier.border(1.5.dp, com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk.copy(alpha = 0.08f + 0.68f * ring), boxShape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (digit != null) {
@@ -151,9 +151,9 @@ private fun CodeBox(digit: Char?, active: Boolean, masked: Boolean, color: Color
                 contentAlignment = Alignment.Center,
             ) {
                 if (masked) {
-                    Box(Modifier.size(12.dp).clip(CircleShape).background(Color.White))
+                    Box(Modifier.size(12.dp).clip(CircleShape).background(com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk))
                 } else {
-                    Text(digit.toString(), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Color.White)
+                    Text(digit.toString(), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk)
                 }
             }
         }

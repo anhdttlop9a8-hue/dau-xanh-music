@@ -768,7 +768,7 @@ fun VolumeControlRow(
 fun AudioQualitySelector(context: Context) {
     val (audioQuality, onAudioQualityChange) = rememberEnumPreference(
         key = AudioQualityKey,
-        defaultValue = AudioQuality.AUTO
+        defaultValue = AudioQuality.HIGH
     )
 
     Column(
@@ -795,7 +795,7 @@ fun AudioQualitySelector(context: Context) {
             AudioQuality.MEDIUM -> 2
             AudioQuality.HIGH -> 3
             // Monochrome tiers are chosen in Advanced audio settings; show Auto here.
-            AudioQuality.LOSSLESS, AudioQuality.HI_RES_LOSSLESS, AudioQuality.DOLBY_ATMOS -> 0
+            AudioQuality.LOSSLESS, AudioQuality.HI_RES_LOSSLESS, AudioQuality.DOLBY_ATMOS -> 3
         }
 
         androidx.compose.foundation.layout.FlowRow(

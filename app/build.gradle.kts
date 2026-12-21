@@ -33,8 +33,8 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.dauxanh.music"
         minSdk = 24
         targetSdk = 37
-        versionCode = 280
-        versionName = "2.8.0"
+        versionCode = 281
+        versionName = "2.8.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
@@ -464,6 +464,7 @@ dependencies {
 
     implementation(libs.coil)
     implementation(libs.coil.svg)
+    implementation(libs.coil.gif)
     implementation(libs.coil.network.okhttp)
 
     implementation(libs.shimmer)

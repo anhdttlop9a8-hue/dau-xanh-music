@@ -52,10 +52,14 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -254,7 +258,44 @@ fun PlayerProgressSlider(
         Slider(
             state = sliderState,
             interactionSource = trackInteractionSource,
-            thumb = { Spacer(modifier = Modifier.size(0.dp)) },
+            thumb = {
+                // Liquid Glass droplet thumb (inspired by Kyant0 LiquidSlider): rests sleek, expands into glossy lens on scrub
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .size(width = 26.dp, height = 20.dp)
+                        .graphicsLayer {
+                            val open = expand.value
+                            val sx = 0.62f + 0.50f * open
+                            val sy = 0.62f + 0.42f * open
+                            scaleX = sx
+                            scaleY = sy
+                            alpha = 0.35f + 0.65f * open
+                        }
+                        .drawBehind {
+                            val r = size.height * 0.5f
+                            val cr = CornerRadius(r, r)
+                            // Soft translucent droplet body
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.White.copy(alpha = 0.88f),
+                                    0.45f to Color.White.copy(alpha = 0.36f),
+                                    1f to Color.White.copy(alpha = 0.66f),
+                                ),
+                                cornerRadius = cr,
+                            )
+                            // Directional Fresnel rim highlight
+                            drawRoundRect(
+                                brush = Brush.linearGradient(
+                                    0f to Color.White.copy(alpha = 0.96f),
+                                    0.5f to Color(0xFF7CF7D4).copy(alpha = 0.55f),
+                                    1f to Color.White.copy(alpha = 0.72f),
+                                ),
+                                cornerRadius = cr,
+                                style = Stroke(width = 1.25.dp.toPx()),
+                            )
+                        },
+                )
+            },
             track = {
                 com.mochyy.mochymusic.ui.component.SeekBarTrack(
                     style = seekBarStyle,

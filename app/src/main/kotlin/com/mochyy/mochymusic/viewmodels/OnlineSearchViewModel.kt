@@ -141,12 +141,17 @@ constructor(
         auxSearchJob = viewModelScope.launch {
             launch(Dispatchers.IO) {
                 val spMod = ServiceIntegrationBackend.module(ServiceIds.SPOTIFY)
-                val spOk = spMod != null && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)
-                withContext(Dispatchers.Main) { spotifyConnected = spOk }
-                if (spOk && spMod != null) {
-                    val res = runCatching { spMod.search(query, limit = 8) }.getOrNull()
-                    if (res != null) {
-                        withContext(Dispatchers.Main) { spotifyQuickTracks = res.tracks.take(6) }
+                val spSignedIn = spMod != null && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)
+                val res = if (spSignedIn && spMod != null) {
+                    runCatching { spMod.search(query, limit = 8) }.getOrNull()?.takeIf { it.tracks.isNotEmpty() }
+                        ?: com.mochyy.mochymusic.importer.SpotifyPublicSearch.search(query, limit = 8)
+                } else {
+                    com.mochyy.mochymusic.importer.SpotifyPublicSearch.search(query, limit = 8)
+                }
+                withContext(Dispatchers.Main) {
+                    spotifyConnected = spSignedIn || res.tracks.isNotEmpty()
+                    if (res.tracks.isNotEmpty()) {
+                        spotifyQuickTracks = res.tracks.take(6)
                     }
                 }
             }
@@ -181,12 +186,24 @@ constructor(
             val activeMod = if (source != SOURCE_ALL && source != SlotItems.Catalog) {
                 ServiceIntegrationBackend.module(source)
             } else null
-            if (source == ServiceIds.SPOTIFY && (activeMod == null || !ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY))) {
+            if (source == ServiceIds.SPOTIFY) {
                 activeServiceId = ServiceIds.SPOTIFY
                 activeServiceName = "Spotify"
-                spotifyConnected = false
+                serviceSearching = true
+                val res = withContext(Dispatchers.IO) {
+                    val modRes = if (activeMod != null && ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)) {
+                        runCatching { activeMod.search(query, limit = 25) }.getOrNull()
+                    } else null
+                    if (modRes != null && (modRes.tracks.isNotEmpty() || modRes.albums.isNotEmpty() || modRes.artists.isNotEmpty() || modRes.playlists.isNotEmpty())) {
+                        modRes
+                    } else {
+                        com.mochyy.mochymusic.importer.SpotifyPublicSearch.search(query, limit = 25)
+                    }
+                }
+                val hasAny = res.tracks.isNotEmpty() || res.albums.isNotEmpty() || res.artists.isNotEmpty() || res.playlists.isNotEmpty()
+                spotifyConnected = hasAny || ServiceIntegrationBackend.isSignedIn(ServiceIds.SPOTIFY)
+                serviceResult = res
                 serviceSearching = false
-                serviceResult = IntegrationSearchResult()
                 return@launch
             }
             if (activeMod != null) {

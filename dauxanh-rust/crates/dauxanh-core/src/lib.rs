@@ -16,7 +16,7 @@ use once_cell::sync::Lazy;
 #[cfg(feature = "network")]
 use serde::{Deserialize, Serialize};
 
-pub const CORE_VERSION: &str = "2.8.0-rust";
+pub const CORE_VERSION: &str = "2.8.1-rust";
 pub const SUPABASE_URL: &str = "https://kqpfhbyieqrkgdppndyt.supabase.co";
 pub const SUPABASE_ANON_KEY: &str = "sb_publishable_36C5eSk-ho_9HNffu9Kl9g_EL0vXfX3";
 pub const ADMIN_EMAIL: &str = "anhdtt.lop9a8@gmail.com";

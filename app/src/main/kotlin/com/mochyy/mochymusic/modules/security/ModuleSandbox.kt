@@ -422,7 +422,7 @@ internal object SafeAppSettings {
         Toggle("persistentqueue", "playback", "Save player's last state", "Restore queue and track on relaunch", PersistentQueueKey, default = true),
         Toggle("persistentshuffle", "playback", "Keep shuffle on", "Keep shuffle enabled across new queues", PersistentShuffleAcrossQueuesKey, default = false),
         Toggle("autoloadmore", "playback", "Auto load more", "Continue radio when the queue ends", AutoLoadMoreKey, default = true),
-        Toggle("mixwithotherapps", "playback", "Play alongside other apps", "Don't pause when other apps play sound", MixWithOtherAppsKey, default = false),
+        Toggle("mixwithotherapps", "playback", "Play alongside other apps", "Don't pause when other apps play sound", MixWithOtherAppsKey, default = true),
         Toggle("resumeonbluetooth", "playback", "Resume on Bluetooth", "Auto-play when headphones connect", ResumeOnBluetoothConnectKey, default = false),
         Toggle("pauseonmute", "playback", "Pause when muted", "Pause music when media volume hits zero", PauseOnMute, default = false),
         Toggle("keepplayingwhenclosed", "playback", "Keep playing when closed", "Continue playback after swiping app away", StopPlaybackOnTaskRemovedKey, default = false, inverted = true),
@@ -460,7 +460,7 @@ internal object SafeAppSettings {
         // audio lab
         Choice(
             "audioquality", "audio_lab", "Audio quality", "Preferred streaming tier", AudioQualityKey,
-            default = AudioQuality.AUTO.name,
+            default = AudioQuality.HIGH.name,
             options = listOf(
                 AudioQuality.AUTO.name to "Auto",
                 AudioQuality.LOW.name to "Low",

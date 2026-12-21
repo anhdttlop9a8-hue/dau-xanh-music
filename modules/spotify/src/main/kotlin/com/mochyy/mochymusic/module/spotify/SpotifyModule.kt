@@ -5,9 +5,11 @@ import com.mochyy.mochymusic.module.CatalogTrack
 import com.mochyy.mochymusic.module.HttpRequest
 import com.mochyy.mochymusic.module.HttpResponse
 import com.mochyy.mochymusic.module.IntegrationAlbum
+import com.mochyy.mochymusic.module.IntegrationArtist
 import com.mochyy.mochymusic.module.IntegrationCapability
 import com.mochyy.mochymusic.module.IntegrationPlaylist
 import com.mochyy.mochymusic.module.IntegrationProfile
+import com.mochyy.mochymusic.module.IntegrationSearchResult
 import com.mochyy.mochymusic.module.IntegrationTrack
 import com.mochyy.mochymusic.module.ModuleFeature
 import com.mochyy.mochymusic.module.ModuleHost
@@ -341,6 +343,78 @@ class SpotifyModule : ServiceIntegrationModule, ModuleIdentity {
             durationMs = num("duration_ms"),
             isrc = obj("external_ids")?.str("isrc"),
         )
+    }
+
+    override suspend fun search(query: String, limit: Int): IntegrationSearchResult {
+        val clean = query.trim()
+        if (clean.isEmpty()) return IntegrationSearchResult()
+        val token = ensureToken() ?: fetchAnonymousWebToken() ?: return IntegrationSearchResult()
+        val maxItems = limit.coerceIn(1, 30)
+        val market = candidateMarkets().firstOrNull() ?: "VN"
+        val url = "$ApiBase/search?q=${enc(clean)}&type=track,album,artist,playlist&limit=$maxItems&market=$market"
+        val res = httpGetWithToken(url, token)
+        if (!res.ok) return IntegrationSearchResult()
+        val root = parseObj(res.text) ?: return IntegrationSearchResult()
+        val tracks = (root.path("tracks", "items") as? JsonArray).orEmpty().mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val id = obj.str("id") ?: return@mapNotNull null
+            val title = obj.str("name") ?: return@mapNotNull null
+            val artists = (obj["artists"] as? JsonArray).orEmpty()
+                .mapNotNull { (it as? JsonObject)?.str("name") }
+                .joinToString(", ")
+            val album = obj.obj("album")
+            IntegrationTrack(
+                id = id,
+                title = title,
+                artist = artists,
+                album = album?.str("name"),
+                durationMs = obj.num("duration_ms"),
+                isrc = obj.obj("external_ids")?.str("isrc"),
+                artworkUrl = largestImage(album?.get("images") as? JsonArray),
+                shareUrl = obj.obj("external_urls")?.str("spotify") ?: shareUrlFor("track", id),
+            )
+        }
+        val albums = (root.path("albums", "items") as? JsonArray).orEmpty().mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val id = obj.str("id") ?: return@mapNotNull null
+            val name = obj.str("name") ?: return@mapNotNull null
+            val artists = (obj["artists"] as? JsonArray).orEmpty()
+                .mapNotNull { (it as? JsonObject)?.str("name") }
+                .joinToString(", ")
+            IntegrationAlbum(
+                id = id,
+                name = name,
+                artist = artists,
+                trackCount = obj.num("total_tracks")?.toInt(),
+                releaseYear = obj.str("release_date")?.take(4)?.takeIf { it.length == 4 },
+                artworkUrl = largestImage(obj["images"] as? JsonArray),
+                shareUrl = obj.obj("external_urls")?.str("spotify") ?: shareUrlFor("album", id),
+            )
+        }
+        val artists = (root.path("artists", "items") as? JsonArray).orEmpty().mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val id = obj.str("id") ?: return@mapNotNull null
+            val name = obj.str("name") ?: return@mapNotNull null
+            IntegrationArtist(
+                id = id,
+                name = name,
+                artworkUrl = largestImage(obj["images"] as? JsonArray),
+                shareUrl = obj.obj("external_urls")?.str("spotify") ?: shareUrlFor("artist", id),
+            )
+        }
+        val playlists = (root.path("playlists", "items") as? JsonArray).orEmpty().mapNotNull { el ->
+            val obj = el as? JsonObject ?: return@mapNotNull null
+            val id = obj.str("id") ?: return@mapNotNull null
+            val name = obj.str("name") ?: return@mapNotNull null
+            IntegrationPlaylist(
+                id = id,
+                name = name,
+                ownerName = obj.obj("owner")?.str("display_name"),
+                artworkUrl = largestImage(obj["images"] as? JsonArray),
+                shareUrl = obj.obj("external_urls")?.str("spotify") ?: shareUrlFor("playlist", id),
+            )
+        }
+        return IntegrationSearchResult(tracks = tracks, albums = albums, artists = artists, playlists = playlists)
     }
 
     override suspend fun matchTrackLink(

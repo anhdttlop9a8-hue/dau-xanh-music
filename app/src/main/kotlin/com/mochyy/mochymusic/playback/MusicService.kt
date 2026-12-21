@@ -1269,7 +1269,7 @@ class MusicService :
 
         audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
 
-        audioQuality = dataStore.get(AudioQualityKey).toEnum(com.mochyy.mochymusic.constants.AudioQuality.AUTO)
+        audioQuality = dataStore.get(AudioQualityKey).toEnum(com.mochyy.mochymusic.constants.AudioQuality.HIGH)
         ipVersion = dataStore.get(IpVersionKey).toEnum(IpVersion.AUTO)
         // a saved volume near zero is left over from an old bug and started the app silent, so it resets to the default
         playerVolume = MutableStateFlow(
@@ -1335,7 +1335,7 @@ class MusicService :
             dataStore.data
                 .map { it[AudioQualityKey]?.let { value ->
                     com.mochyy.mochymusic.constants.AudioQuality.entries.find { it.name == value }
-                } ?: com.mochyy.mochymusic.constants.AudioQuality.AUTO }
+                } ?: com.mochyy.mochymusic.constants.AudioQuality.HIGH }
                 .distinctUntilChanged()
                 .collect { newQuality ->
                     val oldQuality = audioQuality
@@ -1525,7 +1525,7 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[MixWithOtherAppsKey] ?: false }
+            .map { it[MixWithOtherAppsKey] ?: true }
             .distinctUntilChanged()
             .collect(scope) { mix ->
                 mixWithOtherApps = mix

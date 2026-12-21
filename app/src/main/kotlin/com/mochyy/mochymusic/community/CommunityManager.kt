@@ -218,19 +218,27 @@ class CommunityManager @Inject constructor(
         }
     }
 
-    suspend fun checkAnnouncements(forceShowLatest: Boolean = false) {
+    suspend fun checkAnnouncements(forceShowLatest: Boolean = false, suppressSystemNotify: Boolean = false) {
         val list = api.fetchAnnouncements()
         if (list.isEmpty()) return
         _announcements.value = list
         saveCachedAnnouncements(list)
         val pinnedOrLatest = list.firstOrNull { it.pinned } ?: list.first()
+        val fingerprint = "${pinnedOrLatest.id}|${pinnedOrLatest.title.hashCode()}|${pinnedOrLatest.message.hashCode()}|${pinnedOrLatest.pinned}"
+        val lastSeenFp = prefs.getString("last_seen_announcement_fp", "").orEmpty()
         val lastSeenId = prefs.getLong("last_seen_announcement_id", 0L)
-        if (forceShowLatest || pinnedOrLatest.pinned || pinnedOrLatest.id > lastSeenId) {
+        val isUpdated = fingerprint != lastSeenFp
+        if (forceShowLatest || (pinnedOrLatest.pinned && isUpdated) || pinnedOrLatest.id > lastSeenId || isUpdated) {
             _unreadBanner.value = pinnedOrLatest
-            val lastNotifiedId = prefs.getLong("last_notified_announcement_id", 0L)
-            if (pinnedOrLatest.id > lastNotifiedId) {
-                prefs.edit { putLong("last_notified_announcement_id", pinnedOrLatest.id) }
-                AnnouncementNotifier.notify(context, pinnedOrLatest)
+            val lastNotifiedFp = prefs.getString("last_notified_announcement_fp", "").orEmpty()
+            if (!suppressSystemNotify && fingerprint != lastNotifiedFp) {
+                val posted = AnnouncementNotifier.notify(context, pinnedOrLatest)
+                if (posted) {
+                    prefs.edit {
+                        putLong("last_notified_announcement_id", pinnedOrLatest.id)
+                        putString("last_notified_announcement_fp", fingerprint)
+                    }
+                }
             }
         }
     }
@@ -251,7 +259,7 @@ class CommunityManager @Inject constructor(
         val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
         if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
         val res = api.updateAnnouncement(cur.accessToken, id, title, message)
-        if (res.isSuccess) checkAnnouncements()
+        if (res.isSuccess) checkAnnouncements(suppressSystemNotify = true)
         return res
     }
 
@@ -319,7 +327,7 @@ class CommunityManager @Inject constructor(
         val cur = _session.value ?: return Result.failure(IllegalStateException("Chưa đăng nhập"))
         if (!cur.isAdmin) return Result.failure(IllegalStateException("Không có quyền Admin"))
         val res = api.setAnnouncementPinned(cur.accessToken, id, !currentlyPinned)
-        if (res.isSuccess) checkAnnouncements()
+        if (res.isSuccess) checkAnnouncements(suppressSystemNotify = true)
         return res
     }
 
@@ -393,8 +401,12 @@ class CommunityManager @Inject constructor(
 
     fun markAnnouncementRead(id: Long) {
         val current = prefs.getLong("last_seen_announcement_id", 0L)
-        if (id > current) {
-            prefs.edit { putLong("last_seen_announcement_id", id) }
+        val banner = _unreadBanner.value?.takeIf { it.id == id }
+            ?: _announcements.value.firstOrNull { it.id == id }
+        val fp = banner?.let { "${it.id}|${it.title.hashCode()}|${it.message.hashCode()}|${it.pinned}" }.orEmpty()
+        prefs.edit {
+            if (id > current) putLong("last_seen_announcement_id", id)
+            if (fp.isNotEmpty()) putString("last_seen_announcement_fp", fp)
         }
         if (_unreadBanner.value?.id == id) {
             _unreadBanner.value = null

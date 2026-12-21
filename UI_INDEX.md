@@ -15,12 +15,14 @@ Read this file instead of scanning UI/shader sources. Reuse these exact symbols;
   - Motion helpers: `applyLookTransition(progress)`, `lookFade(alpha)`, `FlickerEnter`, `FlickerExit`
 
 ### Liquid Glass & Surface Optics
-- **Library:** `io.github.kyant0:backdrop:1.0.6` (`com.kyant.backdrop.*`, matched to Kotlin `2.3.10` / Compose `1.10.2`)
+- **Libraries:** `io.github.kyant0:backdrop:1.0.6` (`com.kyant.backdrop.*`) + `io.coil-kt.coil3:coil-gif:3.3.0` (`AnimatedImageDecoder` / `GifDecoder` registered in `App.kt`)
 - `app/src/main/kotlin/com/mochyy/mochymusic/ui/component/FrostedGlass.kt`
-  - `FrostedChromeGlass(..., cornerRadiusPx, lensFactor)` — routes `pill == null` surfaces through `KyantLiquidGlassBackdrop` (`rememberCanvasBackdrop` + `drawBackdrop` + `vibrancy` + `blur` + `lens` + `Highlight.Default`) on API 33+, fading lens smoothly on drag
+  - `FrostedChromeGlass(..., pill, cornerRadiusPx, lensFactor)` — routes BOTH `pill == null` (MiniPlayer / WideBar) AND `pill != null` (NavBar + sliding droplet lens) through `KyantLiquidGlassBackdrop` (`rememberCanvasBackdrop` + `drawBackdrop` + `vibrancy` + `blur` + `lens` + `Highlight.Default`) on API 33+
   - `rememberIsLiquidGlassMode()` / `DrawScope.drawChromeOutline(...)`
+- `app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt`
+  - Liquid Glass droplet thumb (inspired by Kyant0 `LiquidSlider.kt`) expanding on scrub
 - `app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ModuleGlass.kt`
-  - `ModuleChromeGlass(..., cornerRadiusPx, lensFactor)` — used for skin shaders and sliding NavBar pill lens; respects actual morph `cornerRadiusPx`
+  - `ModuleChromeGlass(..., cornerRadiusPx, lensFactor)` — kept for third-party look skins; respects actual morph `cornerRadiusPx`
 - `app/src/main/kotlin/com/mochyy/mochymusic/ui/component/LiquidGlassEngine.kt`
   - `rememberLiquidGlassUiConfig(): LiquidGlassUiConfig` — hardware-gated config
   - `Modifier.liquidGlassChrome(config, cornerRadiusDp = 20.dp, intensity = 1f)`
@@ -29,10 +31,10 @@ Read this file instead of scanning UI/shader sources. Reuse these exact symbols;
   - `GlassPillBackground(...)` / `ProgressiveGlassBackground(...)`
   - `rememberChromeAccentWash()` / `rememberProgressiveBlur()`
 
-### Avatar Frames (Remixed WebP Assets + Listening-Hour Unlock)
-- `app/src/main/kotlin/com/mochyy/mochymusic/ui/component/AvatarFrames.kt` + `app/src/main/res/drawable-nodpi/frame_*.webp` (see `CREDITS_FRAMES.md`)
+### Avatar Frames (16-Frame Animated WebP Assets + Listening-Hour Unlock)
+- `app/src/main/kotlin/com/mochyy/mochymusic/ui/component/AvatarFrames.kt` + `app/src/main/res/drawable-nodpi/frame_*.webp` (16 seamless frames @ 75ms/frame, `coil-gif:3.3.0`, see `CREDITS_FRAMES.md`)
   - `AvatarFrameTier` (`requiredHours`: `0, 1, 5, 15, 30, 60, 100, 160, 250, 360, 500`, `drawableRes`)
-  - `FramedAvatar(...)` — renders WebP frame over `0.75 * size` avatar circle with GPU-only breathing aura & orbital glint
+  - `FramedAvatar(...)` — plays animated WebP via Coil `AsyncImage` over `0.75 * size` avatar circle
   - `ProfileEditDialog(..., totalListenMs, isAdmin)` — enforces hour unlock progression (admin unlocks all)
 
 ### Sheets & Motion Components

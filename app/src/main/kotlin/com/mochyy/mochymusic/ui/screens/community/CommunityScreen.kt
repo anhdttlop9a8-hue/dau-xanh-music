@@ -21,12 +21,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -76,6 +80,7 @@ interface CommunityEntryPoint {
     fun communityManager(): CommunityManager
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityScreen(navController: NavController) {
     val context = LocalContext.current
@@ -112,6 +117,7 @@ fun CommunityScreen(navController: NavController) {
     var adminStatus by remember { mutableStateOf<String?>(null) }
     var userSearch by remember { mutableStateOf("") }
     var userFilter by remember { mutableIntStateOf(0) } // 0=All, 1=Admin, 2=Banned
+    var pendingConfirm by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
 
     var cfgMinVersion by remember(remoteConfig) { mutableStateOf(remoteConfig?.minVersion ?: "1.0.0") }
     var cfgForceUrl by remember(remoteConfig) {
@@ -219,6 +225,11 @@ fun CommunityScreen(navController: NavController) {
             ) { activeTab = 2 }
         }
 
+        PullToRefreshBox(
+            isRefreshing = isLoading,
+            onRefresh = { if (configured) scope.launch { manager.refreshFeed() } },
+            modifier = Modifier.fillMaxSize(),
+        ) {
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPad + 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -550,30 +561,38 @@ fun CommunityScreen(navController: NavController) {
                                     isSelf = u.id == session?.userId,
                                     palette = palette,
                                     onToggleAdmin = {
-                                        scope.launch {
-                                            val r = manager.adminSetRole(u.id, !u.isAdmin)
-                                            adminStatus = r.fold(
-                                                onSuccess = { if (!u.isAdmin) "Đã cấp quyền Admin cho ${u.username}" else "Đã gỡ Admin của ${u.username}" },
-                                                onFailure = { it.message ?: "Lỗi cập nhật quyền" },
-                                            )
+                                        val action = if (!u.isAdmin) "Cấp quyền Admin" else "Gỡ quyền Admin"
+                                        pendingConfirm = Triple(action, "Xác nhận $action cho @${u.username}?") {
+                                            scope.launch {
+                                                val r = manager.adminSetRole(u.id, !u.isAdmin)
+                                                adminStatus = r.fold(
+                                                    onSuccess = { if (!u.isAdmin) "Đã cấp quyền Admin cho ${u.username}" else "Đã gỡ Admin của ${u.username}" },
+                                                    onFailure = { it.message ?: "Lỗi cập nhật quyền" },
+                                                )
+                                            }
                                         }
                                     },
                                     onToggleBan = {
-                                        scope.launch {
-                                            val r = manager.adminSetBanned(u.id, !u.isBanned, if (!u.isBanned) "Tài khoản bị Admin tạm khóa." else "")
-                                            adminStatus = r.fold(
-                                                onSuccess = { if (!u.isBanned) "Đã khóa ${u.username}" else "Đã mở khóa ${u.username}" },
-                                                onFailure = { it.message ?: "Lỗi khóa tài khoản" },
-                                            )
+                                        val action = if (!u.isBanned) "Khóa tài khoản" else "Mở khóa tài khoản"
+                                        pendingConfirm = Triple(action, "Xác nhận $action @${u.username}?") {
+                                            scope.launch {
+                                                val r = manager.adminSetBanned(u.id, !u.isBanned, if (!u.isBanned) "Tài khoản bị Admin tạm khóa." else "")
+                                                adminStatus = r.fold(
+                                                    onSuccess = { if (!u.isBanned) "Đã khóa ${u.username}" else "Đã mở khóa ${u.username}" },
+                                                    onFailure = { it.message ?: "Lỗi khóa tài khoản" },
+                                                )
+                                            }
                                         }
                                     },
                                     onResetStats = {
-                                        scope.launch {
-                                            val r = manager.adminResetUserStats(u.id)
-                                            adminStatus = r.fold(
-                                                onSuccess = { "Đã đặt lại thời gian nghe của ${u.username}" },
-                                                onFailure = { it.message ?: "Lỗi đặt lại thống kê" },
-                                            )
+                                        pendingConfirm = Triple("Reset giờ nghe", "Đặt lại tổng giờ nghe của @${u.username} về 0?") {
+                                            scope.launch {
+                                                val r = manager.adminResetUserStats(u.id)
+                                                adminStatus = r.fold(
+                                                    onSuccess = { "Đã đặt lại thời gian nghe của ${u.username}" },
+                                                    onFailure = { it.message ?: "Lỗi đặt lại thống kê" },
+                                                )
+                                            }
                                         }
                                     },
                                 )
@@ -793,7 +812,9 @@ fun CommunityScreen(navController: NavController) {
                                                 .clip(RoundedCornerShape(8.dp))
                                                 .background(palette.danger.copy(alpha = 0.14f))
                                                 .clickable {
-                                                    scope.launch { manager.deleteAnnouncement(ann.id) }
+                                                    pendingConfirm = Triple("Xóa thông báo", "Xóa vĩnh viễn thông báo #${ann.id}?") {
+                                                        scope.launch { manager.deleteAnnouncement(ann.id) }
+                                                    }
                                                 }
                                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                                         )
@@ -805,6 +826,31 @@ fun CommunityScreen(navController: NavController) {
                 }
             }
         }
+        }
+    }
+
+    pendingConfirm?.let { (title, message, onConfirm) ->
+        AlertDialog(
+            onDismissRequest = { pendingConfirm = null },
+            containerColor = palette.cardBg,
+            titleContentColor = palette.titleText,
+            textContentColor = palette.bodyText,
+            title = { Text(title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold) },
+            text = { Text(message, fontFamily = InterFontFamily) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingConfirm = null
+                    onConfirm()
+                }) {
+                    Text("Xác nhận", color = palette.danger, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingConfirm = null }) {
+                    Text("Hủy", color = palette.mutedText)
+                }
+            },
+        )
     }
 
     if (showAuthDialog) {
@@ -914,7 +960,7 @@ private fun AdminUserManageCard(
                             "ĐÃ KHÓA",
                             fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
+                            color = if (palette.danger.luminance() > 0.5f) Color(0xFF0E1411) else Color(0xFFFAFDFB),
                             modifier = Modifier.clip(CircleShape).background(palette.danger).padding(horizontal = 6.dp, vertical = 1.dp),
                         )
                     }
@@ -1040,7 +1086,7 @@ private fun UserListeningCard(
                         frameTier.badge,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.Black,
+                        color = if (frameTier.accentColor.luminance() > 0.45f) Color(0xFF0E1411) else Color(0xFFF6FAF8),
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(frameTier.accentColor)

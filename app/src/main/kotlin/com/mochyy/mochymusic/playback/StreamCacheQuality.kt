@@ -11,12 +11,11 @@ internal object StreamCacheQuality {
     private const val MinMediumBitrateBps = 100_000
     private const val MinStandardSampleRateHz = 44_100
 
-    /** effective YouTube quality tier for the current setting, network and data saver state */
+    /** effective YouTube quality tier: always prefers highest available unless explicitly lowered or Data Saver is active */
     fun effectiveTier(quality: AudioQuality, networkMetered: Boolean, dataSaverActive: Boolean): AudioQuality = when {
         dataSaverActive -> AudioQuality.LOW
         quality == AudioQuality.LOW -> AudioQuality.LOW
         quality == AudioQuality.MEDIUM -> AudioQuality.MEDIUM
-        quality == AudioQuality.AUTO -> if (networkMetered) AudioQuality.MEDIUM else AudioQuality.HIGH
         else -> AudioQuality.HIGH
     }
 

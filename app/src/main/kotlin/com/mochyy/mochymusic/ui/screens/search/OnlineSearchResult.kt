@@ -454,10 +454,10 @@ fun OnlineSearchResult(
                     }
                 } else if (activeServiceName != null) {
                     val result = serviceResult
-                    if (viewModel.selectedSource == com.mochyy.mochymusic.module.ServiceIds.SPOTIFY && !viewModel.spotifyConnected) {
+                    if (viewModel.selectedSource == com.mochyy.mochymusic.module.ServiceIds.SPOTIFY && !viewModel.spotifyConnected && (result == null || result.tracks.isEmpty())) {
                         item(key = "spotify_connect_prompt") {
                             SearchStatusMessage(
-                                message = "Kết nối tài khoản Spotify để tìm kiếm trực tiếp từ kho Spotify",
+                                message = "Spotify từ chối truy cập công khai. Hãy kết nối tài khoản Spotify để tìm kiếm đầy đủ.",
                                 actionLabel = "Kết nối Spotify",
                                 onAction = {
                                     navController.navigate(com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute)

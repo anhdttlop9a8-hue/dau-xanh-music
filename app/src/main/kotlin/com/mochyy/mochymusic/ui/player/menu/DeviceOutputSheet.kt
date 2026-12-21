@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -188,6 +189,37 @@ fun DeviceOutputSheet(onDismiss: () -> Unit) {
                     value = musicVolume,
                     onValueChange = { next -> service?.playerVolume?.value = next },
                 )
+
+                val (mixWithOtherApps, onMixWithOtherAppsChange) = com.mochyy.mochymusic.utils.rememberPreference(
+                    com.mochyy.mochymusic.constants.MixWithOtherAppsKey,
+                    defaultValue = true,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onMixWithOtherAppsChange(!mixWithOtherApps) }
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Phát đa luồng (song song app khác)",
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.primaryInk,
+                            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            text = "Chỉnh âm lượng trong app ở thanh trên không ảnh hưởng âm lượng hệ thống",
+                            color = com.mochyy.mochymusic.ui.theme.LookTheme.secondaryInk,
+                            style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    Switch(
+                        checked = mixWithOtherApps,
+                        onCheckedChange = onMixWithOtherAppsChange,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(22.dp))

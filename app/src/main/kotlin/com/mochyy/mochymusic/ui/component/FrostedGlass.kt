@@ -122,31 +122,22 @@ fun FrostedChromeGlass(
             LiquidGlassEngine.buildActiveGlass(lowEnd, isLightTheme, refractStrength, dispersionStrength, fresnelStrength)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && state.hasBackdropContent) {
-            if (pill == null) {
-                KyantLiquidGlassBackdrop(
-                    state = state,
-                    pureBlack = pureBlack,
-                    isLightTheme = isLightTheme,
-                    lowEnd = lowEnd,
-                    refractStrength = refractStrength,
-                    dispersionStrength = dispersionStrength,
-                    fresnelStrength = fresnelStrength,
-                    accentWash = accentWash,
-                    obscured = obscured,
-                    cornerRadiusPx = cornerRadiusPx,
-                    lensFactor = lensFactor,
-                    modifier = modifier,
-                )
-                return
-            }
-            if (liquidGlass.shader != null) {
-                ModuleChromeGlass(
-                    state, liquidGlass, pureBlack, accentWash, surface, modifier, pill, obscured,
-                    cornerRadiusPx = cornerRadiusPx,
-                    lensFactor = lensFactor,
-                )
-                return
-            }
+            KyantLiquidGlassBackdrop(
+                state = state,
+                pureBlack = pureBlack,
+                isLightTheme = isLightTheme,
+                lowEnd = lowEnd,
+                refractStrength = refractStrength,
+                dispersionStrength = dispersionStrength,
+                fresnelStrength = fresnelStrength,
+                accentWash = accentWash,
+                obscured = obscured,
+                cornerRadiusPx = cornerRadiusPx,
+                lensFactor = lensFactor,
+                pill = pill,
+                modifier = modifier,
+            )
+            return
         }
         // API 24-32 or backdrop not ready yet: live blur base + Light/Dark optical Liquid Glass Fresnel & chromatic rim
         val baseColor = when {
@@ -277,6 +268,7 @@ private fun KyantLiquidGlassBackdrop(
     obscured: (() -> Boolean)?,
     cornerRadiusPx: (() -> Float)?,
     lensFactor: (() -> Float)?,
+    pill: ((Size) -> ChromePill?)? = null,
     modifier: Modifier = Modifier,
 ) {
     var relPosition by remember(state) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
@@ -380,7 +372,53 @@ private fun KyantLiquidGlassBackdrop(
                 shadow = null,
                 onDrawSurface = { drawRect(containerColor) },
             ),
-    )
+    ) {
+        if (pill != null) {
+            val currentPill by rememberUpdatedState(pill)
+            val pillSurface = if (isLightTheme) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.14f)
+            // Sliding active-tab Liquid Glass droplet lens (ported from Kyant0 LiquidBottomTabs pattern)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBackdrop(
+                        backdrop = canvasBackdrop,
+                        shape = { androidx.compose.foundation.shape.RoundedCornerShape(percent = 50) },
+                        effects = {
+                            val lit = currentPill(size)
+                            val shown = lit?.shown ?: 0f
+                            val lift = lit?.lift ?: 0f
+                            if (shown > 0.02f) {
+                                vibrancy()
+                                blur(radius = (if (lowEnd) 3.dp else 5.dp).toPx())
+                                lens(
+                                    refractionHeight = (if (lowEnd) 6.dp else 10.dp).toPx() * (0.7f + 0.5f * lift) * shown,
+                                    refractionAmount = (if (lowEnd) 8.dp else 14.dp).toPx() * (0.7f + 0.5f * lift) * shown,
+                                    depthEffect = !lowEnd,
+                                    chromaticAberration = !lowEnd && dClamp > 0.1f,
+                                )
+                            }
+                        },
+                        highlight = {
+                            Highlight.Default.copy(
+                                alpha = (highlightAlpha * 0.9f).coerceIn(0f, 1f),
+                            )
+                        },
+                        shadow = null,
+                        onDrawSurface = {
+                            val lit = currentPill(size) ?: return@onDrawSurface
+                            if (lit.shown <= 0.02f) return@onDrawSurface
+                            val r = (lit.rect.height * 0.5f).coerceAtLeast(1f)
+                            drawRoundRect(
+                                color = pillSurface.copy(alpha = pillSurface.alpha * lit.shown),
+                                topLeft = androidx.compose.ui.geometry.Offset(lit.rect.left, lit.rect.top),
+                                size = androidx.compose.ui.geometry.Size(lit.rect.width, lit.rect.height),
+                                cornerRadius = CornerRadius(r, r),
+                            )
+                        },
+                    ),
+            )
+        }
+    }
 }
 
 @Composable
